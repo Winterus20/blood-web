@@ -1,62 +1,162 @@
-# blood-web — pure-Blood port of web.py v11
+# blood-web
 
-A byte-oriented port of `/root/.freehand/tools/web.py` (v11) to the Blood language (0.0.22).
-The CLI surface, JSON/text outputs, exit codes, cache layout and fetch/search pipeline mirror the
-Python reference; see `docs/PORT_REPORT.md` for the parity evidence and the documented deviations.
+A pure-Blood (0.0.22) port of the Python `web.py` v11 search and browserless
+fetch tool. `blood-web` ships a native `bloodweb` CLI whose subcommands,
+JSON/text output shapes, exit codes, cache layout and fetch/search pipeline
+mirror the Python original, organized as a Blood workspace of reusable
+libraries and one application package.
 
-## Build / test
+## Workspace layout
+
+The root `workspace.blood` lists `packages/*` and `libs/*` as members and pins
+toolchain `0.0.22` with HTTP grants.
+
+| Package | Namespace(s) | Role |
+|---|---|---|
+| [`libs/blood-textcompat`](libs/blood-textcompat) | `bloodtext` | Python-compatible md5 keys, character lengths, truncation, strip/whitespace collapsing, HTML stripping and Turkish-aware text folding. |
+| [`libs/blood-pyjson`](libs/blood-pyjson) | `bloodjson` | Ordered JSON value model with Python-compatible parse/dump formatting, sorting, duplicate keys and NaN/Infinity handling. |
+| [`libs/blood-html`](libs/blood-html) | `bloodhtml`, `bloodhtml.links`, `bloodhtml.charset` | HTML tokenizer/tree builder, entities, CSS selector subset, link extraction and charset detection. |
+| [`libs/blood-extract`](libs/blood-extract) | `bloodextract` | Readability-style main-content extraction, metadata/JSON-LD recovery, boilerplate pruning and Markdown/text rendering. |
+| [`libs/blood-transport`](libs/blood-transport) | `bloodtransport` | Transport service types plus the live streaming HTTP transport used by fetch and search. |
+| [`libs/blood-preflight`](libs/blood-preflight) | `bloodpreflight` | URL scheme checks, private/link-local IP and DNS classification, and robots.txt evaluation. |
+| [`libs/blood-url`](libs/blood-url) | `bloodurl` | URL normalization, site filtering, search query helpers and result deduplication. |
+| [`packages/bloodweb`](packages/bloodweb) | `bloodweb.*` | Application package: `bloodweb.main` entry point, CLI, cache, search/providers, fetch/remote/batch, PDF text and doctor. |
+
+### Consuming individual libraries
+
+Each library can be added to another Blood project on its own:
 
 ```sh
-cd /root/workspace/blood-web
-blood check                 # type/effect check (~1.5 s)
-blood test                  # 445 offline tests (~6-10 s)
-blood build -o bloodweb     # native binary (~2 s, ~4 MB)
+blood pkg add github:<owner>/blood-web@v0.1.0 --path libs/blood-html
+```
+
+`<owner>` is a placeholder for the GitHub user or organization hosting this
+repository (or your fork); replace it with the real account name, for example
+`github:acme/blood-web@v0.1.0`. Keep the tag or revision pinned for
+reproducible builds, and change the `--path` to select a different workspace
+member (for example `libs/blood-pyjson` or `libs/blood-extract`).
+
+## Requirements
+
+- **Blood 0.0.22** toolchain (the workspace pins `0.0.22`).
+- **Clang 16+** on `PATH` (or set `BLOOD_CC`) for native builds.
+- A supported host: Linux x86-64-v3, Linux arm64, or macOS 15+ on Apple
+  Silicon.
+- For the differential harness's golden-only mode: Python 3 with only the
+  standard library.
+- For the optional Python oracle mode: a Python 3.12 virtual environment with
+  the packages listed in [harness/README.md](harness/README.md).
+
+## Build, check and test
+
+Run these from the workspace root:
+
+```sh
+blood check
+blood test
+blood build bloodweb.main -o bloodweb
 ./bloodweb doctor --json
 ```
 
-The package depends on the Blood packages `http`, `regex`, `pdf` (pinned in `package.blood` /
-`package.lock`; the local package store is `.blood/`, ignored by git).
+The package store (`.blood/`) and built binary are ignored by git. See
+[docs/DESIGN.md](docs/DESIGN.md) for the architecture and
+[docs/PORT_REPORT.md](docs/PORT_REPORT.md) for parity evidence and
+deviations.
 
-## CLI
-
-Same subcommands and flags as Python `web.py`:
+## CLI usage
 
 ```sh
-./bloodweb search "sorgu" [-n 8] [--engine auto|all|brave|serper|exa|tavily|querit|linkup|firecrawl|ddgs|searxng|ddg-http|bing]
-                         [--time day|week|month|year] [--site DOMAIN] [--country CC] [--lang LL] [--deadline N] [--json] [--debug]
-./bloodweb fetch URL... [--json] [--links] [--no-cache] [--selector CSS] [--raw] [--max-chars N]
-                         [--no-remote] [--workers N] [--deadline N] [--async] [--robots] [--allow-private] [-o FILE] [--debug]
+./bloodweb search "query" [-n 8] [--engine auto|all|brave|serper|exa|tavily|querit|linkup|firecrawl|ddgs|searxng|ddg-http|bing]
+                         [--time day|week|month|year] [--site DOMAIN] [--country CC] [--lang LL]
+                         [--deadline N] [--json] [--debug]
+./bloodweb fetch URL... [--json] [--links] [--links-limit N] [--no-cache] [--selector CSS] [--raw]
+                        [--max-chars N] [--no-remote] [--workers N] [--deadline N] [--async]
+                        [--robots] [--allow-private] [-o FILE] [--debug]
 ./bloodweb doctor [--json] [--live]
-./bloodweb cache stats|clear [all|search|fetch|browse|providers] [--expired] [--json]
-./bloodweb render ...        # delegates to browser_use.py (see NOTES_cli.md)
+./bloodweb cache stats [--json]
+./bloodweb cache clear [all|search|fetch|browse|providers] [--expired] [--json]
+./bloodweb render ...   # delegates to an external browser-use script (see below)
 ```
 
-Exit codes: `0` success, `2` no results / all failed, `3` partial batch, `4` `-o` write failure.
-
-Environment: `BLOODWEB_CACHE_DIR` overrides the cache root (default `<exe dir>/.cache`); all
-`WEBPY_*` tuning variables and search API keys are read from the environment exactly like the
-Python tool. `WEBPY_ALLOW_PRIVATE` / `--allow-private` gate private hosts (preflight).
-
-## Layout
-
-- Core: `core.blood`, `json.blood`, `transport.blood`, `transport_live.blood`, `cache.blood`
-- Search: `urls.blood`, `providers.blood`, `search.blood`
-- Fetch: `preflight.blood`, `fetch.blood`, `remote.blood`, `batch.blood`
-- Extraction: `html.blood`, `extract.blood`, `links.blood`, `pdftext.blood`, `charset.blood`
-- CLI: `cli.blood`, `doctor.blood`, `main.blood`
-- Tests: `*_tests.blood`, `*_compat_tests.blood` (445 tests)
-- Differential harness: `harness/run_diff.py` + `harness/server.py` + recorded `harness/golden/`
-- Notes per module: `NOTES_*.md`; orchestration contract: `docs/PORT_SPEC.md`, `docs/TASK_*.md`;
-  final report: `docs/PORT_REPORT.md`.
+- **Search** runs the configured provider chain (Brave, Serper, Exa, Tavily,
+  Querit, Linkup, Firecrawl, optional SearXNG, HTML DDG/Bing), validates
+  results, and merges all engines with reciprocal rank fusion when
+  `--engine all` is used.
+- **Fetch** applies SSRF/robots preflight, streaming HTTP with redirects,
+  content-type extraction (HTML, PDF, JSON, text, XML), selector/raw modes,
+  link extraction, ETag revalidation and stale-cache fallback. Multiple URLs
+  are deduplicated while preserving order.
+- **Cache** stores gzip JSON entries and legacy plain JSON with TTL, quota
+  pruning and provider breaker state. Exit codes: `0` success, `2` no results /
+  all failed, `3` partial batch, `4` write failure.
+- **Environment**: `BLOODWEB_CACHE_DIR` overrides the cache root (default
+  `.cache` next to the binary). `WEBPY_*` tuning variables (`WEBPY_API_ORDER`,
+  `WEBPY_ALLOW_PRIVATE`, `WEBPY_MAX_MB`, `WEBPY_CACHE_MAX_MB`, timeout
+  variables, Firecrawl/Tavily options) and provider API keys (`BRAVE_API_KEY`,
+  `SERPER_API_KEY`, `EXA_API_KEY`, `TAVILY_API_KEY`, `QUERIT_API_KEY`,
+  `LINKUP_API_KEY`, `FIRECRAWL_API_KEY`) are read from the environment;
+  `SEARXNG_URL` enables a SearXNG fallback. Keys are never written to disk.
+- **`render`** delegates to an external Python browser-use script selected via
+  `BLOODWEB_BROWSER_USE` / `BLOODWEB_BROWSER_USE_SCRIPT`; the script is not
+  bundled with this repository.
 
 ## Differential harness
 
+`harness/` contains a deterministic localhost fixture server, 40 recorded
+golden cases and a stdlib-only runner.
+
 ```sh
-PY=/root/.freehand/tools/.venv/bin/python
-$PY harness/run_diff.py --python-only --all            # Python oracle vs recorded goldens (40 cases)
-$PY harness/run_diff.py --check --all --blood-bin ./bloodweb
+# CI / golden-only mode: compare the Blood binary directly to goldens
+python3 harness/run_diff.py --golden-only --all --blood-bin ./bloodweb
+
+# list cases, filter one or more globs, show detailed diffs
+python3 harness/run_diff.py --list
+python3 harness/run_diff.py --golden-only --all --case 'fetch_*' --blood-bin ./bloodweb --verbose
 ```
 
-The harness runs the Python oracle (`reference/web.py`) and the Blood binary against a
-deterministic localhost fixture server and compares exit code, stdout, stderr, output files and
-request sequences. See `harness/README.md` and `NOTES_diff.md` for the normalisation rules.
+Golden-only mode requires no Python oracle or third-party packages. The
+optional Python oracle comparison adds `--oracle /path/to/web.py` (or
+`WEBPY_REFERENCE`, with a `reference/web.py` fallback if you keep one locally)
+and `--check`, `--python-only` or `--record`; see
+[harness/README.md](harness/README.md).
+
+## Documentation
+
+- [docs/DESIGN.md](docs/DESIGN.md) — workspace architecture, data flow and
+  design decisions.
+- [docs/PORT_REPORT.md](docs/PORT_REPORT.md) — parity results and documented
+  deviations.
+- [docs/BENCHMARK.md](docs/BENCHMARK.md) — Python vs Blood benchmarks.
+- [harness/README.md](harness/README.md) — harness modes, flags, oracle setup
+  and normalisations.
+- [CHANGELOG.md](CHANGELOG.md) — release notes.
+
+## Known deviations
+
+- Non-raw HTML extraction is a native heuristic rather than
+  BeautifulSoup/trafilatura/markdownify; it matches fixtures and is close on
+  real pages, but complex pages can differ in length/metadata.
+- The Python `ddgs` package is not bundled (`ddgs` reports not installed);
+  SearXNG, HTML DDG and Bing scrapers are implemented.
+- `curl_cffi` TLS fingerprint impersonation is not implemented; the stage uses
+  the native transport with the same labels/order.
+- Batch workers run sequentially (result order, dedupe and cache semantics are
+  preserved); `--async` delegates to the sequential path.
+- JSON integers beyond 64-bit decode as floating point.
+- `doctor` reports Blood runtime/dependency capabilities instead of Python
+  package versions.
+- `render` requires an external browser-use script.
+
+The full list is in
+[docs/PORT_REPORT.md](docs/PORT_REPORT.md#documented-deviations).
+
+## License
+
+MIT — see [LICENSE](LICENSE). Copyright (c) 2026 blood-web contributors.
+
+## Contributing
+
+Issues and pull requests are welcome. Keep `blood check`, `blood test` and the
+golden-only harness green, document behavioural changes and parity deviations,
+and update `CHANGELOG.md` for user-visible changes. Do not commit API keys,
+local caches or a private Python oracle copy.

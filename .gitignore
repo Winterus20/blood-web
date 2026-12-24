@@ -5,3 +5,5 @@ bloodweb
 target/
 build/
 .blood/
+
+reference/

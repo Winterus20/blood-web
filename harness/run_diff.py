@@ -1,11 +1,14 @@
 #!/usr/bin/env python
-"""Differential harness: Python web.py oracle vs Blood CLI.
+"""Differential harness: Python web.py oracle and Blood CLI vs goldens.
 
-Runs the Python oracle (reference/web.py) and optionally a Blood CLI binary
-with identical arguments, sanitized environment and deterministic localhost
-fixtures, then compares exit code, stdout/stderr and the fixture request log.
+Runs the Blood CLI binary and/or the Python oracle with identical arguments,
+sanitized environment and deterministic localhost fixtures, then compares exit
+code, stdout/stderr, request logs and collected output files against recorded
+goldens.
 
 Modes:
+  --golden-only   compare the Blood binary directly to recorded goldens
+                  (stdlib-only; no Python oracle or reference copy needed)
   --python-only   self-test the Python side against recorded goldens
                   (records goldens when missing)
   --record        (re)record Python stdout/stderr/exit, request log and
@@ -15,8 +18,10 @@ Modes:
   --case NAME     select one or more case names/globs (may repeat)
   --all           run all cases
   --blood-bin P   Blood CLI binary (or env BLOODWEB_BIN)
+  --oracle PATH   Python web.py oracle (or env WEBPY_REFERENCE;
+                  fallback: reference/web.py if present)
 
-Stdlib-only; offline.
+Stdlib-only; offline (except the localhost fixture server).
 """
 
 import argparse
@@ -35,7 +40,7 @@ from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
-REF_WEBPY = os.path.join(REPO, "reference", "web.py")
+DEFAULT_ORACLE = os.path.join(REPO, "reference", "web.py")
 GOLDEN_DIR = os.path.join(HERE, "golden")
 
 BASE_PLACEHOLDER = "http://127.0.0.1:PORT"
@@ -62,6 +67,7 @@ _REMOVE_ENV = {
     "WEBPY_FIRECRAWL_MAX_AGE_MS",
     "WEBPY_FIRECRAWL_CATEGORIES",
     "WEBPY_TAVILY_EXTRACT_DEPTH",
+    "WEBPY_REFERENCE",
     "BLOODWEB_CACHE_DIR",
 }
 
@@ -592,6 +598,13 @@ def _run_side(side, case, side_dir, server_log, base_url):
     log_path = server_log
     seen_log_count = 0
 
+    if side == "python":
+        if not ORACLE_PATH_GLOBAL or not os.path.isfile(ORACLE_PATH_GLOBAL):
+            raise RuntimeError("Python oracle not found: %s" % (
+                ORACLE_PATH_GLOBAL or DEFAULT_ORACLE))
+        os.makedirs(side_dir, exist_ok=True)
+        shutil.copy2(ORACLE_PATH_GLOBAL, os.path.join(side_dir, "web.py"))
+
     for idx, step in enumerate(case.steps):
         args = [
             a.replace("{url}", base_url or "").replace("{tmp}", side_dir)
@@ -601,11 +614,6 @@ def _run_side(side, case, side_dir, server_log, base_url):
         if side == "blood":
             env_extra.setdefault("BLOODWEB_CACHE_DIR", os.path.join(side_dir, "cache"))
         env = clean_env(env_extra)
-
-        if side == "python":
-            webpy_copy = os.path.join(side_dir, "web.py")
-            if not os.path.exists(webpy_copy) and os.path.exists(REF_WEBPY):
-                shutil.copy2(REF_WEBPY, webpy_copy)
 
         stdout, stderr, exit_code = _execute(side, args, side_dir, env)
         entries = _filter_log(_read_jsonl(log_path)) if log_path else []
@@ -646,6 +654,7 @@ def _execute(side, args, side_dir, env):
 
 
 BLOOD_BIN_GLOBAL = None
+ORACLE_PATH_GLOBAL = None
 
 
 class _ServerCtx:
@@ -835,16 +844,20 @@ def _compare_blood_vs_python(case, py_steps, py_base, blood_steps, blood_base):
 # --------------------------------------------------------------------------
 
 class Runner:
-    def __init__(self, blood_bin=None, keep_tmp=False, verbose=False):
-        global BLOOD_BIN_GLOBAL
+    def __init__(self, blood_bin=None, oracle_path=None, keep_tmp=False, verbose=False):
+        global BLOOD_BIN_GLOBAL, ORACLE_PATH_GLOBAL
         self.blood_bin = blood_bin
         self.blood_missing = False
+        self.oracle_path = oracle_path
+        ORACLE_PATH_GLOBAL = oracle_path
         if blood_bin:
             if os.path.isfile(blood_bin) and os.access(blood_bin, os.X_OK):
                 BLOOD_BIN_GLOBAL = blood_bin
             else:
+                BLOOD_BIN_GLOBAL = None
                 self.blood_missing = True
         else:
+            BLOOD_BIN_GLOBAL = None
             self.blood_missing = True
         self.keep_tmp = keep_tmp
         self.verbose = verbose
@@ -865,7 +878,16 @@ class Runner:
                 print(c.name)
             return 0
 
-        if mode == "check":
+        if mode == "golden-only":
+            if not self.blood_bin:
+                print("ERROR: --golden-only requires a Blood binary "
+                      "(--blood-bin PATH or BLOODWEB_BIN).", file=sys.stderr)
+                return 2
+            if self.blood_missing:
+                print("ERROR: Blood binary %r not found or not executable."
+                      % self.blood_bin, file=sys.stderr)
+                return 2
+        elif mode == "check":
             if not self.blood_bin:
                 print("NOTE: Blood binary not configured (--blood-bin / BLOODWEB_BIN). "
                       "Blood side will be skipped; Python oracle is compared to goldens.")
@@ -891,16 +913,73 @@ class Runner:
 
         passed = len(cases) - len(failed)
         print("\n" + "=" * 70)
-        print("Cases: %d  Passed: %d  Failed: %d" % (len(cases), passed, len(failed)))
+        print("Mode: %s  Cases: %d  Passed: %d  Failed: %d" % (
+            mode, len(cases), passed, len(failed)))
         if failed:
             print("Failed cases: " + ", ".join(failed))
             return 1
         return 0
 
+    def _validate_expectations(self, case, steps, label):
+        for i, (step, res) in enumerate(zip(case.steps, steps)):
+            if step.expect_exit is not None and res["exit_code"] != step.expect_exit:
+                print("[FAIL] %s step %d: %s exit %d != expected %d" % (
+                    case.name, i, label, res["exit_code"], step.expect_exit), file=sys.stderr)
+                self._print_side_detail(res)
+                return False
+            out_txt = res["stdout"].decode("utf-8", errors="replace")
+            err_txt = res["stderr"].decode("utf-8", errors="replace")
+            for needle in step.expect_stdout_contains:
+                if needle not in out_txt:
+                    print("[FAIL] %s step %d: expected %r in stdout" % (
+                        case.name, i, needle), file=sys.stderr)
+                    self._print_side_detail(res)
+                    return False
+            for needle in step.expect_stderr_contains:
+                if needle not in err_txt:
+                    print("[FAIL] %s step %d: expected %r in stderr" % (
+                        case.name, i, needle), file=sys.stderr)
+                    self._print_side_detail(res)
+                    return False
+        return True
+
+    def _run_golden_case(self, case, root):
+        golden_path = os.path.join(GOLDEN_DIR, case.name + ".json")
+        if not os.path.exists(golden_path):
+            print("[FAIL] %s: golden file missing (%s); "
+                  "--golden-only never records goldens." % (case.name, golden_path),
+                  file=sys.stderr)
+            return False
+        if case.skip_for_blood:
+            print("[SKIP] Blood side skipped for %s by case config" % case.name)
+            return True
+        golden = _load_golden(golden_path)
+        blood_dir = os.path.join(root, "blood")
+        os.makedirs(blood_dir, exist_ok=True)
+        blood_steps, blood_base = run_side_with_server(case, "blood", blood_dir)
+        if self.verbose:
+            for i, s in enumerate(blood_steps):
+                print("  blood step %d exit=%d log=%r" % (
+                    i, s["exit_code"], [(e["method"], e["path"]) for e in s["request_log"]]))
+        if not self._validate_expectations(case, blood_steps, "Blood"):
+            return False
+        ok, msgs = _compare_steps(case, blood_steps, blood_base, golden, "blood")
+        if not ok:
+            print("[FAIL] %s: Blood vs golden:" % case.name, file=sys.stderr)
+            for m in msgs:
+                print("  - " + m, file=sys.stderr)
+            return False
+        print("[CHECK] Blood golden parity OK for %s" % case.name)
+        print("[PASS] %s" % case.name)
+        return True
+
     def _run_case(self, case, mode):
         print("\n--- %s ---" % case.name)
         root = tempfile.mkdtemp(prefix="webpy_harness_%s_" % case.name)
         try:
+            if mode == "golden-only":
+                return self._run_golden_case(case, root)
+
             py_dir = os.path.join(root, "python")
             os.makedirs(py_dir, exist_ok=True)
             py_steps, py_base = run_side_with_server(case, "python", py_dir)
@@ -910,27 +989,8 @@ class Runner:
                     print("  py step %d exit=%d log=%r" % (
                         i, s["exit_code"], [(e["method"], e["path"]) for e in s["request_log"]]))
 
-            # Validate Python expectations.
-            for i, (step, res) in enumerate(zip(case.steps, py_steps)):
-                if step.expect_exit is not None and res["exit_code"] != step.expect_exit:
-                    print("[FAIL] %s step %d: Python exit %d != expected %d" % (
-                        case.name, i, res["exit_code"], step.expect_exit), file=sys.stderr)
-                    self._print_side_detail(res)
-                    return False
-                out_txt = res["stdout"].decode("utf-8", errors="replace")
-                err_txt = res["stderr"].decode("utf-8", errors="replace")
-                for needle in step.expect_stdout_contains:
-                    if needle not in out_txt:
-                        print("[FAIL] %s step %d: expected %r in stdout" % (
-                            case.name, i, needle), file=sys.stderr)
-                        self._print_side_detail(res)
-                        return False
-                for needle in step.expect_stderr_contains:
-                    if needle not in err_txt:
-                        print("[FAIL] %s step %d: expected %r in stderr" % (
-                            case.name, i, needle), file=sys.stderr)
-                        self._print_side_detail(res)
-                        return False
+            if not self._validate_expectations(case, py_steps, "Python"):
+                return False
 
             golden_path = os.path.join(GOLDEN_DIR, case.name + ".json")
 
@@ -987,8 +1047,23 @@ class Runner:
         print("  stderr:", res["stderr"].decode("utf-8", errors="replace")[:1000], file=sys.stderr)
 
 
+def resolve_oracle(explicit=None):
+    """Resolve the Python oracle path: --oracle > WEBPY_REFERENCE > reference/web.py."""
+    if explicit:
+        return explicit
+    env_path = os.environ.get("WEBPY_REFERENCE")
+    if env_path:
+        return env_path
+    if os.path.isfile(DEFAULT_ORACLE):
+        return DEFAULT_ORACLE
+    return None
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Differential harness for web.py vs Blood CLI")
+    ap.add_argument("--golden-only", action="store_true",
+                    help="compare the Blood binary directly to recorded goldens "
+                         "(no Python oracle required)")
     ap.add_argument("--python-only", action="store_true",
                     help="run only the Python oracle against goldens (records missing goldens)")
     ap.add_argument("--all", dest="run_all", action="store_true", help="run all cases")
@@ -997,6 +1072,8 @@ def main(argv=None):
     ap.add_argument("--case", action="append", help="case name or glob (may repeat)")
     ap.add_argument("--list", action="store_true", help="list cases")
     ap.add_argument("--blood-bin", dest="blood_bin", help="Blood CLI binary path")
+    ap.add_argument("--oracle", help="Python web.py oracle path "
+                                     "(or env WEBPY_REFERENCE; fallback reference/web.py)")
     ap.add_argument("--keep-tmp", action="store_true", help="keep temporary directories")
     ap.add_argument("--verbose", action="store_true", help="verbose output")
     args = ap.parse_args(argv)
@@ -1004,19 +1081,36 @@ def main(argv=None):
     if args.list:
         return Runner().run("list")
 
-    if args.record + args.check + args.python_only > 1:
-        print("Choose at most one of --record, --check, --python-only", file=sys.stderr)
+    if args.record + args.check + args.python_only + args.golden_only > 1:
+        print("Choose at most one of --golden-only, --record, --check, --python-only",
+              file=sys.stderr)
         return 2
 
     if args.record:
         mode = "record"
+    elif args.golden_only:
+        mode = "golden-only"
     elif args.python_only:
         mode = "python-only"
     else:
         mode = "check"
 
+    oracle = None
+    if mode != "golden-only":
+        oracle = resolve_oracle(args.oracle)
+        if not oracle:
+            print("ERROR: Python oracle not found. Pass --oracle PATH or set "
+                  "WEBPY_REFERENCE (fallback: reference/web.py is not present).",
+                  file=sys.stderr)
+            return 2
+        if not os.path.isfile(oracle):
+            print("ERROR: Python oracle not found or not a file: %s" % oracle,
+                  file=sys.stderr)
+            return 2
+
     blood_bin = args.blood_bin or os.environ.get("BLOODWEB_BIN")
-    runner = Runner(blood_bin=blood_bin, keep_tmp=args.keep_tmp, verbose=args.verbose)
+    runner = Runner(blood_bin=blood_bin, oracle_path=oracle,
+                    keep_tmp=args.keep_tmp, verbose=args.verbose)
     if mode == "python-only":
         # python-only never runs Blood, but still reports missing binary cleanly
         runner.blood_missing = True
