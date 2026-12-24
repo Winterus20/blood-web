@@ -4,3 +4,4 @@ __pycache__/
 bloodweb
 target/
 build/
+.blood/

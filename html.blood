@@ -146,7 +146,7 @@ pub fn text_content(node: Node, sep: str) -> str {
 fn text_content_rec(node: Node, sep: str, mut out: std.bytes.Bytes, mut pending_sep: bool) {
     match node {
         .Text { text } => {
-            let t = std.text.trim(text)
+            let t = bloodweb.core.py_strip(text)
             if t.len() > 0u64 {
                 if pending_sep { out.push_str(sep) }
                 out.push_str(t)
@@ -175,6 +175,7 @@ pub enum Token {
 
 pub fn tokenize(html: str) -> Vec<Token> {
     let out = Vec.new<Token>()
+    let low = std.text.lower(html)
     let i: u64 = 0u64
     while i < html.len() {
         if html.byte(i) == 60u8 {
@@ -197,16 +198,73 @@ pub fn tokenize(html: str) -> Vec<Token> {
                 i = end + 1u64
                 continue
             }
-            let end = html.find_from(">", i + 1u64) ?? html.len()
+            let j: u64 = i + 1u64
+            let quote: u8 = 0u8
+            let end_found = false
+            let end: u64 = html.len()
+            while j < html.len() {
+                let b: u8 = html.byte(j)
+                if quote != 0u8 {
+                    if b == quote { quote = 0u8 }
+                } else if b == 34u8 || b == 39u8 {
+                    quote = b
+                } else if b == 62u8 {
+                    end = j
+                    end_found = true
+                    break
+                }
+                j += 1u64
+            }
+            if !end_found { end = html.len() }
             let raw = html[i + 1u64..end].clone()
-            let sc = raw.ends_with("/")
-            let body = if sc { raw[0u64..raw.len() - 1u64].clone() } else { raw.clone() }
+            let raw_trim = raw.trim()
+            let sc = raw_trim.ends_with("/")
+            let body = if sc { raw_trim[0u64..raw_trim.len() - 1u64].clone().trim() } else { raw_trim.clone() }
             let trimmed = body.trim()
-            let space = trimmed.find(" ") ?? trimmed.len()
-            let name = if space < trimmed.len() { trimmed[0u64..space].clone() } else { trimmed.clone() }
-            let rest = if space + 1u64 < trimmed.len() { trimmed[space + 1u64..].clone() } else { "" }
+            let name_end: u64 = trimmed.len()
+            let k: u64 = 0u64
+            while k < trimmed.len() {
+                let b: u8 = trimmed.byte(k)
+                if b == 32u8 || b == 9u8 || b == 10u8 || b == 13u8 { name_end = k; break }
+                k += 1u64
+            }
+            let name = trimmed[0u64..name_end].clone()
+            let rest = if name_end < trimmed.len() { trimmed[name_end..].clone() } else { "" }
             let attrs = parse_attrs(rest)
+            let tag_low = std.text.lower(name.trim())
             out.push(Token.TagStart { name: name, attrs: attrs, self_closing: sc })
+            if !sc && is_raw_text_tag(tag_low.clone()) {
+                let close_needle = "</${tag_low}"
+                let search_from: u64 = if end < html.len() { end + 1u64 } else { end }
+                let close_pos: u64 = html.len()
+                let close_end: u64 = html.len()
+                let scan: u64 = search_from
+                while scan < low.len() {
+                    let cand = low.find_from(close_needle, scan) ?? break
+                    let after: u64 = cand + close_needle.len()
+                    let ok = after >= low.len()
+                        || low.byte(after) == 62u8
+                        || low.byte(after) == 32u8
+                        || low.byte(after) == 9u8
+                        || low.byte(after) == 10u8
+                        || low.byte(after) == 13u8
+                    if ok {
+                        close_pos = cand
+                        close_end = low.find_from(">", after) ?? low.len()
+                        break
+                    }
+                    scan = cand + 2u64
+                }
+                if close_pos < html.len() && close_pos > end {
+                    let content = html[end + 1u64..close_pos].clone()
+                    if content.len() > 0u64 { out.push(Token.Text { text: content }) }
+                    out.push(Token.TagEnd { name: tag_low.clone() })
+                    i = close_end + 1u64
+                } else {
+                    i = end + 1u64
+                }
+                continue
+            }
             i = end + 1u64
         } else {
             let start = i
@@ -335,16 +393,12 @@ pub fn parse(html: str) -> Node {
                 let tag = std.text.lower(name.trim())
                 let found = false
                 while stack.len() > 1u64 && !found {
-                    let top = stack[stack.len() - 1u64]
-                    if top.0 == tag {
-                        let top = try { stack.pop()? } catch { std.NotFound { .. } => return Node.Text { text: "" } }
-                        let parent_idx = stack.len() - 1u64
-                        let node = Node.Element { tag: top.0, attrs: top.1, children: top.2 }
-                        stack[parent_idx].2.push(node)
-                        found = true
-                    } else {
-                        try { let _ = stack.pop()?; } catch { std.NotFound { .. } => () }
-                    }
+                    let top = try { stack.pop()? } catch { std.NotFound { .. } => return Node.Text { text: "" } }
+                    let parent_idx = stack.len() - 1u64
+                    let matched = top.0 == tag
+                    let node = Node.Element { tag: top.0, attrs: top.1, children: top.2 }
+                    stack[parent_idx].2.push(node)
+                    if matched { found = true }
                 }
             }
             .Text { text } => {

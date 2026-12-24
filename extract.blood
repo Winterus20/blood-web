@@ -16,7 +16,13 @@ fn do_extract(doc: bloodweb.html.Node, html: str, move title: str, url: str, sel
     let root_and_found = select_root(doc.clone(), selector)
     let root = root_and_found.0
     let selector_found = root_and_found.1
-    let text: str = if raw { raw_text(root) } else { main_text(doc.clone(), root) }
+    let text: str = if raw { raw_text(root) } else { main_text(doc.clone(), root, selector is .None) }
+    let h1_text: str = if !raw && selector is .None { extract_h1(doc.clone()) ?? "" } else { "" }
+    let text: str = if h1_text.len() > 0u64 && !text.starts_with("# ") {
+        "# ${h1_text}\n\n${text}"
+    } else {
+        text
+    }
     let meta_obj: bloodweb.json.JVal = if selector is .Some(_) {
         let m = bloodweb.json.obj()
         bloodweb.json.obj_set(mut m, "selector_found", bloodweb.json.boolv(selector_found))
@@ -26,7 +32,12 @@ fn do_extract(doc: bloodweb.html.Node, html: str, move title: str, url: str, sel
     } else {
         build_meta(html, doc.clone(), title, url)
     }
-    Extracted { title: title, text: text, meta: meta_obj }
+    let final_title: str = if !raw && selector is .None && bloodweb.core.char_len(text) >= bloodweb.core.TRAFILATURA_MIN_CHARS {
+        bloodweb.json.get_str(meta_obj.clone(), "title") ?? title.clone()
+    } else {
+        title.clone()
+    }
+    Extracted { title: final_title, text: text, meta: meta_obj }
 }
 
 fn select_root(move doc: bloodweb.html.Node, selector: Option<str>) -> (bloodweb.html.Node, bool) {
@@ -88,15 +99,45 @@ fn remove_chrome(move node: bloodweb.html.Node) -> bloodweb.html.Node {
     node
 }
 
-fn main_text(doc: bloodweb.html.Node, move root: bloodweb.html.Node) -> str {
-    let cleaned = clean_root(root)
+fn main_text(doc: bloodweb.html.Node, move root: bloodweb.html.Node, prune: bool) -> str {
+    let root2 = if prune { prune_boilerplate(root) } else { root }
+    let cleaned = clean_root(root2)
     let md = bloodweb.html.to_markdown(cleaned)
-    if md.len() >= bloodweb.core.TRAFILATURA_MIN_CHARS {
-        return normalize(md)
-    }
     let md2 = drop_image_links(md)
     let md2 = unwrap_links(md2)
     normalize(md2)
+}
+
+fn is_boilerplate_key(key: str) -> bool {
+    if key.len() == 0u64 { return false }
+    for pat in ["navbox", "vertical-navbox", "ambox", "mw-editsection", "catlinks", "printfooter",
+                "mw-jump-link", "sitesub", "contentsub", "authority-control", "toc", "mw-indicators",
+                "metadata", "breadcrumb", "sidebar", "navigation", "share", "social", "cookie",
+                "newsletter", "advert", "related-post", "comment", "mw-authority-control"] {
+        if key.contains(pat) { return true }
+    }
+    false
+}
+
+fn prune_boilerplate(move node: bloodweb.html.Node) -> bloodweb.html.Node {
+    if node is .Element { tag, attrs, children } {
+        let cls = ""
+        let id = ""
+        for a in attrs.clone() {
+            if a.0 == "class" { cls = a.1.clone() }
+            else if a.0 == "id" { id = a.1.clone() }
+        }
+        let key = std.text.lower("${cls} ${id}")
+        if is_boilerplate_key(key) {
+            return bloodweb.html.text_node("")
+        }
+        let new_children = Vec.new<bloodweb.html.Node>()
+        for c in children {
+            new_children.push(prune_boilerplate(move c.clone()))
+        }
+        return bloodweb.html.Node.Element { tag: tag.clone(), attrs: attrs.clone(), children: new_children }
+    }
+    node
 }
 
 fn normalize(move s: str) -> str {
@@ -252,12 +293,14 @@ fn build_meta(html: str, doc: bloodweb.html.Node, title: str, url: str) -> blood
         if ld_date.len() == 0u64 { ld_date = jv_str(ld.clone(), "dateCreated") }
         ld_author_name = ld_author(ld.clone())
     }
-    let doc_title: str = if og_title.len() > 0u64 {
+    let doc_title: str = if og_title.len() > 0u64 && og_title != title {
         og_title
     } else if ld_headline.len() > 0u64 && (ld_headline == title || ld_headline == h1) {
         ld_headline
     } else if h1.len() > 0u64 {
         h1
+    } else if og_title.len() > 0u64 {
+        og_title
     } else {
         title.clone()
     }
@@ -281,7 +324,12 @@ fn build_meta(html: str, doc: bloodweb.html.Node, title: str, url: str) -> blood
     if site.len() > 0u64 {
         bloodweb.json.obj_push(mut meta, "sitename", bloodweb.json.strv(truncate(site, 200u64)))
     }
-    let lang = html_lang(html)
+    let lang_attr = html_lang(html)
+    let lang = if lang_attr.len() > 0u64 {
+        lang_attr
+    } else {
+        guess_language(bloodweb.html.text_content(doc.clone(), " "))
+    }
     if lang.len() > 0u64 {
         bloodweb.json.obj_push(mut meta, "language", bloodweb.json.strv(truncate(lang, 40u64)))
     }
@@ -331,6 +379,74 @@ fn meta_property(html: str, prop: str) -> str {
     let start = html.find_from("content=\"", idx) ?? return ""
     let end = html.find_from("\"", start + 9u64) ?? return ""
     html[start + 9u64..end].clone()
+}
+
+fn in_stopwords(tok: str, xs: [str; 16]) -> bool {
+    for w in xs {
+        if w.len() > 0u64 && tok == w { return true }
+    }
+    false
+}
+
+fn clean_token(s: str) -> str {
+    let t = std.text.lower(s.clone())
+    let n: u64 = t.len()
+    let a: u64 = 0u64
+    while a < n {
+        let b: u8 = t.byte(a)
+        if b <= 32u8 || b == 34u8 || b == 39u8 || b == 40u8 || b == 41u8 || b == 44u8 ||
+           b == 46u8 || b == 58u8 || b == 59u8 || b == 91u8 || b == 93u8 || b == 123u8 || b == 125u8 {
+            a += 1u64
+        } else { break }
+    }
+    let e: u64 = n
+    while e > a {
+        let b: u8 = t.byte(e - 1u64)
+        if b <= 32u8 || b == 34u8 || b == 39u8 || b == 40u8 || b == 41u8 || b == 44u8 ||
+           b == 46u8 || b == 58u8 || b == 59u8 || b == 91u8 || b == 93u8 || b == 123u8 || b == 125u8 {
+            e -= 1u64
+        } else { break }
+    }
+    if a >= e { return "" }
+    t[a..e].clone()
+}
+
+/// Coarse language guess used only when <html lang> is absent (trafilatura detects from text).
+fn guess_language(text: str) -> str {
+    let full = bloodweb.core.py_strip(text)
+    if full.len() < 100u64 { return "" }
+    let sample = truncate(full, 4000u64)
+    let tokens = sample.split_whitespace()
+    let en: u64 = 0u64
+    let tr: u64 = 0u64
+    let de: u64 = 0u64
+    let fr: u64 = 0u64
+    let es: u64 = 0u64
+    let it: u64 = 0u64
+    let pt: u64 = 0u64
+    let nl: u64 = 0u64
+    for raw in tokens {
+        let tok = clean_token(raw.clone())
+        if tok.len() == 0u64 { continue }
+        if in_stopwords(tok.clone(), ["the", "is", "for", "in", "of", "and", "to", "a", "this", "that", "you", "are", "be", "or", "an", "by"]) { en += 1u64 }
+        if in_stopwords(tok.clone(), ["bir", "bu", "için", "ve", "ile", "de", "da", "olarak", "olan", "daha", "çok", "gibi", "ama", "veya", "ne", "en"]) { tr += 1u64 }
+        if in_stopwords(tok.clone(), ["der", "die", "das", "und", "ist", "in", "zu", "den", "von", "mit", "sich", "des", "auf", "für", "nicht", "ein"]) { de += 1u64 }
+        if in_stopwords(tok.clone(), ["le", "la", "les", "et", "est", "des", "en", "du", "un", "une", "dans", "pour", "que", "qui", "sur", "pas"]) { fr += 1u64 }
+        if in_stopwords(tok.clone(), ["el", "la", "los", "las", "y", "es", "de", "en", "un", "una", "que", "por", "para", "con", "del", "se"]) { es += 1u64 }
+        if in_stopwords(tok.clone(), ["il", "lo", "la", "gli", "le", "e", "di", "in", "un", "una", "che", "per", "con", "del", "della", "non"]) { it += 1u64 }
+        if in_stopwords(tok.clone(), ["o", "a", "os", "as", "e", "de", "em", "um", "uma", "que", "para", "com", "do", "da", "dos", "das"]) { pt += 1u64 }
+        if in_stopwords(tok.clone(), ["de", "het", "een", "en", "van", "in", "is", "op", "te", "dat", "met", "voor", "niet", "zijn", "er", "aan"]) { nl += 1u64 }
+    }
+    let best = en
+    let code = "en"
+    if tr > best { best = tr; code = "tr" }
+    if de > best { best = de; code = "de" }
+    if fr > best { best = fr; code = "fr" }
+    if es > best { best = es; code = "es" }
+    if it > best { best = it; code = "it" }
+    if pt > best { best = pt; code = "pt" }
+    if nl > best { best = nl; code = "nl" }
+    if best >= 2u64 { code.clone() } else { "" }
 }
 
 fn html_lang(html: str) -> str {
