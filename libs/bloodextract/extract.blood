@@ -1,45 +1,51 @@
 namespace bloodextract
 
-const TRAFILATURA_MIN_CHARS: u64 = 200u64
+/// Configuration for one extraction call.
+pub struct ExtractOptions {
+    pub selector: Option<str> = Option.None,
+    pub raw: bool = false,
+    pub include_metadata: bool = true,
+    pub max_chars: Option<u64> = Option.None,
+}
 
+/// Structured extraction result.
 pub struct Extracted {
     pub title: str,
     pub text: str,
-    pub meta: bloodjson.JVal,
+    pub metadata: bloodjson.JVal,
+    pub selector_found: bool,
 }
 
-pub fn extract(html: str, url: str, selector: Option<str>, raw: bool) -> Extracted {
+pub fn extract(html: str, url: str, options: ExtractOptions) -> Extracted {
     let doc = bloodhtml.parse(html)
     let title = extract_title(doc.clone())
-    do_extract(doc, html, title, url, selector, raw)
+    do_extract(doc, html, title, url, options)
 }
 
-fn do_extract(doc: bloodhtml.Node, html: str, move title: str, url: str, selector: Option<str>, raw: bool) -> Extracted {
-    let root_and_found = select_root(doc.clone(), selector)
+fn do_extract(doc: bloodhtml.Node, html: str, move title: str, url: str, options: ExtractOptions) -> Extracted {
+    let root_and_found = select_root(doc.clone(), options.selector)
     let root = root_and_found.0
     let selector_found = root_and_found.1
-    let text: str = if raw { raw_text(root) } else { main_text(doc.clone(), root, selector is .None) }
-    let h1_text: str = if !raw && selector is .None { extract_h1(doc.clone()) ?? "" } else { "" }
+    let raw = options.raw
+    let prune = options.selector is .None
+    let text: str = if raw { raw_text(root) } else { main_text(doc.clone(), root, prune) }
+    let h1_text: str = if !raw && prune { extract_h1(doc.clone()) ?? "" } else { "" }
     let text: str = if h1_text.len() > 0u64 && !text.starts_with("# ") {
         "# ${h1_text}\n\n${text}"
     } else {
         text
     }
-    let meta_obj: bloodjson.JVal = if selector is .Some(_) {
-        let m = bloodjson.obj()
-        bloodjson.obj_set(mut m, "selector_found", bloodjson.boolv(selector_found))
-        m
-    } else if raw {
+    let text: str = if options.max_chars is .Some(limit) {
+        bloodtext.truncate_chars(text, limit)
+    } else {
+        text
+    }
+    let metadata: bloodjson.JVal = if options.include_metadata && !raw {
+        build_meta(html, doc.clone(), title.clone(), url)
+    } else {
         bloodjson.obj()
-    } else {
-        build_meta(html, doc.clone(), title, url)
     }
-    let final_title: str = if !raw && selector is .None && bloodtext.char_len(text) >= TRAFILATURA_MIN_CHARS {
-        bloodjson.get_str(meta_obj.clone(), "title") ?? title.clone()
-    } else {
-        title.clone()
-    }
-    Extracted { title: final_title, text: text, meta: meta_obj }
+    Extracted { title: title, text: text, metadata: metadata, selector_found: selector_found }
 }
 
 fn select_root(move doc: bloodhtml.Node, selector: Option<str>) -> (bloodhtml.Node, bool) {
@@ -307,24 +313,23 @@ fn build_meta(html: str, doc: bloodhtml.Node, title: str, url: str) -> bloodjson
         title.clone()
     }
     if doc_title.len() > 0u64 {
-        bloodjson.obj_push(mut meta, "title", bloodjson.strv(truncate(doc_title, 300u64)))
+        bloodjson.obj_push(mut meta, "title", bloodjson.strv(doc_title))
     }
     let author0 = meta_content(html, "author")
     let author = if author0.len() > 0u64 { author0 } else { ld_author_name }
     if author.len() > 0u64 {
-        bloodjson.obj_push(mut meta, "author", bloodjson.strv(truncate(author, 200u64)))
+        bloodjson.obj_push(mut meta, "author", bloodjson.strv(author))
     }
     let date0 = meta_content(html, "date")
     let date1 = if date0.len() > 0u64 { date0 } else { meta_property(html, "article:published_time") }
     let date = if date1.len() > 0u64 { date1 } else { ld_date }
     if date.len() > 0u64 {
-        let d = if date.len() > 10u64 { date[0u64..10u64].clone() } else { date }
-        bloodjson.obj_push(mut meta, "published_date", bloodjson.strv(truncate(d, 60u64)))
+        bloodjson.obj_push(mut meta, "published_date", bloodjson.strv(date))
     }
     let sitename = meta_property(html, "og:site_name")
     let site = if sitename.len() > 0u64 { sitename } else { url_host(url) }
     if site.len() > 0u64 {
-        bloodjson.obj_push(mut meta, "sitename", bloodjson.strv(truncate(site, 200u64)))
+        bloodjson.obj_push(mut meta, "sitename", bloodjson.strv(site))
     }
     let lang_attr = html_lang(html)
     let lang = if lang_attr.len() > 0u64 {
@@ -333,11 +338,11 @@ fn build_meta(html: str, doc: bloodhtml.Node, title: str, url: str) -> bloodjson
         guess_language(bloodhtml.text_content(doc.clone(), " "))
     }
     if lang.len() > 0u64 {
-        bloodjson.obj_push(mut meta, "language", bloodjson.strv(truncate(lang, 40u64)))
+        bloodjson.obj_push(mut meta, "language", bloodjson.strv(lang))
     }
     let image = meta_property(html, "og:image")
     if image.len() > 0u64 {
-        bloodjson.obj_push(mut meta, "image", bloodjson.strv(truncate(image, 500u64)))
+        bloodjson.obj_push(mut meta, "image", bloodjson.strv(image))
     }
     meta
 }
@@ -413,7 +418,7 @@ fn clean_token(s: str) -> str {
     t[a..e].clone()
 }
 
-/// Coarse language guess used only when <html lang> is absent (trafilatura detects from text).
+/// Coarse stopword-based language guess used when <html lang> is absent.
 fn guess_language(text: str) -> str {
     let full = bloodtext.py_strip(text)
     if full.len() < 100u64 { return "" }

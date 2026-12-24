@@ -20,28 +20,34 @@ fn assert_not_contains(hay: str, needle: str) fails { TestErr } {
     if hay.contains(needle) { fail TestErr.Failed { msg: "expected ${hay} to not contain ${needle}" } }
 }
 
+fn run_extract(html: str, url: str, selector: Option<str>, raw: bool) -> bloodextract.Extracted {
+    bloodextract.extract(html, url, bloodextract.ExtractOptions { selector: selector.clone(), raw: raw })
+}
+
 const SMALL_HTML: str = "<html><head><title>Test Baslik</title></head><body><nav>MENU</nav><article><h1>Baslik</h1><p>Merhaba dunya</p><script>bad()</script><a href=\"/x\">link</a></article><footer>FOOT</footer></body></html>"
 
 test "raw strips chrome and scripts" {
-    let res = bloodextract.extract(SMALL_HTML, "https://ornek.test", Option.None, true)
+    let res = run_extract(SMALL_HTML, "https://ornek.test", Option.None, true)
     assert_eq(res.title, "Test Baslik")?
     assert_contains(res.text, "Merhaba dunya")?
     assert_not_contains(res.text, "MENU")?
     assert_not_contains(res.text, "FOOT")?
     assert_not_contains(res.text, "bad()")?
     assert_eq(res.text, "Baslik\nMerhaba dunya\nlink")?
-    assert_eq(bloodjson.dump(res.meta), "{}")?
+    assert_eq(bloodjson.dump(res.metadata), "{}")?
 }
 
-test "non-raw oracle path" {
-    let res = bloodextract.extract(SMALL_HTML, "https://ornek.test", Option.None, false)
+test "non-raw markdown path" {
+    let res = run_extract(SMALL_HTML, "https://ornek.test", Option.None, false)
     assert_eq(res.title, "Test Baslik")?
     assert_eq(res.text, "# Baslik\n\nMerhaba dunya\n\nlink")?
-    assert_eq(bloodjson.dump(res.meta), "{\"title\": \"Baslik\", \"sitename\": \"ornek.test\"}")?
+    assert_eq(bloodjson.str_or(res.metadata.clone(), "title", ""), "Baslik")?
+    assert_eq(bloodjson.str_or(res.metadata, "sitename", ""), "ornek.test")?
+    if !res.selector_found { fail TestErr.Failed { msg: "selector_found should be true without selector" } }
 }
 
 test "markdown path unwraps links" {
-    let res = bloodextract.extract(SMALL_HTML, "https://ornek.test", Option.None, false)
+    let res = run_extract(SMALL_HTML, "https://ornek.test", Option.None, false)
     assert_contains(res.text, "Merhaba dunya")?
     assert_contains(res.text, "Baslik")?
     assert_not_contains(res.text, "]()")?
@@ -49,37 +55,76 @@ test "markdown path unwraps links" {
 
 test "selector exact" {
     let html = "<html><body><div class=\"a\">A metni</div><div class=\"b\">B metni</div></body></html>"
-    let res = bloodextract.extract(html, "https://x.test", Option.Some(".b"), true)
+    let res = run_extract(html, "https://x.test", Option.Some(".b"), true)
     assert_eq(res.title, "")?
     assert_eq(std.text.trim(res.text), "B metni")?
-    assert_eq(bloodjson.dump(res.meta), "{\"selector_found\": true}")?
+    if !res.selector_found { fail TestErr.Failed { msg: "selector should be found" } }
+    assert_eq(bloodjson.dump(res.metadata), "{}")?
 }
 
 test "selector header kept" {
     let content = repeat("main content ", 80u64)
     let html = "<html><head><title>T</title></head><body><header><h1>HEADER TEXT</h1></header><main><p>${content}</p></main></body></html>"
-    let res = bloodextract.extract(html, "https://x.test", Option.Some("header"), true)
+    let res = run_extract(html, "https://x.test", Option.Some("header"), true)
     assert_contains(res.text, "HEADER TEXT")?
     assert_not_contains(res.text, "main content")?
 }
 
 test "selector missing flag" {
     let html = "<html><body><div class=\"a\">A metni</div></body></html>"
-    let res = bloodextract.extract(html, "https://x.test", Option.Some("#none"), true)
-    if bloodjson.bool_or(res.meta, "selector_found", true) { fail TestErr.Failed { msg: "selector_found should be false" } }
-    assert_eq(bloodjson.dump(res.meta), "{\"selector_found\": false}")?
+    let res = run_extract(html, "https://x.test", Option.Some("#none"), true)
+    if res.selector_found { fail TestErr.Failed { msg: "selector_found should be false" } }
     assert_contains(res.text, "A metni")?
+}
+
+test "selector_found independent of metadata" {
+    let html = "<html><head><title>Doc</title></head><body><div class=\"a\">A metni</div><div class=\"b\">B metni</div></body></html>"
+    let opts_found = bloodextract.ExtractOptions { selector: Option.Some(".b"), include_metadata: false }
+    let found = bloodextract.extract(html, "https://x.test", opts_found)
+    if !found.selector_found { fail TestErr.Failed { msg: "selector should be found" } }
+    assert_eq(std.text.trim(found.text), "B metni")?
+    assert_eq(bloodjson.dump(found.metadata), "{}")?
+    let opts_missing = bloodextract.ExtractOptions { selector: Option.Some("#none"), include_metadata: false }
+    let missing = bloodextract.extract(html, "https://x.test", opts_missing)
+    if missing.selector_found { fail TestErr.Failed { msg: "selector_found should be false" } }
+    assert_contains(missing.text, "A metni")?
+    assert_eq(bloodjson.dump(missing.metadata), "{}")?
+}
+
+test "include_metadata false omits metadata" {
+    let opts = bloodextract.ExtractOptions { include_metadata: false }
+    let res = bloodextract.extract(SMALL_HTML, "https://ornek.test", opts)
+    assert_eq(res.title, "Test Baslik")?
+    assert_eq(res.text, "# Baslik\n\nMerhaba dunya\n\nlink")?
+    assert_eq(bloodjson.dump(res.metadata), "{}")?
+}
+
+test "max_chars truncates text by characters" {
+    let body = "x${repeat("ğ", 50u64)}"
+    let html = "<html><head><title>Limit</title></head><body><article><p>${body}</p></article></body></html>"
+    let opts = bloodextract.ExtractOptions { max_chars: Option.Some(20u64) }
+    let res = bloodextract.extract(html, "https://x.test", opts)
+    assert_eq("${bloodtext.char_len(res.text.clone())}", "20")?
+    assert_eq(res.text, "x${repeat("ğ", 19u64)}")?
+    assert_eq(res.title, "Limit")?
+    assert_eq(bloodjson.str_or(res.metadata, "title", ""), "Limit")?
+    let full_opts = bloodextract.ExtractOptions { max_chars: Option.Some(500u64) }
+    let full = bloodextract.extract(html, "https://x.test", full_opts)
+    assert_eq(full.text, "x${repeat("ğ", 50u64)}")?
+    let empty_opts = bloodextract.ExtractOptions { max_chars: Option.Some(0u64) }
+    let empty = bloodextract.extract(html, "https://x.test", empty_opts)
+    assert_eq(empty.text, "")?
 }
 
 test "metadata extraction" {
     let content = repeat("Cumle 1 uzun bir paragraf metnidir. ", 40u64)
     let html = "<html lang=\"tr\"><head><title>Baslik Deneme</title><meta name=\"author\" content=\"Yazar Adi\"><meta property=\"article:published_time\" content=\"2026-03-04T10:00:00Z\"><meta property=\"og:site_name\" content=\"Ornek Site\"></head><body><article><h1>Baslik Deneme</h1><p>${content}</p></article></body></html>"
-    let res = bloodextract.extract(html, "https://ornek.test/a", Option.None, false)
+    let res = run_extract(html, "https://ornek.test/a", Option.None, false)
     assert_eq(res.title, "Baslik Deneme")?
-    assert_eq(bloodjson.str_or(res.meta, "author", ""), "Yazar Adi")?
-    assert_eq(bloodjson.str_or(res.meta, "published_date", ""), "2026-03-04")?
-    assert_eq(bloodjson.str_or(res.meta, "sitename", ""), "Ornek Site")?
-    assert_eq(bloodjson.str_or(res.meta, "language", ""), "tr")?
+    assert_eq(bloodjson.str_or(res.metadata.clone(), "author", ""), "Yazar Adi")?
+    assert_eq(bloodjson.str_or(res.metadata.clone(), "published_date", ""), "2026-03-04T10:00:00Z")?
+    assert_eq(bloodjson.str_or(res.metadata.clone(), "sitename", ""), "Ornek Site")?
+    assert_eq(bloodjson.str_or(res.metadata, "language", ""), "tr")?
     if res.text.len() < 200u64 { fail TestErr.Failed { msg: "text too short" } }
     assert_contains(res.text, "uzun bir paragraf")?
     assert_contains(res.text, "# Baslik Deneme")?
@@ -92,7 +137,7 @@ test "html void and raw text" {
     let parsed = bloodhtml.text_content(node, "\n")
     assert_contains(parsed, "color")?
     assert_contains(parsed, "var x")?
-    let res = bloodextract.extract(html, "https://x.test", Option.None, true)
+    let res = run_extract(html, "https://x.test", Option.None, true)
     assert_not_contains(res.text, "color")?
     assert_not_contains(res.text, "var x")?
     assert_contains(res.text, "Hi")?
@@ -100,32 +145,36 @@ test "html void and raw text" {
 
 test "non-raw selector scoping" {
     let html = "<html><head><title>Doc Title</title></head><body><h1>Outside Heading</h1><div class=\"target sidebar\"><p>Target <a href=\"/x\">content</a>.</p><p>![alt](http://img.test/i.png)</p></div><div class=\"other\">Other</div></body></html>"
-    let res = bloodextract.extract(html, "https://x.test", Option.Some(".target"), false)
+    let res = run_extract(html, "https://x.test", Option.Some(".target"), false)
     assert_eq(res.title, "Doc Title")?
-    assert_eq(bloodjson.dump(res.meta), "{\"selector_found\": true}")?
+    if !res.selector_found { fail TestErr.Failed { msg: "selector should be found" } }
     assert_eq(res.text, "Target content.")?
     assert_not_contains(res.text, "Outside Heading")?
     assert_not_contains(res.text, "Other")?
+    assert_eq(bloodjson.str_or(res.metadata.clone(), "title", ""), "Outside Heading")?
+    assert_eq(bloodjson.str_or(res.metadata, "sitename", ""), "x.test")?
 }
 
 test "selector fallback and missing flag" {
     let html = "<html><head><title>Fallback Title</title><meta name=\"author\" content=\"X\"></head><body><h1>Body Heading</h1><main><p>Main text</p></main><article><p>Article text</p></article></body></html>"
-    let res = bloodextract.extract(html, "https://x.test", Option.Some("#missing"), false)
+    let res = run_extract(html, "https://x.test", Option.Some("#missing"), false)
     assert_eq(res.title, "Fallback Title")?
-    assert_eq(bloodjson.dump(res.meta), "{\"selector_found\": false}")?
+    if res.selector_found { fail TestErr.Failed { msg: "selector_found should be false" } }
     assert_eq(res.text, "Article text")?
     assert_not_contains(res.text, "Main text")?
     assert_not_contains(res.text, "# Body Heading")?
 }
 
-test "raw selector and metadata shape" {
+test "raw selector and metadata" {
     let html = "<html><head><title>Raw Title</title><meta name=\"author\" content=\"A\"></head><body><div id=\"a\"><p>Alpha</p></div><div id=\"b\"><p>Beta</p></div><div class=\"sidebar\">Side</div></body></html>"
-    let found = bloodextract.extract(html, "https://x.test", Option.Some("#b"), true)
+    let found = run_extract(html, "https://x.test", Option.Some("#b"), true)
     assert_eq(found.title, "Raw Title")?
     assert_eq(found.text, "Beta")?
-    assert_eq(bloodjson.dump(found.meta), "{\"selector_found\": true}")?
-    let missing = bloodextract.extract(html, "https://x.test", Option.Some("#none"), true)
-    assert_eq(bloodjson.dump(missing.meta), "{\"selector_found\": false}")?
+    if !found.selector_found { fail TestErr.Failed { msg: "selector should be found" } }
+    assert_eq(bloodjson.dump(found.metadata), "{}")?
+    let missing = run_extract(html, "https://x.test", Option.Some("#none"), true)
+    if missing.selector_found { fail TestErr.Failed { msg: "selector_found should be false" } }
+    assert_eq(bloodjson.dump(missing.metadata), "{}")?
     assert_contains(missing.text, "Alpha")?
     assert_contains(missing.text, "Side")?
     assert_not_contains(missing.text, "Raw Title")?
@@ -133,7 +182,7 @@ test "raw selector and metadata shape" {
 
 test "boilerplate pruning" {
     let html = "<html><body><article><h1>Keep Heading</h1><p>Keep body.</p><div class=\"sidebar\">SIDEBAR</div><div id=\"toc\">TOC</div><section class=\"related-post\">RELATED</section><div class=\"comment-list\">COMMENT</div><div class=\"metadata\">META</div><div class=\"article-body\">BODY KEEP</div></article></body></html>"
-    let res = bloodextract.extract(html, "https://x.test", Option.None, false)
+    let res = run_extract(html, "https://x.test", Option.None, false)
     assert_eq(res.text, "# Keep Heading\n\nKeep body.\n\nBODY KEEP")?
     assert_not_contains(res.text, "SIDEBAR")?
     assert_not_contains(res.text, "TOC")?
@@ -142,80 +191,71 @@ test "boilerplate pruning" {
     assert_not_contains(res.text, "META")?
 }
 
-test "heading injection and title promotion" {
+test "heading injection" {
     let short_html = "<html><head><title>Page Title</title></head><body><h1>Visible Heading</h1><article><p>Short body.</p></article></body></html>"
-    let short = bloodextract.extract(short_html, "https://x.test", Option.None, false)
+    let short = run_extract(short_html, "https://x.test", Option.None, false)
     assert_eq(short.title, "Page Title")?
     assert_eq(short.text, "# Visible Heading\n\nShort body.")?
 
     let body = repeat("word ", 45u64)
     let long_html = "<html><head><title>Page Title</title></head><body><h1>Meta Heading</h1><article><p>${body}</p></article></body></html>"
-    let long = bloodextract.extract(long_html, "https://x.test", Option.None, false)
-    assert_eq(long.title, "Meta Heading")?
+    let long = run_extract(long_html, "https://x.test", Option.None, false)
+    assert_eq(long.title, "Page Title")?
     assert_contains(long.text, "# Meta Heading")?
-}
-
-test "trafilatura title threshold boundary" {
-    let body_199 = repeat("a", 194u64)
-    let html_199 = "<html><head><title>Page</title></head><body><h1>H</h1><article><p>${body_199}</p></article></body></html>"
-    let res_199 = bloodextract.extract(html_199, "https://x.test", Option.None, false)
-    assert_eq(res_199.text, "# H\n\n${body_199}")?
-    assert_eq(res_199.title, "Page")?
-
-    let body_200 = repeat("a", 195u64)
-    let html_200 = "<html><head><title>Page</title></head><body><h1>H</h1><article><p>${body_200}</p></article></body></html>"
-    let res_200 = bloodextract.extract(html_200, "https://x.test", Option.None, false)
-    assert_eq(res_200.text, "# H\n\n${body_200}")?
-    assert_eq(res_200.title, "H")?
 }
 
 test "metadata precedence and jsonld graph" {
     let content = repeat("Long body text for metadata. ", 15u64)
     let html = "<html lang=\"en-US\"><head><title>Raw Title</title><meta property=\"og:title\" content=\"OG Title\"><meta property=\"og:image\" content=\"https://cdn.test/img.jpg\"><script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@graph\":[{\"@type\":\"WebPage\"},{\"@type\":[\"NewsArticle\",\"Thing\"],\"headline\":\"LD Headline\",\"author\":{\"@type\":\"Person\",\"name\":\"Jane Doe\"},\"dateCreated\":\"2025-01-02T03:04:05Z\"}]}</script></head><body><article><h1>H1 Title</h1><p>${content}</p></article></body></html>"
-    let res = bloodextract.extract(html, "https://example.test/a/b?q=1", Option.None, false)
-    assert_eq(res.title, "OG Title")?
-    assert_eq(bloodjson.dump(res.meta), "{\"title\": \"OG Title\", \"author\": \"Jane Doe\", \"published_date\": \"2025-01-02\", \"sitename\": \"example.test\", \"language\": \"en\", \"image\": \"https://cdn.test/img.jpg\"}")?
+    let res = run_extract(html, "https://example.test/a/b?q=1", Option.None, false)
+    assert_eq(res.title, "Raw Title")?
+    assert_eq(bloodjson.str_or(res.metadata.clone(), "title", ""), "OG Title")?
+    assert_eq(bloodjson.str_or(res.metadata.clone(), "author", ""), "Jane Doe")?
+    assert_eq(bloodjson.str_or(res.metadata.clone(), "published_date", ""), "2025-01-02T03:04:05Z")?
+    assert_eq(bloodjson.str_or(res.metadata.clone(), "sitename", ""), "example.test")?
+    assert_eq(bloodjson.str_or(res.metadata.clone(), "language", ""), "en")?
+    assert_eq(bloodjson.str_or(res.metadata, "image", ""), "https://cdn.test/img.jpg")?
 }
 
 test "metadata source precedence" {
     let content = repeat("Long enough body text. ", 20u64)
     let html = "<html lang=\"tr-TR\"><head><title>Same Title</title><meta property=\"og:title\" content=\"Same Title\"><meta name=\"author\" content=\"Meta Author\"><meta name=\"date\" content=\"2024-12-31T23:59:59Z\"><meta property=\"article:published_time\" content=\"2020-01-01\"><meta property=\"og:site_name\" content=\"Meta Site\"><script type=\"application/ld+json\">{\"@type\":\"Article\",\"headline\":\"LD Headline\",\"author\":{\"name\":\"LD Author\"},\"datePublished\":\"2019-02-03\"}</script></head><body><article><h1>H1 Title</h1><p>${content}</p></article></body></html>"
-    let res = bloodextract.extract(html, "https://fallback.test/a", Option.None, false)
-    assert_eq(res.title, "H1 Title")?
-    assert_eq(bloodjson.str_or(res.meta.clone(), "title", ""), "H1 Title")?
-    assert_eq(bloodjson.str_or(res.meta.clone(), "author", ""), "Meta Author")?
-    assert_eq(bloodjson.str_or(res.meta.clone(), "published_date", ""), "2024-12-31")?
-    assert_eq(bloodjson.str_or(res.meta.clone(), "sitename", ""), "Meta Site")?
-    assert_eq(bloodjson.str_or(res.meta.clone(), "language", ""), "tr")?
-    if bloodjson.has(res.meta, "image") { fail TestErr.Failed { msg: "image should be absent" } }
+    let res = run_extract(html, "https://fallback.test/a", Option.None, false)
+    assert_eq(res.title, "Same Title")?
+    assert_eq(bloodjson.str_or(res.metadata.clone(), "title", ""), "H1 Title")?
+    assert_eq(bloodjson.str_or(res.metadata.clone(), "author", ""), "Meta Author")?
+    assert_eq(bloodjson.str_or(res.metadata.clone(), "published_date", ""), "2024-12-31T23:59:59Z")?
+    assert_eq(bloodjson.str_or(res.metadata.clone(), "sitename", ""), "Meta Site")?
+    assert_eq(bloodjson.str_or(res.metadata.clone(), "language", ""), "tr")?
+    if bloodjson.has(res.metadata, "image") { fail TestErr.Failed { msg: "image should be absent" } }
 }
 
 test "jsonld array and invalid script" {
     let content = repeat("Body copy. ", 30u64)
     let html = "<html><head><title>Page</title><script type=\"application/ld+json\">not valid json</script><script type=\"application/ld+json\">[{\"@type\":\"NewsArticle\",\"headline\":\"Array Headline\",\"author\":[{\"name\":\"First\"},{\"name\":\"Second\"}],\"datePublished\":\"2023-05-06T00:00:00Z\"}]</script></head><body><article><h1>Array Heading</h1><p>${content}</p></article></body></html>"
-    let res = bloodextract.extract(html, "https://x.test", Option.None, false)
-    assert_eq(bloodjson.str_or(res.meta.clone(), "author", ""), "First")?
-    assert_eq(bloodjson.str_or(res.meta.clone(), "published_date", ""), "2023-05-06")?
-    assert_eq(res.title, "Array Heading")?
+    let res = run_extract(html, "https://x.test", Option.None, false)
+    assert_eq(bloodjson.str_or(res.metadata.clone(), "author", ""), "First")?
+    assert_eq(bloodjson.str_or(res.metadata.clone(), "published_date", ""), "2023-05-06T00:00:00Z")?
+    assert_eq(res.title, "Page")?
 }
 
 test "language heuristic fallback" {
     let en_text = "The quick brown fox is in the forest and this is a simple test for the language guess. You are able to see that it is in English and that this text is for a good reason, and it is not too short for the heuristic. The end of this paragraph is here and it is enough."
     let en_html = "<html><body><article><p>${en_text}</p></article></body></html>"
-    let en = bloodextract.extract(en_html, "https://x.test", Option.None, false)
-    assert_eq(bloodjson.str_or(en.meta, "language", ""), "en")?
+    let en = run_extract(en_html, "https://x.test", Option.None, false)
+    assert_eq(bloodjson.str_or(en.metadata, "language", ""), "en")?
 
     let tr_text = "Bu bir deneme metnidir ve bu metin Türkçe için dil tahmini yapmak ile ilgili olarak yazılmıştır. Burada daha çok kelime var ve bu kelimeler bir dilin nasıl seçildiğini göstermek için yazıldı. Ama bu metin yeterince uzun olmalı ve en az iki kelime eşleşmesi olan bir metin olacak."
     let tr_html = "<html><body><article><p>${tr_text}</p></article></body></html>"
-    let tr = bloodextract.extract(tr_html, "https://x.test", Option.None, false)
-    assert_eq(bloodjson.str_or(tr.meta, "language", ""), "tr")?
+    let tr = run_extract(tr_html, "https://x.test", Option.None, false)
+    assert_eq(bloodjson.str_or(tr.metadata, "language", ""), "tr")?
 
     let short_html = "<html><body><article><p>Tiny text only.</p></article></body></html>"
-    let short = bloodextract.extract(short_html, "https://x.test", Option.None, false)
-    assert_eq(bloodjson.str_or(short.meta, "language", ""), "")?
+    let short = run_extract(short_html, "https://x.test", Option.None, false)
+    assert_eq(bloodjson.str_or(short.metadata, "language", ""), "")?
 }
 
-test "metadata truncation limits" {
+test "metadata keeps full values" {
     let long_title = repeat("ğ", 350u64)
     let long_author = repeat("A", 250u64)
     let long_site = repeat("S", 250u64)
@@ -223,30 +263,31 @@ test "metadata truncation limits" {
     let long_image = repeat("p", 520u64)
     let content = repeat("Body text. ", 30u64)
     let html = "<html lang=\"${long_lang}-YY\"><head><title>${long_title}</title><meta name=\"author\" content=\"${long_author}\"><meta name=\"date\" content=\"2025-07-08T12:00:00Z\"><meta property=\"og:site_name\" content=\"${long_site}\"><meta property=\"og:image\" content=\"https://img.test/${long_image}\"></head><body><article><p>${content}</p></article></body></html>"
-    let res = bloodextract.extract(html, "https://x.test", Option.None, false)
-    assert_eq("${bloodtext.char_len(res.title.clone())}", "300")?
-    assert_eq("${bloodjson.str_or(res.meta.clone(), "author", "").len()}", "200")?
-    assert_eq(bloodjson.str_or(res.meta.clone(), "published_date", ""), "2025-07-08")?
-    assert_eq("${bloodjson.str_or(res.meta.clone(), "sitename", "").len()}", "200")?
-    assert_eq("${bloodjson.str_or(res.meta.clone(), "language", "").len()}", "40")?
-    assert_eq("${bloodjson.str_or(res.meta.clone(), "image", "").len()}", "500")?
+    let res = run_extract(html, "https://x.test", Option.None, false)
+    assert_eq("${bloodtext.char_len(res.title.clone())}", "350")?
+    assert_eq("${bloodtext.char_len(bloodjson.str_or(res.metadata.clone(), "title", ""))}", "350")?
+    assert_eq("${bloodjson.str_or(res.metadata.clone(), "author", "").len()}", "250")?
+    assert_eq(bloodjson.str_or(res.metadata.clone(), "published_date", ""), "2025-07-08T12:00:00Z")?
+    assert_eq("${bloodjson.str_or(res.metadata.clone(), "sitename", "").len()}", "250")?
+    assert_eq("${bloodjson.str_or(res.metadata.clone(), "language", "").len()}", "50")?
+    assert_eq("${bloodjson.str_or(res.metadata, "image", "").len()}", "537")?
 }
 
 test "markdown cleanup image link and front matter" {
     let link_html = "<html><body><article><p>Before ![alt](http://img.test/a.png) after</p><p>See <a href=\"https://x.test/a\">the link</a> now</p></article></body></html>"
-    let link = bloodextract.extract(link_html, "https://x.test", Option.None, false)
+    let link = run_extract(link_html, "https://x.test", Option.None, false)
     assert_eq(link.text, "Before  after\n\nSee the link now")?
     assert_not_contains(link.text, "![")?
     assert_not_contains(link.text, "](")?
 
     let yaml_html = "<html><body><article><p>---\ntitle: temp\n---\nBody line</p></article></body></html>"
-    let yaml = bloodextract.extract(yaml_html, "https://x.test", Option.None, false)
+    let yaml = run_extract(yaml_html, "https://x.test", Option.None, false)
     assert_eq(yaml.text, "Body line")?
 }
 
 test "chrome removal list" {
     let html = "<html><body><article><p>Top</p><nav>NV</nav><footer>FT</footer><header>HD</header><aside>AS</aside><button>BT</button><select><option>OP</option></select><dialog>DG</dialog><form><p>FM</p></form><template>TP</template><iframe>IF</iframe><svg><text>SV</text></svg><noscript>NS</noscript><style>ST</style><script>SC</script><p>End</p></article></body></html>"
-    let nonraw = bloodextract.extract(html, "https://x.test", Option.None, false)
+    let nonraw = run_extract(html, "https://x.test", Option.None, false)
     assert_eq(nonraw.text, "Top\n\nEnd")?
     assert_not_contains(nonraw.text, "NV")?
     assert_not_contains(nonraw.text, "FT")?
@@ -262,6 +303,6 @@ test "chrome removal list" {
     assert_not_contains(nonraw.text, "NS")?
     assert_not_contains(nonraw.text, "ST")?
     assert_not_contains(nonraw.text, "SC")?
-    let raw = bloodextract.extract(html, "https://x.test", Option.None, true)
+    let raw = run_extract(html, "https://x.test", Option.None, true)
     assert_eq(raw.text, "Top\nEnd")?
 }
