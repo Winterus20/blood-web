@@ -974,7 +974,7 @@ priv fn parse_bing_html(html: str, n: u64) -> Option<Vec<bloodjson.JVal>> {
         if a_idx >= html.len() { pos = li_idx + 3u64; continue }
         let href = extract_attr(html, a_idx, "href")
         if href.len() == 0u64 || !href.starts_with("http") { pos = li_idx + 3u64; continue }
-        let url = bloodurl.bing_decode(href)
+        let url = bloodweb.url_search.bing_decode(href)
         let title = extract_text(html, a_idx, "</a>")
         let snip = find_next_class_text(html, a_idx, "b_caption")
         rows.push((title, url, snip, Option.None))

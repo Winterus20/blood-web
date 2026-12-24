@@ -252,7 +252,7 @@ pub fn _search_auto(ctx: bloodweb.core.Ctx, q: str, n: u64, opts: bloodweb.provi
             },
             .Ok(r_opt) => {
                 let rr = r_opt ?? Vec.new<bloodjson.JVal>()
-                if rr.len() > 0u64 && bloodurl.validate(q, rr) {
+                if rr.len() > 0u64 && bloodweb.url_search.validate(q, rr) {
                     bloodweb.providers.provider_ok(ctx, name)
                     attempts.push(attempt_obj(name, true, "", rr.len(), ms, true))
                     bloodweb.core.debug(ctx, "${name}: ${rr.len()} sonuc (dogrulandi)")
@@ -290,7 +290,7 @@ pub fn _search_auto(ctx: bloodweb.core.Ctx, q: str, n: u64, opts: bloodweb.provi
         let r_opt = free_results(name, ctx, q, n, opts)
         let ms = bloodweb.core.now_ms() - t0
         let rr = r_opt ?? Vec.new<bloodjson.JVal>()
-        if rr.len() > 0u64 && bloodurl.validate(q, rr) {
+        if rr.len() > 0u64 && bloodweb.url_search.validate(q, rr) {
             attempts.push(attempt_obj(name, true, "", rr.len(), ms, true))
             bloodweb.core.debug(ctx, "${name}: ${rr.len()} sonuc (dogrulandi)")
             return rr
@@ -346,7 +346,7 @@ pub fn _search_all(ctx: bloodweb.core.Ctx, q: str, n: u64, opts: bloodweb.provid
             },
             .Ok(r_opt) => {
                 let rr = r_opt ?? Vec.new<bloodjson.JVal>()
-                if rr.len() > 0u64 && bloodurl.validate(q, rr) {
+                if rr.len() > 0u64 && bloodweb.url_search.validate(q, rr) {
                     bloodweb.providers.provider_ok(ctx, name)
                     batches.push(rr)
                     attempts.push(attempt_obj(name, true, "", 0u64, ms, true))
@@ -380,7 +380,7 @@ pub fn _search_all(ctx: bloodweb.core.Ctx, q: str, n: u64, opts: bloodweb.provid
         let r_opt = free_results(name, ctx, q, n, opts)
         let ms = bloodweb.core.now_ms() - t0
         let rr = r_opt ?? Vec.new<bloodjson.JVal>()
-        if rr.len() > 0u64 && bloodurl.validate(q, rr) {
+        if rr.len() > 0u64 && bloodweb.url_search.validate(q, rr) {
             batches.push(rr)
             attempts.push(attempt_obj(name, true, "", 0u64, ms, true))
         } else {
@@ -495,7 +495,7 @@ pub fn search(ctx: bloodweb.core.Ctx, q: str, n: u64, engine: str,
         for x in r { res.push(x.clone()) }
     }
     let filtered = if site_norm.is_some() && res.len() > 0u64 {
-        bloodurl.filter_site(res, site_norm ?? "")
+        bloodweb.url_search.filter_site(res, site_norm ?? "")
     } else {
         res
     }
