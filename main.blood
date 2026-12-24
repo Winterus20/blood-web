@@ -7,12 +7,10 @@ pub fn main() -> u8 {
         .with_allow_http(true)
         .with_allow_private_ips(true)
     provide { std.sys.Host, std.tasks.PoolTasks, http.DnsLookup, http.Client.Reactor(cfg) } {
-        provide { http.Client.Redirects(http.RedirectConfig {}) } {
-            provide { bloodweb.transport.Transport.Live } {
-                let ctx = bloodweb.core.ctx_from_env()
-                let args = std.os.args()
-                bloodweb.cli.run(args, ctx).to_u8()
-            }
+        provide { bloodweb.transport.Transport.Live } {
+            let ctx = bloodweb.core.ctx_from_env()
+            let args = std.os.args()
+            bloodweb.cli.run(args, ctx).to_u8()
         }
     }
 }

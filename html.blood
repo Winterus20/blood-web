@@ -589,7 +589,7 @@ pub fn to_markdown(node: Node) -> str {
 fn md_node(node: Node, mut out: std.bytes.Bytes) {
     match node {
         .Text { text } => { out.push_str(text) }
-        .Element { tag, children, .. } => {
+        .Element { tag, attrs, children } => {
             let t = std.text.lower(tag.trim())
             if t == "h1" { heading(children, 1u64, mut out) }
             else if t == "h2" { heading(children, 2u64, mut out) }
@@ -602,7 +602,7 @@ fn md_node(node: Node, mut out: std.bytes.Bytes) {
             else if t == "hr" { out.push_str("\n\n---\n\n") }
             else if t == "ul" { unordered_list(children, mut out) }
             else if t == "ol" { ordered_list(children, mut out) }
-            else if t == "a" { anchor(children, mut out) }
+            else if t == "a" { anchor(children, attrs, mut out) }
             else if t == "strong" || t == "b" { wrap(children, "**", mut out) }
             else if t == "em" || t == "i" { wrap(children, "*", mut out) }
             else if t == "code" { wrap(children, "`", mut out) }
@@ -654,8 +654,20 @@ fn list_item(item: Node, prefix: str, mut out: std.bytes.Bytes) {
     out.push_byte(10u8)
 }
 
-fn anchor(children: Vec<Node>, mut out: std.bytes.Bytes) {
-    for c in children { md_node(c, mut out) }
+fn anchor(children: Vec<Node>, attrs: Vec<(str, str)>, mut out: std.bytes.Bytes) {
+    let href: str = ""
+    for a in attrs {
+        if std.text.lower(a.0.clone()) == "href" { href = a.1.clone() }
+    }
+    if href.len() > 0u64 {
+        out.push_byte(91u8)
+        for c in children { md_node(c, mut out) }
+        out.push_str("](")
+        out.push_str(href)
+        out.push_byte(41u8)
+    } else {
+        for c in children { md_node(c, mut out) }
+    }
 }
 
 fn wrap(children: Vec<Node>, wrap: str, mut out: std.bytes.Bytes) {

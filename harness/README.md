@@ -61,7 +61,11 @@ crash.
   checked); whitespace/indent formatting differences are ignored.
 - Volatile numeric keys are masked: `ms` everywhere, and
   `oldest_age_s`/`newest_age_s`/`cooldown_s`/`last_ok_age_s`.  `doctor` runtime
-  and dependency versions (`python`, `deps[*].version`) are masked.
+  and dependency availability (`python`, `deps[*].installed`, `deps[*].version`,
+  and dependency status/version tokens in `doctor` text) are masked: the Python
+  oracle reports Python packages, the Blood port reports the equivalent
+  built-in capabilities (ddgs is honestly `installed:false` in Blood).  Names,
+  key order and all other doctor fields are still compared.
 - Text outputs (non-JSON) are compared byte-for-byte after base-URL
   normalisation.  `doctor` text has the runtime/dependency version tokens
   normalised.

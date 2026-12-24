@@ -75,14 +75,35 @@ pub layer Transport.Live: Transport needs { http.Client } {
             req.max_bytes
         }
 
-        // Buffered execute: carries the final URL after redirects and truncates bodies up to
-        // max+1 bytes. Only a larger body falls through to the streaming path below.
+        // Buffered execute follows redirects and carries the final hop URL.
+        // A larger body falls through to the final-hop streaming path below.
+        let rcfg = http.RedirectConfig {
+            max_redirects: 20u32,
+            strip_sensitive_cross_origin: true,
+            allow_https_downgrade: true,
+        }
         let ereq = http.ClientRequest.with_max_response_bytes(move hreq.clone(), effective_max + 1u64)
-        let buffered: Option<http.ClientResponse> = try { Option.Some(http.Client.execute(ereq)?) } catch { err => {
-            match err {
-                http.ClientError.Response { kind: http.ResponseError.BodyTooLarge { .. }, .. } => Option.None,
-                _ => { return HttpResponse { error: Option.Some(short_err(err)) } },
+        let fb_url = req.url.clone()
+        let fb_status: u64 = 0u64
+        let fb_headers: Vec<(str, str)> = []
+        let use_fb = false
+        let buffered: Option<http.ClientResponse> = try { Option.Some(http.execute_with_redirects(ereq, rcfg)?) } catch { err => {
+            let emsg = short_err(err)
+            match move err {
+                http.ClientError.Response { url, status, headers, kind, .. } => {
+                    match move kind {
+                        http.ResponseError.BodyTooLarge { .. } => {
+                            fb_url = url.clone()
+                            fb_status = status.to_u64()
+                            fb_headers = client_headers_to_vec(headers)
+                            use_fb = true
+                        },
+                        _ => { return HttpResponse { error: Option.Some(emsg) } },
+                    }
+                },
+                _ => { return HttpResponse { error: Option.Some(emsg) } },
             }
+            Option.None
         }}
         match move buffered {
             .Some(resp) => {
@@ -108,6 +129,56 @@ pub layer Transport.Live: Transport needs { http.Client } {
                 }
             },
             .None => (),
+        }
+
+        // Oversized response: stream the final-hop URL and cut at effective_max.
+        if use_fb {
+            let g2 = http.ClientRequest.new(http.Method.Get, fb_url.clone())
+            let gopts = http.RequestOptions {
+                headers: req.headers.clone(),
+                timeout: Option.Some(timeout),
+            }
+            let gbackup = g2.clone()
+            let g2 = http.ClientRequest.with_options(move g2, gopts) ?? gbackup
+            let opened: http.OpenedResponse = try { http.Client.open(g2)? } catch { err => {
+                let _ = fb_status
+                let _ = fb_headers
+                return HttpResponse { error: Option.Some(short_err(err)) }
+            }}
+            let (status_u16, headers, body) = http.OpenedResponse.into_parts(move opened)
+            defer http.Client.close_body_quiet(move body)
+            let ct_opt = http.ClientHeaders.get(headers, "content-type")
+            let charset_hint: Option<str> = match ct_opt {
+                .Some(ct) => parse_content_type_charset(ct),
+                .None => Option.None,
+            }
+            let resp_headers = client_headers_to_vec(headers)
+            let out = Vec.new<u8>()
+            let capped = false
+            let read_err: Option<http.ClientError> = Option.None
+            loop {
+                let want = effective_max - out.len() + 1u64
+                let chunk = try { http.Client.read_body(mut body, want)? } catch { err => {
+                    read_err = Option.Some(err)
+                    break
+                }}
+                out.push_bytes(chunk.data.view_of())
+                if out.len() > effective_max { capped = true; break }
+                if chunk.done { break }
+            }
+            if read_err is .Some(err) {
+                return HttpResponse { error: Option.Some(short_err(err)) }
+            }
+            if out.len() > effective_max { out.truncate(effective_max); capped = true }
+            return HttpResponse {
+                status: status_u16.to_u64(),
+                headers: resp_headers,
+                body: out,
+                final_url: fb_url.clone(),
+                size_capped: capped,
+                charset_hint: charset_hint,
+                error: Option.None,
+            }
         }
 
         // Streaming fallback for responses larger than effective_max + 1.

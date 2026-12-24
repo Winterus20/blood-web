@@ -164,17 +164,114 @@ fn drop_image_links(s: str) -> str {
     out.to_str() ?? ""
 }
 
+fn jsonld_objects(html: str) -> Vec<bloodweb.json.JVal> {
+    let out = Vec.new<bloodweb.json.JVal>()
+    let low = std.text.lower(html)
+    let i: u64 = 0u64
+    while i < low.len() {
+        let start = low.find_from("<script", i) ?? break
+        let tag_end = low.find_from(">", start) ?? break
+        let open_tag = low[start..tag_end].clone()
+        if open_tag.contains("application/ld+json") {
+            let content_start = tag_end + 1u64
+            let close = low.find_from("</script", content_start) ?? low.len()
+            if close > content_start {
+                let raw = html[content_start..close].clone().trim()
+                let j = try { bloodweb.json.parse(raw)? } catch { std.json.Bad { .. } => bloodweb.json.null() }
+                if j.kind == .Obj {
+                    let graph = bloodweb.json.get(j.clone(), "@graph")
+                    if graph is .Some(g) && g.kind == .Arr {
+                        for item in g.arr { out.push(item.clone()) }
+                    } else {
+                        out.push(j)
+                    }
+                } else if j.kind == .Arr {
+                    for item in j.arr { out.push(item.clone()) }
+                }
+            }
+            i = close + 8u64
+        } else {
+            i = tag_end + 1u64
+        }
+    }
+    out
+}
+
+fn ld_type_is_article(v: bloodweb.json.JVal) -> bool {
+    let t = bloodweb.json.get(v, "@type") ?? return false
+    if t.kind == .Str { return std.text.lower(t.s.clone()).contains("article") }
+    if t.kind == .Arr {
+        for item in t.arr {
+            if item.kind == .Str && std.text.lower(item.s.clone()).contains("article") { return true }
+        }
+    }
+    false
+}
+
+fn jsonld_article(html: str) -> Option<bloodweb.json.JVal> {
+    let objs = jsonld_objects(html)
+    for o in objs {
+        if o.kind == .Obj && ld_type_is_article(o.clone()) { return Option.Some(o.clone()) }
+    }
+    Option.None
+}
+
+fn jv_str(v: bloodweb.json.JVal, key: str) -> str {
+    let x = bloodweb.json.get(v, key) ?? return ""
+    if x.kind == .Str { x.s.clone() } else { "" }
+}
+
+fn ld_author(v: bloodweb.json.JVal) -> str {
+    let a = bloodweb.json.get(v, "author") ?? return ""
+    if a.kind == .Str { return a.s.clone() }
+    if a.kind == .Obj { return jv_str(a, "name") }
+    if a.kind == .Arr {
+        for item in a.arr {
+            if item.kind == .Obj {
+                let n = jv_str(item.clone(), "name")
+                if n.len() > 0u64 { return n }
+            } else if item.kind == .Str {
+                return item.s.clone()
+            }
+        }
+    }
+    ""
+}
+
 fn build_meta(html: str, doc: bloodweb.html.Node, title: str, url: str) -> bloodweb.json.JVal {
     let meta = bloodweb.json.obj()
-    let doc_title = extract_h1(doc.clone()) ?? title
+    let h1 = extract_h1(doc.clone()) ?? ""
+    let og_title = meta_property(html, "og:title")
+    let ld_opt = jsonld_article(html)
+    let ld_headline: str = ""
+    let ld_date: str = ""
+    let ld_author_name: str = ""
+    if ld_opt is .Some(ld) {
+        ld_headline = jv_str(ld.clone(), "headline")
+        ld_date = jv_str(ld.clone(), "datePublished")
+        if ld_date.len() == 0u64 { ld_date = jv_str(ld.clone(), "dateCreated") }
+        ld_author_name = ld_author(ld.clone())
+    }
+    let doc_title: str = if og_title.len() > 0u64 {
+        og_title
+    } else if ld_headline.len() > 0u64 && (ld_headline == title || ld_headline == h1) {
+        ld_headline
+    } else if h1.len() > 0u64 {
+        h1
+    } else {
+        title.clone()
+    }
     if doc_title.len() > 0u64 {
         bloodweb.json.obj_push(mut meta, "title", bloodweb.json.strv(truncate(doc_title, 300u64)))
     }
-    let author = meta_content(html, "author")
+    let author0 = meta_content(html, "author")
+    let author = if author0.len() > 0u64 { author0 } else { ld_author_name }
     if author.len() > 0u64 {
         bloodweb.json.obj_push(mut meta, "author", bloodweb.json.strv(truncate(author, 200u64)))
     }
-    let date = meta_property(html, "article:published_time")
+    let date0 = meta_content(html, "date")
+    let date1 = if date0.len() > 0u64 { date0 } else { meta_property(html, "article:published_time") }
+    let date = if date1.len() > 0u64 { date1 } else { ld_date }
     if date.len() > 0u64 {
         let d = if date.len() > 10u64 { date[0u64..10u64].clone() } else { date }
         bloodweb.json.obj_push(mut meta, "published_date", bloodweb.json.strv(truncate(d, 60u64)))

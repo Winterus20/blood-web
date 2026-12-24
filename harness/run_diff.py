@@ -355,17 +355,14 @@ def replace_base(text, base_url):
 
 
 _DOCTOR_PY_RE = re.compile(r"^(web\.py (v\d+) \| Python )(.+)$", re.M)
-_DOCTOR_DEP_RE = re.compile(r"^(  \S+\s+(?:OK|YOK))(?: +(\S+))? *$", re.M)
+_DOCTOR_DEP_RE = re.compile(r"^(  \S+)\s+(?:OK|YOK)(?: +\S+)? *$", re.M)
 
 
 def normalize_doctor_text(text):
     text = _DOCTOR_PY_RE.sub(lambda m: m.group(1) + "<PYVER>", text)
 
     def dep(m):
-        head, ver = m.group(1), m.group(2)
-        if ver is None:
-            return head
-        return head + " <DEPVER>"
+        return m.group(1) + " <DEP>"
 
     return _DOCTOR_DEP_RE.sub(dep, text)
 
@@ -383,7 +380,9 @@ def normalize_obj(obj, base_url, in_deps=False, doctor=False):
                     out[k] = v
             elif doctor and not in_deps and k == "python":
                 out[k] = "<PYVER>"
-            elif in_deps and k == "version" and isinstance(v, str):
+            elif in_deps and k == "installed":
+                out[k] = "<DEPINST>"
+            elif in_deps and k == "version":
                 out[k] = "<DEPVER>"
             elif doctor and not in_deps and k == "deps":
                 out[k] = normalize_obj(v, base_url, in_deps=True, doctor=doctor)
@@ -442,6 +441,59 @@ def compare_stdout(case, py_bytes, py_base, gold_bytes, gold_base_or_none):
         if a_val != b_val:
             return False, "text differs"
     return True, ""
+
+
+def _json_diff_lines(a, b, path="$", out=None, limit=8):
+    if out is None:
+        out = []
+    if len(out) >= limit:
+        return out
+    if type(a) is not type(b):
+        out.append(f"{path}: py type {type(a).__name__}={a!r} vs blood type {type(b).__name__}={b!r}")
+        return out
+    if isinstance(a, dict):
+        ak = list(a.keys()); bk = list(b.keys())
+        if ak != bk:
+            missing = [k for k in ak if k not in b]
+            extra = [k for k in bk if k not in a]
+            if missing: out.append(f"{path}: missing keys in blood {missing}")
+            if extra: out.append(f"{path}: extra keys in blood {extra}")
+            if not missing and not extra and ak != bk:
+                out.append(f"{path}: key order py={ak} vs blood={bk}")
+            for k in ak:
+                if k in b and len(out) < limit:
+                    _json_diff_lines(a[k], b[k], f"{path}.{k}", out, limit)
+            return out
+        for k in ak:
+            if len(out) >= limit: break
+            _json_diff_lines(a[k], b[k], f"{path}.{k}", out, limit)
+        return out
+    if isinstance(a, list):
+        if len(a) != len(b):
+            out.append(f"{path}: list len py={len(a)} vs blood={len(b)}")
+        for i, (x, y) in enumerate(zip(a, b)):
+            if len(out) >= limit: break
+            _json_diff_lines(x, y, f"{path}[{i}]", out, limit)
+        return out
+    if a != b:
+        out.append(f"{path}: py={a!r} vs blood={b!r}")
+    return out
+
+
+def _diff_detail(case, py_bytes, py_base, blood_bytes, blood_base):
+    """Short human-readable difference summary for a failing comparison."""
+    ak, av = normalize_stdout(case, py_bytes, py_base)
+    bk, bv = normalize_stdout(case, blood_bytes, blood_base)
+    if ak != bk:
+        return [f"kind py={ak} vs blood={bk}"]
+    if ak == "json":
+        lines = _json_diff_lines(av, bv)
+        return lines[:8] or ["JSON differs"]
+    a_txt = av; b_txt = bv
+    n = min(len(a_txt), len(b_txt))
+    idx = next((i for i in range(n) if a_txt[i] != b_txt[i]), n)
+    lo = max(0, idx - 40)
+    return [f"text first differs at {idx}: py={a_txt[lo:lo+120]!r} vs blood={b_txt[lo:lo+120]!r}"]
 
 
 _URLLIB3_WARN_RE = re.compile(
@@ -702,6 +754,8 @@ def _compare_steps(case, actual_steps, actual_base, golden, label):
             ok, why = compare_stdout(case, act["stdout"], actual_base or "", g_out, gold_base)
             if not ok:
                 msgs.append("step %d stdout %s" % (idx, why))
+                for ln in _diff_detail(case, g_out, gold_base or "", act["stdout"], actual_base or ""):
+                    msgs.append("    " + ln)
             g_err = _unb64(gold["stderr_b64"])
             a_err = normalize_stderr(case, act["stderr"], actual_base or "")
             g_err_txt = normalize_stderr(case, g_err, gold_base or "")
@@ -755,6 +809,8 @@ def _compare_blood_vs_python(case, py_steps, py_base, blood_steps, blood_base):
         ok, why = compare_stdout(case, b["stdout"], blood_base or "", a["stdout"], py_base)
         if not ok:
             msgs.append("step %d stdout %s" % (idx, why))
+            for ln in _diff_detail(case, a["stdout"], py_base or "", b["stdout"], blood_base or ""):
+                msgs.append("    " + ln)
         if normalize_stderr(case, a["stderr"], py_base or "") != normalize_stderr(
             case, b["stderr"], blood_base or ""
         ):

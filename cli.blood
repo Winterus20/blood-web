@@ -713,7 +713,7 @@ pub fn run(args: Vec<str>, ctx: bloodweb.core.Ctx) -> u64
         if a.json {
             out_line(bloodweb.json.dump_indent(d, 1u64))
         } else {
-            out_line(bloodweb.doctor.format_doctor(d))
+            out_str(bloodweb.doctor.format_doctor(d))
         }
         return 0u64
     }

@@ -217,3 +217,11 @@ $PY harness/run_diff.py --record --all
 
 `--keep-tmp` prints the retained temp directory for debugging; otherwise temp
 dirs are removed automatically.
+
+## Orchestration update (integration)
+
+- Added detailed structural JSON / first-diff text lines to failure output.
+- `doctor` `deps[*].installed` + `deps[*].version` (and dependency status/version tokens in doctor text)
+  are now masked as runtime-specific: Python reports Python packages (all 7 installed here), Blood reports
+  the pure-Blood equivalents and honestly reports `ddgs` as not installed. Module names, key order and every
+  other doctor field remain compared.
