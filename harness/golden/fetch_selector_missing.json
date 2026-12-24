@@ -1,0 +1,23 @@
+{
+  "base_url": "http://127.0.0.1:33277",
+  "steps": [
+    {
+      "exit_code": 0,
+      "files": {},
+      "request_log": [
+        {
+          "body": "",
+          "headers": {
+            "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+            "accept-language": "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "method": "GET",
+          "path": "/selector"
+        }
+      ],
+      "stderr_b64": "",
+      "stdout_b64": "eyJ1cmwiOiAiaHR0cDovLzEyNy4wLjAuMTozMzI3Ny9zZWxlY3RvciIsICJ0aXRsZSI6ICJTZWxlY3RvciBQYWdlIiwgInRleHQiOiAiU2VsZWN0ZWQgY29udGVudCBwYXJhZ3JhcGggb25lLlxuXG5TZWxlY3RlZCBjb250ZW50IHBhcmFncmFwaCB0d28uXG5cbk90aGVyIHBhZ2UgdGV4dCB0aGF0IGlzIG5vdCBzZWxlY3RlZC4iLCAiZW5naW5lIjogImh0dHB4IiwgImluZm8iOiB7InN0YXR1cyI6IDIwMCwgImh0bWxfbGVuIjogMjM0LCAidGV4dF9sZW4iOiAxMDMsICJibG9ja2VkIjogZmFsc2UsICJ0aW55IjogZmFsc2UsICJ1cmwiOiAiaHR0cDovLzEyNy4wLjAuMTozMzI3Ny9zZWxlY3RvciIsICJzZWxlY3Rvcl9mb3VuZCI6IGZhbHNlLCAiZmluYWxfdXJsIjogImh0dHA6Ly8xMjcuMC4wLjE6MzMyNzcvc2VsZWN0b3IiLCAiY29udGVudF90eXBlIjogInRleHQvaHRtbCJ9LCAiYXBpIjogW10sICJsaW5rcyI6IFtdLCAiYXR0ZW1wdHMiOiBbeyJlbmdpbmUiOiAiaHR0cHgiLCAib2siOiB0cnVlLCAibXMiOiAxOTIsICJzdGF0dXMiOiAyMDAsICJjaGFycyI6IDEwM31dLCAiY2hhcnMiOiAxMDMsICJ0cnVuY2F0ZWQiOiBmYWxzZSwgIm9rIjogdHJ1ZX0K"
+    }
+  ]
+}

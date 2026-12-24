@@ -1,0 +1,33 @@
+{
+  "base_url": "http://127.0.0.1:43249",
+  "steps": [
+    {
+      "exit_code": 2,
+      "files": {},
+      "request_log": [
+        {
+          "body": "",
+          "headers": {
+            "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+            "accept-language": "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "method": "GET",
+          "path": "/rate"
+        },
+        {
+          "body": "",
+          "headers": {
+            "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+            "accept-language": "en-US,en;q=0.9",
+            "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36"
+          },
+          "method": "GET",
+          "path": "/rate"
+        }
+      ],
+      "stderr_b64": "d2ViLnB5OiAxLzEgVVJMIGJhc2FyaXNpeiAoZXhpdCAyKQo=",
+      "stdout_b64": "eyJ1cmwiOiAiaHR0cDovLzEyNy4wLjAuMTo0MzI0OS9yYXRlIiwgInRpdGxlIjogIiIsICJ0ZXh0IjogInJhdGUgbGltaXRlZCIsICJlbmdpbmUiOiAiaHR0cHgiLCAiaW5mbyI6IHsic3RhdHVzIjogNDI5LCAiaHRtbF9sZW4iOiAxMiwgInRleHRfbGVuIjogMTIsICJibG9ja2VkIjogZmFsc2UsICJ0aW55IjogZmFsc2UsICJ1cmwiOiAiaHR0cDovLzEyNy4wLjAuMTo0MzI0OS9yYXRlIiwgImZpbmFsX3VybCI6ICJodHRwOi8vMTI3LjAuMC4xOjQzMjQ5L3JhdGUiLCAiY29udGVudF90eXBlIjogInRleHQvcGxhaW4iLCAibmVlZHNfYnJvd3NlciI6IHRydWV9LCAiYXBpIjogW10sICJsaW5rcyI6IFtdLCAiYXR0ZW1wdHMiOiBbeyJlbmdpbmUiOiAiaHR0cHgiLCAib2siOiBmYWxzZSwgIm1zIjogMTA5LCAic3RhdHVzIjogNDI5LCAiY2hhcnMiOiAxMiwgInJlYXNvbiI6ICJzdGF0dXMgNDI5In0sIHsiZW5naW5lIjogImN1cmxfY2ZmaSIsICJvayI6IGZhbHNlLCAibXMiOiAxMTIsICJzdGF0dXMiOiA0MjksICJjaGFycyI6IDEyLCAicmVhc29uIjogInN0YXR1cyA0MjkifSwgeyJlbmdpbmUiOiAicmVtb3RlIiwgIm9rIjogZmFsc2UsICJtcyI6IDAsICJyZWFzb24iOiAiZmlyZWNyYXdsL3RhdmlseS9leGEgYmFzYXJpc2l6IHZleWEgPDgwMCBrciJ9XSwgImNoYXJzIjogMTIsICJ0cnVuY2F0ZWQiOiBmYWxzZSwgIm9rIjogZmFsc2V9Cg=="
+    }
+  ]
+}
