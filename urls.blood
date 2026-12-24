@@ -1,1 +1,325 @@
 namespace bloodweb.urls
+
+/// Normalize a URL for deduplication.
+pub fn url_key(url: str) -> str {
+    let trimmed = url.trim()
+    let (scheme, rest) = split_scheme(trimmed)
+    if scheme.len() == 0u64 || rest.len() == 0u64 {
+        return trimmed.clone()
+    }
+    let (authority, path_query) = split_authority(rest)
+    if authority.len() == 0u64 {
+        return trimmed.clone()
+    }
+    let (path_q0, _frag0) = split_fragment(path_query)
+    let (path_part, query_part) = split_path_query(path_q0)
+    let path3 = trim_end_slashes(path_part)
+    let path4 = if path3.len() == 0u64 { "/" } else { path3 }
+    let q = normalize_query(query_part)
+    let host = std.text.lower(authority)
+    let scheme_l = std.text.lower(scheme)
+    if q.len() > 0u64 {
+        "${scheme_l}://${host}${path4}?${q}"
+    } else {
+        "${scheme_l}://${host}${path4}"
+    }
+}
+
+priv fn split_scheme(s: str) -> (str, str) {
+    let i = std.text.find(s, "://") ?? s.len()
+    if i >= s.len() { return ("", s.clone()) }
+    (s[0..i].clone(), s[i + 3u64..].clone())
+}
+
+priv fn split_authority(s: str) -> (str, str) {
+    let slash = std.text.find(s, "/") ?? s.len()
+    if slash >= s.len() { return (s.clone(), "") }
+    (s[0..slash].clone(), s[slash..].clone())
+}
+
+priv fn split_fragment(s: str) -> (str, str) {
+    let h = std.text.find(s, "#") ?? s.len()
+    if h >= s.len() { return (s.clone(), "") }
+    (s[0..h].clone(), s[h + 1u64..].clone())
+}
+
+priv fn split_path_query(s: str) -> (str, str) {
+    let q = std.text.find(s, "?") ?? s.len()
+    if q >= s.len() { return (s.clone(), "") }
+    (s[0..q].clone(), s[q + 1u64..].clone())
+}
+
+priv fn normalize_query(q: str) -> str {
+    if q.len() == 0u64 { return "" }
+    let parts = std.text.split(q, "&")
+    let kept = Vec.new<str>()
+    for p in parts {
+        if p.len() == 0u64 { continue }
+        let eq = std.text.find(p, "=") ?? p.len()
+        let k0 = if eq < p.len() { p[0..eq].clone() } else { p.clone() }
+        let v0 = if eq < p.len() { p[eq + 1u64..].clone() } else { "" }
+        let k = percent_decode_qsl(k0)
+        let v = percent_decode_qsl(v0)
+        let kl = std.text.lower(k)
+        if kl.starts_with("utm_") { continue }
+        if kl == "fbclid" || kl == "gclid" || kl == "msclkid" || kl == "mc_cid" || kl == "mc_eid" { continue }
+        let encoded = "${percent_encode(k)}=${percent_encode(v)}"
+        kept.push(encoded)
+    }
+    std.text.join(kept, "&")
+}
+
+priv fn percent_encode(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b == 32u8 {
+            out.push_byte(43u8)
+        } else if is_unreserved(b) {
+            out.push_byte(b)
+        } else {
+            out.push_byte(37u8)
+            out.push_byte(hex(b >> 4u8))
+            out.push_byte(hex(b & 15u8))
+        }
+    }
+    out.to_str() ?? ""
+}
+
+priv fn is_unreserved(b: u8) -> bool {
+    (b >= 65u8 && b <= 90u8) || (b >= 97u8 && b <= 122u8) || (b >= 48u8 && b <= 57u8) ||
+    b == 45u8 || b == 46u8 || b == 95u8 || b == 126u8
+}
+
+priv fn hex(b: u8) -> u8 {
+    if b < 10u8 { 48u8 + b } else { 55u8 + b }
+}
+
+/// Normalize a site/domain string.
+pub fn normalize_site(site: str) -> str {
+    let s = site.trim()
+    if s.len() == 0u64 { return "" }
+    let no_proto = if s.contains("://") {
+        let i = std.text.find(s, "://") ?? 0u64
+        s[i + 3u64..].clone()
+    } else { s.clone() }
+    let slash = std.text.find(no_proto, "/") ?? no_proto.len()
+    let host = if slash < no_proto.len() { no_proto[0..slash].clone() } else { no_proto.clone() }
+    let lowered = std.text.lower(host)
+    let trimmed = lowered.clone()
+    while trimmed.len() > 0u64 && (trimmed.starts_with("*") || trimmed.starts_with(".")) {
+        trimmed = trimmed[1u64..].clone()
+    }
+    trimmed
+}
+
+/// Check whether a URL's host matches the given site.
+pub fn url_matches_site(url: str, site: str) -> bool {
+    let s = normalize_site(site)
+    if s.len() == 0u64 { return true }
+    let u = url.trim()
+    let no_proto = if u.contains("://") {
+        let i = std.text.find(u, "://") ?? 0u64
+        u[i + 3u64..].clone()
+    } else { u.clone() }
+    let slash = std.text.find(no_proto, "/") ?? no_proto.len()
+    let auth = if slash < no_proto.len() { no_proto[0..slash].clone() } else { no_proto.clone() }
+    let host = hostname_of(auth)
+    let host_l = std.text.lower(host)
+    host_l == s || host_l.ends_with(".${s}")
+}
+
+priv fn hostname_of(authority: str) -> str {
+    let a0 = authority
+    let at_idx = std.text.find(a0, "@") ?? a0.len()
+    let a = if at_idx < a0.len() { a0[at_idx + 1u64..].clone() } else { a0.clone() }
+    if a.starts_with("[") {
+        let end = std.text.find(a, "]") ?? a.len()
+        if end < a.len() { return a[0..end + 1u64].clone() }
+        return a
+    }
+    let colon = std.text.find(a, ":") ?? a.len()
+    if colon < a.len() { a[0..colon].clone() } else { a }
+}
+
+priv fn trim_end_slashes(s: str) -> str {
+    let out = s.clone()
+    while out.len() > 0u64 && out.ends_with("/") {
+        out = out[0..out.len() - 1u64].clone()
+    }
+    out
+}
+
+priv fn percent_decode_qsl(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let i: u64 = 0u64
+    while i < s.len() {
+        let b = s.byte(i)
+        if b == 43u8 {
+            out.push_byte(32u8)
+            i += 1u64
+            continue
+        }
+        if b == 37u8 && i + 2u64 < s.len() {
+            let hi = hex_val(s.byte(i + 1u64))
+            let lo = hex_val(s.byte(i + 2u64))
+            if hi < 16u8 && lo < 16u8 {
+                out.push_byte((hi << 4u8) | lo)
+                i += 3u64
+                continue
+            }
+        }
+        out.push_byte(b)
+        i += 1u64
+    }
+    out.to_str() ?? ""
+}
+
+priv fn hex_val(b: u8) -> u8 {
+    if b >= 48u8 && b <= 57u8 { b - 48u8 }
+    else if b >= 65u8 && b <= 70u8 { b - 55u8 }
+    else if b >= 97u8 && b <= 102u8 { b - 87u8 }
+    else { 255u8 }
+}
+
+/// Filter results by site.
+pub fn filter_site(move res: Vec<bloodweb.json.JVal>, site: str) -> Vec<bloodweb.json.JVal> {
+    let s = normalize_site(site)
+    if s.len() == 0u64 { return res }
+    let out = Vec.new<bloodweb.json.JVal>()
+    for r in res {
+        let url = bloodweb.json.str_or(r, "url", "")
+        if url_matches_site(url, s) {
+            out.push(r.clone())
+        }
+    }
+    out
+}
+
+/// Extract search terms from a query (fold, strip operators, dedupe 3+ word chars).
+pub fn search_terms(q: str) -> Vec<str> {
+    let operator_re = try { regex.Matcher.compile("(?i)\\b(?:site|intitle|inurl|filetype|ext):\\S+", regex.CompileOptions {})? } catch { regex.Refused { .. } => return Vec.new<str>() }
+    let cleaned = regex_replace_all(operator_re, q, " ")
+    let folded = bloodweb.core.fold_text(cleaned)
+    let term_re = try { regex.Matcher.compile("[^\\W_]{3,}", regex.CompileOptions {})? } catch { regex.Refused { .. } => return Vec.new<str>() }
+    let toks = Vec.new<str>()
+    let spans = regex.find_all(term_re, folded)
+    for i in 0..spans.len() {
+        let span = spans[i]
+        let t = folded[span.lo..span.hi].clone()
+        if !toks.contains(t) { toks.push(t) }
+    }
+    toks
+}
+
+priv fn regex_replace_all(m: regex.Matcher, s: str, repl: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let pos: u64 = 0u64
+    let spans = regex.find_all(m, s)
+    for i in 0..spans.len() {
+        let span = spans[i]
+        if span.lo >= pos && span.lo <= s.len() {
+            out.push_str(s[pos..span.lo])
+            out.push_str(repl)
+            pos = span.hi
+        }
+    }
+    if pos <= s.len() { out.push_str(s[pos..]) }
+    out.to_str() ?? ""
+}
+
+/// Validate result relevance against a query.
+pub fn validate(q: str, res: Vec<bloodweb.json.JVal>) -> bool {
+    if res.len() == 0u64 { return false }
+    let sites = capture_all(q, "(?i)site:([^\\s]+)")
+    if sites.len() > 0u64 {
+        let pool = first_n(res, 4u64)
+        let doms = Vec.new<str>()
+        for s in sites { doms.push(std.text.trim_matches(std.text.lower(s), "/")) }
+        let hits: u64 = 0u64
+        for r in pool {
+            let url = bloodweb.json.str_or(r, "url", "")
+            let url_l = std.text.lower(url)
+            for d in doms {
+                if url_l.contains(d) { hits += 1u64; break }
+            }
+        }
+        return hits >= std.num.min(2u64, pool.len())
+    }
+    let phrases = capture_all_quoted(q)
+    let terms = search_terms(q)
+    if phrases.len() == 0u64 && terms.len() == 0u64 { return true }
+    let pool = first_n(res, 4u64)
+    let txt = std.bytes.Bytes.new()
+    for r in pool {
+        let t = bloodweb.json.str_or(r, "title", "")
+        let snip = bloodweb.json.str_or(r, "snippet", "")
+        let u = bloodweb.json.str_or(r, "url", "")
+        txt.push_str(bloodweb.core.fold_text("${t} ${snip} ${u}"))
+        txt.push_str(" ")
+    }
+    let text = txt.to_str() ?? ""
+    if phrases.len() > 0u64 {
+        let any = for p in phrases { if text.contains(p) { break true } } else { false }
+        if !any { return false }
+    }
+    if terms.len() == 0u64 { return true }
+    let hits: u64 = 0u64
+    for t in terms { if text.contains(t) { hits += 1u64 } }
+    let need = std.num.max(1u64, (terms.len() + 2u64) / 3u64)
+    hits >= need
+}
+
+priv fn capture_all(s: str, pattern: str) -> Vec<str> {
+    let m = try { regex.Matcher.compile(pattern, regex.CompileOptions {})? } catch { regex.Refused { .. } => return Vec.new<str>() }
+    let out = Vec.new<str>()
+    let caps = regex.Matcher.captures_all(m, s)
+    for c in caps {
+        let sp = regex.Captures.group(c, 1u64)
+        let .Some(p) = sp else { continue }
+        out.push(s[p.0..p.1].clone())
+    }
+    out
+}
+
+priv fn capture_all_quoted(q: str) -> Vec<str> {
+    let m = try { regex.Matcher.compile("\"([^\"]{2,})\"", regex.CompileOptions {})? } catch { regex.Refused { .. } => return Vec.new<str>() }
+    let out = Vec.new<str>()
+    let caps = regex.Matcher.captures_all(m, q)
+    for c in caps {
+        let sp = regex.Captures.group(c, 1u64)
+        let .Some(p) = sp else { continue }
+        out.push(bloodweb.core.fold_text(q[p.0..p.1].clone()))
+    }
+    out
+}
+
+priv fn first_n(v: Vec<bloodweb.json.JVal>, n: u64) -> Vec<bloodweb.json.JVal> {
+    let out = Vec.new<bloodweb.json.JVal>()
+    let limit = std.num.min(n, v.len())
+    for i in 0..limit { out.push(v[i].clone()) }
+    out
+}
+
+/// Decode a Bing redirect URL.
+pub fn bing_decode(u: str) -> str {
+    if !u.contains("bing.com/ck/a") { return u.clone() }
+    let m = try { regex.Matcher.compile("[?&]u=a1([^&]+)", regex.CompileOptions {})? } catch { regex.Refused { .. } => return u.clone() }
+    let cap = regex.Matcher.captures(m, u)
+    let .Some(c) = cap else { return u.clone() }
+    let g = regex.Captures.group(c, 1u64)
+    let .Some(p) = g else { return u.clone() }
+    let encoded = u[p.0..p.1].clone()
+    let padded = pad_base64(encoded)
+    let decoded = try { std.enc.base64_decode_vec(std.bytes.of_str(padded), std.enc.Base64.Url)? } catch { std.Malformed { .. } => return u.clone() }
+    std.text.from_utf8_lossy(decoded)
+}
+
+priv fn pad_base64(s: str) -> str {
+    let rem = s.len() % 4u64
+    if rem == 0u64 { return s.clone() }
+    let pad = 4u64 - rem
+    let out = s.clone()
+    for _ in 0..pad { std.text.push(mut out, "=") }
+    out
+}
