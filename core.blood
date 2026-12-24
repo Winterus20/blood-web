@@ -29,13 +29,12 @@ pub const PROVIDER_BACKOFF: [u64; 4] = [60u64, 300u64, 900u64, 1800u64]
 pub const HARD_BLOCK_STATUSES: [u64; 4] = [401u64, 403u64, 429u64, 503u64]
 pub const DEFINITIVE_STATUSES: [u64; 3] = [400u64, 404u64, 410u64]
 
-pub const CHALLENGE_WORDS: [str; 16] = [
+pub const CHALLENGE_WORDS: [str; 15] = [
     "just a moment", "attention required", "checking your browser",
     "verify you are human", "prove your humanity", "are you a robot",
     "human verification", "bot detection", "captcha", "access denied",
     "enable javascript", "güvenlik doğrulaması", "kötü niyetli botlara",
     "insan olduğunuzu doğrulayın", "robot olmadığınızı doğrulayın",
-    "checking if the site connection is secure",
 ]
 
 pub const CHALLENGE_HTML_MARKERS: [str; 4] = [
