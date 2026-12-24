@@ -62,3 +62,21 @@ All six modules are implemented in pure Blood. `blood check` is clean and `blood
   tasks need them.
 - Add a real minimal PDF fixture test for `pdf_text` (currently only invalid-input test).
 - Exact markdownify table/code/list formatting parity.
+
+## Orchestrator follow-up (main branch)
+
+After merging, the HTML engine and extraction were hardened for real pages:
+- tokenizer now splits tag names on any ASCII whitespace, respects quoted attribute values when
+  finding `>` (Wikipedia `data-mw='...'` attributes), and skips raw-text blocks (script/style/…)
+  in one scan so JS `<`/quotes cannot swallow closing tags;
+- parser attaches implicitly closed elements to their parent instead of discarding them;
+- `text_content` uses Python Unicode strip (NBSP), so `--raw` matches BeautifulSoup `get_text`
+  byte-for-byte on Wikipedia/docs.python.org;
+- non-raw path now always unwraps markdown links/drops images, prunes common boilerplate
+  class/id patterns, uses JSON-LD metadata + trafilatura-like title/date priority, inserts the
+  h1 title when markdown lacks one, and guesses language from stopwords when `<html lang>` is
+  absent (>=100 bytes);
+- anchor markdown is emitted before unwrapping (matches Python's regex quirk for `javascript:...`).
+
+Deliberate remaining deviation: exact trafilatura/markdownify parity on arbitrary real pages is
+not achieved (see `docs/PORT_REPORT.md`).
