@@ -50,7 +50,6 @@ pub layer Transport.Live: Transport needs { http.Client } {
         let method = method_from_str(req.method)
         let url = req.url.clone()
         let hreq = http.ClientRequest.new(method, url)
-        let backup = hreq.clone()
 
         let timeout_ms = if req.timeout_ms == 0u64 { 30000u64 } else { req.timeout_ms }
         let timeout = http.ClientTimeout {
@@ -63,12 +62,55 @@ pub layer Transport.Live: Transport needs { http.Client } {
             headers: req.headers.clone(),
             timeout: Option.Some(timeout),
         }
+        let backup = hreq.clone()
         let hreq = http.ClientRequest.with_options(move hreq, opts) ?? backup
 
         if req.body.len() > 0u64 {
             hreq = http.ClientRequest.with_bytes_body(move hreq, req.body.clone())
         }
 
+        let effective_max: u64 = if req.max_bytes == 0u64 {
+            http.CLIENT_DEFAULT_MAX_RESPONSE_BYTES
+        } else {
+            req.max_bytes
+        }
+
+        // Buffered execute: carries the final URL after redirects and truncates bodies up to
+        // max+1 bytes. Only a larger body falls through to the streaming path below.
+        let ereq = http.ClientRequest.with_max_response_bytes(move hreq.clone(), effective_max + 1u64)
+        let buffered: Option<http.ClientResponse> = try { Option.Some(http.Client.execute(ereq)?) } catch { err => {
+            match err {
+                http.ClientError.Response { kind: http.ResponseError.BodyTooLarge { .. }, .. } => Option.None,
+                _ => { return HttpResponse { error: Option.Some(short_err(err)) } },
+            }
+        }}
+        match move buffered {
+            .Some(resp) => {
+                let status = resp.status.to_u64()
+                let ct_opt = http.ClientHeaders.get(resp.headers, "content-type")
+                let charset_hint: Option<str> = match ct_opt {
+                    .Some(ct) => parse_content_type_charset(ct),
+                    .None => Option.None,
+                }
+                let resp_headers = client_headers_to_vec(resp.headers)
+                let out = resp.body.clone()
+                let capped = out.len() > effective_max
+                let final_url: str = if resp.url.len() > 0u64 { resp.url.clone() } else { req.url.clone() }
+                if capped { out.truncate(effective_max) }
+                return HttpResponse {
+                    status: status,
+                    headers: resp_headers,
+                    body: out,
+                    final_url: final_url,
+                    size_capped: capped,
+                    charset_hint: charset_hint,
+                    error: Option.None,
+                }
+            },
+            .None => (),
+        }
+
+        // Streaming fallback for responses larger than effective_max + 1.
         let opened: http.OpenedResponse = try { http.Client.open(hreq)? } catch { err => {
             return HttpResponse { error: Option.Some(short_err(err)) }
         }}
@@ -84,11 +126,6 @@ pub layer Transport.Live: Transport needs { http.Client } {
         }
         let resp_headers = client_headers_to_vec(headers)
 
-        let effective_max: u64 = if req.max_bytes == 0u64 {
-            http.CLIENT_DEFAULT_MAX_RESPONSE_BYTES
-        } else {
-            req.max_bytes
-        }
         let out = Vec.new<u8>()
         let capped = false
         let read_err: Option<http.ClientError> = Option.None
