@@ -785,6 +785,18 @@ test "json parse accept bad_escape" {
     assert (try { let _ = bloodweb.json.parse(r#""\x""#)?; true } catch { std.json.Bad { .. } => false }) == false
 }
 
+test "json parse accept nan" {
+    assert (try { let _ = bloodweb.json.parse(r#"NaN"#)?; true } catch { std.json.Bad { .. } => false }) == true
+}
+
+test "json parse accept inf" {
+    assert (try { let _ = bloodweb.json.parse(r#"Infinity"#)?; true } catch { std.json.Bad { .. } => false }) == true
+}
+
+test "json parse accept neg_inf" {
+    assert (try { let _ = bloodweb.json.parse(r#"-Infinity"#)?; true } catch { std.json.Bad { .. } => false }) == true
+}
+
 test "json parse accept pos_inf" {
     assert (try { let _ = bloodweb.json.parse(r#"+Infinity"#)?; true } catch { std.json.Bad { .. } => false }) == false
 }

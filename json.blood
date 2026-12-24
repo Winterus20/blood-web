@@ -352,8 +352,83 @@ priv fn write_indent(mut out: std.bytes.Bytes, v: JVal, indent: u64, depth: u64)
 
 // ---------------- parsing ----------------
 
+const NAN_SENTINEL: str = "__BLOODWEB_NONFINITE_NAN_0x9f3c2b71e6a4d8__"
+
+priv fn token_prev_ok(s: str, i: u64) -> bool {
+    if i == 0u64 { return true }
+    let j: u64 = i
+    while j > 0u64 {
+        j -= 1u64
+        let b: u8 = s.byte(j)
+        if b == 32u8 || b == 9u8 || b == 10u8 || b == 13u8 { continue }
+        return b == 44u8 || b == 91u8 || b == 123u8 || b == 58u8
+    }
+    true
+}
+
+priv fn token_next_ok(s: str, j0: u64) -> bool {
+    let n: u64 = s.len()
+    let j: u64 = j0
+    while j < n {
+        let b: u8 = s.byte(j)
+        if b == 32u8 || b == 9u8 || b == 10u8 || b == 13u8 { j += 1u64; continue }
+        return b == 44u8 || b == 93u8 || b == 125u8
+    }
+    true
+}
+
+priv fn starts_at(s: str, i: u64, tok: str) -> bool {
+    if i + tok.len() > s.len() { return false }
+    for k in 0..tok.len() {
+        if s.byte(i + k) != tok.byte(k) { return false }
+    }
+    true
+}
+
+/// Python's json.loads accepts NaN / Infinity / -Infinity (outside strings).
+/// Rewrite those bare tokens into forms std.json parses; NaN uses a sentinel string.
+priv fn clean_nonfinite(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let i: u64 = 0u64
+    let in_str = false
+    let esc = false
+    while i < s.len() {
+        let b: u8 = s.byte(i)
+        if in_str {
+            out.push_byte(b)
+            if esc { esc = false }
+            else if b == 92u8 { esc = true }
+            else if b == 34u8 { in_str = false }
+            i += 1u64
+            continue
+        }
+        if b == 34u8 { in_str = true; out.push_byte(b); i += 1u64; continue }
+        if b == 78u8 && starts_at(s, i, "NaN") && token_prev_ok(s, i) && token_next_ok(s, i + 3u64) {
+            out.push_str("\"")
+            out.push_str(NAN_SENTINEL)
+            out.push_str("\"")
+            i += 3u64
+            continue
+        }
+        if b == 73u8 && starts_at(s, i, "Infinity") && token_prev_ok(s, i) && token_next_ok(s, i + 8u64) {
+            out.push_str("1e999")
+            i += 8u64
+            continue
+        }
+        if b == 45u8 && starts_at(s, i, "-Infinity") && token_prev_ok(s, i) && token_next_ok(s, i + 9u64) {
+            out.push_str("-1e999")
+            i += 9u64
+            continue
+        }
+        out.push_byte(b)
+        i += 1u64
+    }
+    out.to_str() ?? ""
+}
+
 pub fn parse(s: str) -> JVal fails { std.json.Bad } {
-    let v = std.json.Value.parse(s)?
+    let cleaned = clean_nonfinite(s)
+    let v = std.json.Value.parse(cleaned)?
     value_to_jval(v)
 }
 
@@ -377,7 +452,7 @@ fn value_to_jval(v: std.json.Value) -> JVal {
         .Null => null(),
         .Bool { value } => boolv(value),
         .Number { value } => number_to_jval(value.text),
-        .Str { value } => strv(value.clone()),
+        .Str { value } => if value == NAN_SENTINEL { f64v(std.f64.NAN) } else { strv(value.clone()) },
         .List { items } => {
             let a = arr()
             let n: u64 = std.buf.len<std.json.Value>(items)

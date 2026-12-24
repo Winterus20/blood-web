@@ -189,3 +189,15 @@ assert bloodweb.json.dump(bloodweb.json.parse(r#"{"dup": 1, "dup": 2}"#) ?? bloo
 - [ ] Implement `json.get_view` or drop it from the public API (owner: json.blood).
 - [ ] Re-run `tools/gen_compat_vectors.py`, remove fixed cases from
       `SKIP_CASES`, and re-enable them in the test files once Blood matches.
+
+## Orchestrator follow-up (main branch)
+
+Fixed after the compat report: Unicode whitespace in `collapse_ws`/`strip_html`/`clip`, full `str.casefold`
+in `fold_text` (TR map + per-character lower + 183-entry special map, verified over all code points),
+duplicate-key `obj_set` in `json.parse`, and Python's bare `NaN`/`Infinity`/`-Infinity` tokens
+(`Infinity`/`-Infinity` become `1e999`/`-1e999`; `NaN` uses an internal sentinel string, so a literal
+JSON string equal to `__BLOODWEB_NONFINITE_NAN_0x9f3c2b71e6a4d8__` would decode as NaN — negligible edge).
+Tests regenerated (302 -> 386 passing), with those cases removed from `SKIP_CASES`.
+
+Remaining documented deviations: integers outside i64/u64 decode as f64 (Python keeps arbitrary precision),
+and `json.get_view` was removed (its stub always returned None; use `get`).

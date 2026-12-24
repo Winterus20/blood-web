@@ -523,9 +523,6 @@ SKIP_CASES = {
     'json parse valid huge_pos',
     'json parse valid huge_neg',
     'json parse valid u64_max_plus1',
-    'json parse accept nan',
-    'json parse accept inf',
-    'json parse accept neg_inf',
 }
 
 
