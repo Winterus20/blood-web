@@ -1,0 +1,40 @@
+namespace bloodurl.examples
+
+priv fn append_line(mut out: std.bytes.Bytes, key: str, value: str) {
+    out.push_str(key)
+    out.push_str(": ")
+    out.push_str(value)
+    out.push_byte(10u8)
+}
+
+/// Canonicalize, site-filter and validate a small list of search results.
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    let raw = r#"{"items":[{"title":"Python asyncio docs","url":"https://docs.python.org/3/library/asyncio.html?utm_source=feed","snippet":"asyncio timeout docs"},{"title":"Cooking blog","url":"https://recipes.example/asyncio","snippet":"recipes"}]}"#
+    let payload = bloodjson.parse(raw) ?? bloodjson.obj()
+    let results = bloodjson.get_arr(payload, "items")
+    let site = "https://Docs.Python.org/3/"
+    let kept = bloodurl.filter_site(results, site)
+
+    let key = bloodurl.url_key("HTTPS://Docs.Python.org/3/library/asyncio.html/?utm_source=feed#top")
+    let terms = std.text.join(bloodurl.search_terms("site:docs.python.org Python asyncio timeout"), ", ")
+    let valid = if bloodurl.validate("site:docs.python.org python asyncio", kept) { "true" } else { "false" }
+    let matches = if bloodurl.url_matches_site(key, site) { "true" } else { "false" }
+    let bing = "https://www.bing.com/ck/a?!&&u=a1aHR0cHM6Ly9leGFtcGxlLmNvbS94&ntb=1"
+
+    let out = std.bytes.Bytes.new()
+    append_line(mut out, "url_key", key)
+    append_line(mut out, "site", bloodurl.normalize_site(site))
+    append_line(mut out, "matches", matches)
+    append_line(mut out, "terms", terms)
+    append_line(mut out, "kept", "${kept.len()}")
+    append_line(mut out, "valid", valid)
+    append_line(mut out, "bing", bloodurl.bing_decode(bing))
+
+    let written = try {
+        std.sys.Stdio.write_out(out.view_of())?
+        true
+    } catch {
+        std.sys.IoError { .. } => false,
+    }
+    if written { 0u8 } else { 4u8 }
+}

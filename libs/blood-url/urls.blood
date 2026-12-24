@@ -31,10 +31,18 @@ priv fn split_scheme(s: str) -> (str, str) {
     (s[0..i].clone(), s[i + 3u64..].clone())
 }
 
+priv fn authority_end(s: str) -> u64 {
+    let n: u64 = s.len()
+    let slash = std.text.find(s, "/") ?? n
+    let query = std.text.find(s, "?") ?? n
+    let hash = std.text.find(s, "#") ?? n
+    std.num.min(slash, std.num.min(query, hash))
+}
+
 priv fn split_authority(s: str) -> (str, str) {
-    let slash = std.text.find(s, "/") ?? s.len()
-    if slash >= s.len() { return (s.clone(), "") }
-    (s[0..slash].clone(), s[slash..].clone())
+    let end = authority_end(s)
+    if end >= s.len() { return (s.clone(), "") }
+    (s[0..end].clone(), s[end..].clone())
 }
 
 priv fn split_fragment(s: str) -> (str, str) {
@@ -103,8 +111,8 @@ pub fn normalize_site(site: str) -> str {
         let i = std.text.find(s, "://") ?? 0u64
         s[i + 3u64..].clone()
     } else { s.clone() }
-    let slash = std.text.find(no_proto, "/") ?? no_proto.len()
-    let host = if slash < no_proto.len() { no_proto[0..slash].clone() } else { no_proto.clone() }
+    let end = authority_end(no_proto)
+    let host = if end < no_proto.len() { no_proto[0..end].clone() } else { no_proto.clone() }
     let lowered = std.text.lower(host)
     let trimmed = lowered.clone()
     while trimmed.len() > 0u64 && (trimmed.starts_with("*") || trimmed.starts_with(".")) {
@@ -121,9 +129,11 @@ pub fn url_matches_site(url: str, site: str) -> bool {
     let no_proto = if u.contains("://") {
         let i = std.text.find(u, "://") ?? 0u64
         u[i + 3u64..].clone()
+    } else if u.starts_with("//") {
+        u[2u64..].clone()
     } else { u.clone() }
-    let slash = std.text.find(no_proto, "/") ?? no_proto.len()
-    let auth = if slash < no_proto.len() { no_proto[0..slash].clone() } else { no_proto.clone() }
+    let end = authority_end(no_proto)
+    let auth = if end < no_proto.len() { no_proto[0..end].clone() } else { no_proto.clone() }
     let host = hostname_of(auth)
     let host_l = std.text.lower(host)
     host_l == s || host_l.ends_with(".${s}")
@@ -172,7 +182,7 @@ priv fn percent_decode_qsl(s: str) -> str {
         out.push_byte(b)
         i += 1u64
     }
-    out.to_str() ?? ""
+    std.text.from_utf8_lossy(out.view_of())
 }
 
 priv fn hex_val(b: u8) -> u8 {
