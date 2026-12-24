@@ -28,6 +28,8 @@ pub shareable service Transport {
     fn request(req: HttpRequest) -> HttpResponse;
 }
 
+/// Look up the first response header named `name`. Header names are matched
+/// case-insensitively; the returned value is cloned in its original form.
 pub fn header_get(resp: HttpResponse, name: str) -> Option<str> {
     let want = std.text.lower(name)
     for h in resp.headers {
@@ -36,6 +38,7 @@ pub fn header_get(resp: HttpResponse, name: str) -> Option<str> {
     Option.None
 }
 
+/// Whether `resp` represents a transport error (`resp.error` is `Some`).
 pub fn is_net_error(resp: HttpResponse) -> bool {
     resp.error.is_some()
 }
