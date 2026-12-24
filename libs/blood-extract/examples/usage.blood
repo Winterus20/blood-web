@@ -1,0 +1,43 @@
+namespace bloodextract.examples
+
+/// Extract a page in Markdown mode and return `(title, text, meta)`.
+pub fn article(html: str, url: str) -> (str, str, bloodjson.JVal) {
+    let out = bloodextract.extract(html, url, Option.None, false)
+    (out.title, out.text, out.meta)
+}
+
+/// Extract only a CSS-selected subtree as raw text and report whether it matched.
+pub fn selected_raw(html: str, url: str, selector: str) -> (str, bool) {
+    let out = bloodextract.extract(html, url, Option.Some(selector.clone()), true)
+    (out.text, bloodjson.bool_or(out.meta, "selector_found", false))
+}
+
+/// Extract the visible text of a page without Markdown rendering or metadata.
+pub fn plain_text(html: str, url: str) -> str {
+    bloodextract.extract(html, url, Option.None, true).text
+}
+
+priv enum ExampleErr { Failed { msg: str } }
+
+priv fn expect(cond: bool, msg: str) fails { ExampleErr } {
+    if !cond { fail ExampleErr.Failed { msg: msg.clone() } }
+}
+
+test "example: markdown, raw and selector extraction" {
+    let html = "<html lang=\"en\"><head><title>Example Post</title><meta name=\"author\" content=\"Ada\"></head><body><nav>Home</nav><article><h1>Example Post</h1><p>Hello <a href=\"/more\">world</a>.</p><aside>Note</aside><div class=\"sidebar\">Sidebar</div></article><footer>End</footer></body></html>"
+    let (title, text, meta) = article(html, "https://example.test/post")
+    expect(title == "Example Post", "article title")?
+    expect(text == "# Example Post\n\nHello world.", "markdown body")?
+    expect(bloodjson.str_or(meta, "author", "") == "Ada", "author metadata")?
+    expect(bloodjson.str_or(meta, "language", "") == "en", "language metadata")?
+
+    let raw = plain_text(html, "https://example.test/post")
+    expect(raw.contains("Example Post"), "raw keeps article heading")?
+    expect(raw.contains("Sidebar"), "raw keeps non-chrome siblings")?
+    expect(!raw.contains("Note"), "raw removes chrome")?
+    expect(!raw.contains("Home"), "raw drops surrounding navigation")?
+
+    let (selected, found) = selected_raw(html, "https://example.test/post", ".sidebar")
+    expect(found, "selector should match .sidebar")?
+    expect(selected == "Sidebar", "selected raw text")?
+}
