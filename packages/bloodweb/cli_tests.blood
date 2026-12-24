@@ -695,3 +695,33 @@ test "run render missing script exits 2" {
     Shared.release_mutex(move out)
     Shared.release_mutex(move err)
 }
+
+test "run render delegates to script and maps exit status" {
+    let out = Shared.new_mutex(Vec.new<u8>())
+    let err = Shared.new_mutex(Vec.new<u8>())
+    provide { std.sys.SystemFs, std.sys.Clock.Live, std.sys.SystemProcess,
+               std.sys.Dns.Live, std.sys.SystemEnv, FakeStdio(out.share(), err.share()),
+               NoNet } {
+        let root = std.path.join("/tmp", "wbcli_render_ok_${std.time.wall_ns()}")
+        let script = std.path.join(root.clone(), "browser_use.py")
+        let args_file = std.path.join(root.clone(), "args.txt")
+        let _ = try { std.sys.Fs.make_dir_all(root.clone())? } catch {
+            std.sys.IoError { .. } => (),
+        }
+        let src = "#!/bin/sh\nprintf '%s' \"$*\" > '${args_file}'\nexit 7\n"
+        let _ = try { std.sys.Fs.write_atomic(script.clone(), std.bytes.of_str(src))? } catch {
+            std.sys.IoError { .. } => (),
+        }
+        let patch = make_env([("BLOODWEB_BROWSER_USE", "/bin/sh"),
+                              ("BLOODWEB_BROWSER_USE_SCRIPT", script.clone())])
+        let ctx = bloodweb.core.ctx_with_cache(root.clone())
+        provide { std.sys.Env.Overlay(patch) } {
+            let code = bloodweb.cli.run(["render", "https://x.test", "--scroll", "10"], ctx)
+            assert code == 7u64
+        }
+        let got_args = std.sys.Fs.read_text(args_file) ?? ""
+        assert got_args == "render https://x.test --scroll 10"
+    }
+    Shared.release_mutex(move out)
+    Shared.release_mutex(move err)
+}
