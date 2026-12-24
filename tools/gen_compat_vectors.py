@@ -1,8 +1,16 @@
 #!/usr/bin/env python3
-"""Generate compat test vectors for json.blood and core.blood.
+"""Generate Python-compat test vectors for the split Blood workspace packages.
+
+Outputs (paths relative to the repository root):
+  libs/blood-pyjson/json_compat_tests.blood        namespace bloodjson.json_compat_tests
+  libs/blood-textcompat/textcompat_tests.blood    namespace bloodtext.tests
+  packages/bloodweb/core_app_tests.blood          namespace bloodweb.core_app_tests
 
 Each case is emitted as its own `test` block so mismatches are easy to isolate.
-Expected values are produced by the Python oracle (same logic as reference/web.py).
+Expected values are produced by the Python oracle (same logic as the Python
+reference implementation). Only the generated block between the BEGIN/END
+markers is rewritten; hand-written tests after the END marker are preserved.
+The script is self-contained and uses only the Python standard library.
 """
 import json as py_json
 import hashlib
@@ -11,8 +19,6 @@ import math
 import os
 import re
 import random
-
-OUT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 CHALLENGE = ('just a moment', 'attention required', 'checking your browser',
              'verify you are human', 'prove your humanity', 'are you a robot',
@@ -92,41 +98,46 @@ def repr_f64(x: float) -> str:
 
 def json_value_to_blood(v) -> str:
     if v is None:
-        return "bloodweb.json.null()"
+        return "bloodjson.null()"
     if isinstance(v, bool):
-        return f"bloodweb.json.boolv({str(v).lower()})"
+        return f"bloodjson.boolv({str(v).lower()})"
     if isinstance(v, int):
         if v < 0:
-            return f"bloodweb.json.i64v({v}i64)"
-        return f"bloodweb.json.u64v({v}u64)"
+            return f"bloodjson.i64v({v}i64)"
+        return f"bloodjson.u64v({v}u64)"
     if isinstance(v, float):
-        return f"bloodweb.json.f64v({repr_f64(v)})"
+        return f"bloodjson.f64v({repr_f64(v)})"
     if isinstance(v, str):
-        return f"bloodweb.json.strv({blood_str(v)})"
+        return f"bloodjson.strv({blood_str(v)})"
     if isinstance(v, list):
         parts = [json_value_to_blood(x) for x in v]
-        return f"bloodweb.json.arrv([{', '.join(parts)}])"
+        return f"bloodjson.arrv([{', '.join(parts)}])"
     if isinstance(v, dict):
         if not v:
-            return "bloodweb.json.obj()"
+            return "bloodjson.obj()"
         parts = []
         for k, val in v.items():
-            parts.append(f"bloodweb.json.obj_push(mut o, {blood_str(k)}, {json_value_to_blood(val)})")
+            parts.append(f"bloodjson.obj_push(mut o, {blood_str(k)}, {json_value_to_blood(val)})")
         joined = "; ".join(parts)
-        return f"({{ let o = bloodweb.json.obj(); {joined}; o }})"
+        return f"({{ let o = bloodjson.obj(); {joined}; o }})"
     raise TypeError(v)
 
 
-CASES_JSON = []   # (name, body)
-CASES_CORE = []   # (name, body)
+CASES_JSON = []   # (name, body) -> libs/blood-pyjson/json_compat_tests.blood
+CASES_TEXT = []   # (name, body) -> libs/blood-textcompat/textcompat_tests.blood
+CASES_APP = []    # (name, body) -> packages/bloodweb/core_app_tests.blood
 
 
 def add_json(name, *lines):
     CASES_JSON.append((name, list(lines)))
 
 
-def add_core(name, *lines):
-    CASES_CORE.append((name, list(lines)))
+def add_text(name, *lines):
+    CASES_TEXT.append((name, list(lines)))
+
+
+def add_app(name, *lines):
+    CASES_APP.append((name, list(lines)))
 
 
 # ===========================================================================
@@ -148,28 +159,28 @@ for i, s in enumerate([
 ]):
     exp = py_json.dumps(s, ensure_ascii=False)
     add_json(f'json dump str {i}',
-             f'assert bloodweb.json.dump(bloodweb.json.strv({blood_str(s)})) == {blood_str(exp)}')
+             f'assert bloodjson.dump(bloodjson.strv({blood_str(s)})) == {blood_str(exp)}')
 
 for i, n in enumerate([0, 1, -1, 123456789012345, -9223372036854775808, 9223372036854775807, 18446744073709551615]):
     exp = py_json.dumps(n, ensure_ascii=False)
     add_json(f'json dump int {i}',
-             f'assert bloodweb.json.dump({json_value_to_blood(n)}) == {blood_str(exp)}')
+             f'assert bloodjson.dump({json_value_to_blood(n)}) == {blood_str(exp)}')
 
 for i, f in enumerate([0.0, -0.0, 1.0, 1.5, -1.5, 1e15, 1e16, 1e20, 1e-4, 1e-5, 0.1, 0.2, 0.3, 1e308, 5e-324]):
     exp = py_json.dumps(f, ensure_ascii=False)
     add_json(f'json dump float {i}',
-             f'assert bloodweb.json.dump({json_value_to_blood(f)}) == {blood_str(exp)}')
+             f'assert bloodjson.dump({json_value_to_blood(f)}) == {blood_str(exp)}')
 
 for i, v in enumerate([True, False, None]):
     exp = py_json.dumps(v, ensure_ascii=False)
     add_json(f'json dump scalar {i}',
-             f'assert bloodweb.json.dump({json_value_to_blood(v)}) == {blood_str(exp)}')
+             f'assert bloodjson.dump({json_value_to_blood(v)}) == {blood_str(exp)}')
 
 # Python json.dumps emits NaN / Infinity / -Infinity for non-finite floats
 for i, f in enumerate([float('nan'), float('inf'), float('-inf')]):
     exp = py_json.dumps(f, ensure_ascii=False)
     add_json(f'json dump nonfinite {i}',
-             f'assert bloodweb.json.dump({json_value_to_blood(f)}) == {blood_str(exp)}')
+             f'assert bloodjson.dump({json_value_to_blood(f)}) == {blood_str(exp)}')
 
 for i, v in enumerate([
     [], {}, [1, 'two', True, None],
@@ -179,14 +190,14 @@ for i, v in enumerate([
 ]):
     exp = py_json.dumps(v, ensure_ascii=False)
     add_json(f'json dump container {i}',
-             f'assert bloodweb.json.dump({json_value_to_blood(v)}) == {blood_str(exp)}')
+             f'assert bloodjson.dump({json_value_to_blood(v)}) == {blood_str(exp)}')
 
 # duplicate key insertion with obj_push: expected is literal (Python dict cannot hold dups)
 add_json('json dump dup push',
-         'let o = bloodweb.json.obj()',
-         'bloodweb.json.obj_push(mut o, "k", bloodweb.json.u64v(1))',
-         'bloodweb.json.obj_push(mut o, "k", bloodweb.json.u64v(2))',
-         'assert bloodweb.json.dump(o) == r#"{"k": 1, "k": 2}"#')
+         'let o = bloodjson.obj()',
+         'bloodjson.obj_push(mut o, "k", bloodjson.u64v(1))',
+         'bloodjson.obj_push(mut o, "k", bloodjson.u64v(2))',
+         'assert bloodjson.dump(o) == r#"{"k": 1, "k": 2}"#')
 
 
 # ===========================================================================
@@ -196,7 +207,7 @@ for n in [1, 2, 4]:
     for i, v in enumerate([[], {}, [1, 2, 3], {'a': 1, 'b': [True, None]}, {'nested': {'x': []}}]):
         exp = py_json.dumps(v, ensure_ascii=False, indent=n)
         add_json(f'json indent {n} case {i}',
-                 f'assert bloodweb.json.dump_indent({json_value_to_blood(v)}, {n}u64) == {blood_str(exp)}')
+                 f'assert bloodjson.dump_indent({json_value_to_blood(v)}, {n}u64) == {blood_str(exp)}')
 
 
 # ===========================================================================
@@ -210,7 +221,7 @@ for i, v in enumerate([
 ]):
     exp = py_json.dumps(v, ensure_ascii=False, sort_keys=True)
     add_json(f'json sorted {i}',
-             f'assert bloodweb.json.dump_sorted({json_value_to_blood(v)}) == {blood_str(exp)}')
+             f'assert bloodjson.dump_sorted({json_value_to_blood(v)}) == {blood_str(exp)}')
 
 
 # ===========================================================================
@@ -233,7 +244,7 @@ for u in [0x0000000000000001, 0x000FFFFFFFFFFFFF, 0x7FEFFFFFFFFFFFFF]:
 for i, x in enumerate(float_inputs):
     exp = py_float_repr(x)
     add_json(f'json float repr {i}',
-             f'assert bloodweb.json.py_float_repr({repr_f64(x)}) == {blood_str(exp)}')
+             f'assert bloodjson.py_float_repr({repr_f64(x)}) == {blood_str(exp)}')
 
 
 # ===========================================================================
@@ -285,8 +296,8 @@ for name, raw in VALID_JSON:
     parsed = py_json.loads(raw)
     exp = py_json.dumps(parsed, ensure_ascii=False)
     add_json(f'json parse valid {name}',
-             f'let p = bloodweb.json.parse({blood_str(raw)}) ?? bloodweb.json.null()',
-             f'assert bloodweb.json.dump(p) == {blood_str(exp)}')
+             f'let p = bloodjson.parse({blood_str(raw)}) ?? bloodjson.null()',
+             f'assert bloodjson.dump(p) == {blood_str(exp)}')
 
 INVALID_JSON = [
     ('empty', ''),
@@ -320,22 +331,22 @@ for name, raw in INVALID_JSON:
     except Exception:
         py_accepts = False
     add_json(f'json parse accept {name}',
-             f'assert (try {{ let _ = bloodweb.json.parse({blood_str(raw)})?; true }} catch {{ std.json.Bad {{ .. }} => false }}) == {str(py_accepts).lower()}')
+             f'assert (try {{ let _ = bloodjson.parse({blood_str(raw)})?; true }} catch {{ std.json.Bad {{ .. }} => false }}) == {str(py_accepts).lower()}')
 
 # obj_set / obj_del semantics
 add_json('json obj_set update in place',
-         'let o = bloodweb.json.obj()',
-         'bloodweb.json.obj_set(mut o, "a", bloodweb.json.u64v(1))',
-         'bloodweb.json.obj_set(mut o, "b", bloodweb.json.u64v(2))',
-         'bloodweb.json.obj_set(mut o, "a", bloodweb.json.u64v(3))',
-         'assert bloodweb.json.dump(o) == r#"{"a": 3, "b": 2}"#')
+         'let o = bloodjson.obj()',
+         'bloodjson.obj_set(mut o, "a", bloodjson.u64v(1))',
+         'bloodjson.obj_set(mut o, "b", bloodjson.u64v(2))',
+         'bloodjson.obj_set(mut o, "a", bloodjson.u64v(3))',
+         'assert bloodjson.dump(o) == r#"{"a": 3, "b": 2}"#')
 add_json('json obj_del removes key',
-         'let o = bloodweb.json.obj()',
-         'bloodweb.json.obj_push(mut o, "a", bloodweb.json.u64v(1))',
-         'bloodweb.json.obj_push(mut o, "b", bloodweb.json.u64v(2))',
-         'bloodweb.json.obj_push(mut o, "c", bloodweb.json.u64v(3))',
-         'bloodweb.json.obj_del(mut o, "b")',
-         'assert bloodweb.json.dump(o) == r#"{"a": 1, "c": 3}"#')
+         'let o = bloodjson.obj()',
+         'bloodjson.obj_push(mut o, "a", bloodjson.u64v(1))',
+         'bloodjson.obj_push(mut o, "b", bloodjson.u64v(2))',
+         'bloodjson.obj_push(mut o, "c", bloodjson.u64v(3))',
+         'bloodjson.obj_del(mut o, "b")',
+         'assert bloodjson.dump(o) == r#"{"a": 1, "c": 3}"#')
 
 
 # ===========================================================================
@@ -353,31 +364,31 @@ for i, v in enumerate(CROSS_VALUES):
     exp = py_json.dumps(v, ensure_ascii=False)
     add_json(f'json parse dump cross {i}',
              f'let v = {expr}',
-             'let d = bloodweb.json.dump(v)',
+             'let d = bloodjson.dump(v)',
              f'assert d == {blood_str(exp)}',
-             'let p = bloodweb.json.parse(d) ?? bloodweb.json.null()',
-             'assert bloodweb.json.dump(p) == d')
+             'let p = bloodjson.parse(d) ?? bloodjson.null()',
+             'assert bloodjson.dump(p) == d')
 
 
 # ===========================================================================
-# CORE: md5_hex
+# TEXT: md5_hex
 # ===========================================================================
 md5_inputs = ['"', 'a', '', 'brave|8|python', 'Türkçe İıŞşĞğÇçÖöÜü',
               '🎉 emoji \u0001', 'x' * 1000, 'hello\nworld\t!']
 for i, s in enumerate(md5_inputs):
     exp = hashlib.md5(s.encode('utf-8')).hexdigest()
-    add_core(f'core md5 {i}',
-             f'assert bloodweb.core.md5_hex({blood_str(s)}) == {blood_str(exp)}')
+    add_text(f'core md5 {i}',
+             f'assert bloodtext.md5_hex({blood_str(s)}) == {blood_str(exp)}')
 
 
 # ===========================================================================
-# CORE: char_len / truncate_chars
+# TEXT: char_len / truncate_chars
 # ===========================================================================
 char_inputs = ['', 'abc', 'İıŞşĞğÇçÖöÜü', '😀🎉', 'a\u0308b',
                '👨\u200d👩\u200d👧\u200d👦', 'x' * 100]
 for i, s in enumerate(char_inputs):
-    add_core(f'core char_len {i}',
-             f'assert bloodweb.core.char_len({blood_str(s)}) == {len(s)}u64')
+    add_text(f'core char_len {i}',
+             f'assert bloodtext.char_len({blood_str(s)}) == {len(s)}u64')
 
 truncate_inputs = [
     ('hello', 3), ('İıŞşĞğ', 3), ('😀😁😂', 2), ('a\u0308bc', 2),
@@ -385,12 +396,12 @@ truncate_inputs = [
 ]
 for i, (s, n) in enumerate(truncate_inputs):
     exp = s[:n]
-    add_core(f'core truncate {i}',
-             f'assert bloodweb.core.truncate_chars({blood_str(s)}, {n}u64) == {blood_str(exp)}')
+    add_text(f'core truncate {i}',
+             f'assert bloodtext.truncate_chars({blood_str(s)}, {n}u64) == {blood_str(exp)}')
 
 
 # ===========================================================================
-# CORE: strip_html
+# TEXT: strip_html
 # ===========================================================================
 strip_inputs = [
     '<b>hello</b>',
@@ -408,12 +419,12 @@ strip_inputs = [
 ]
 for i, s in enumerate(strip_inputs):
     exp = _strip_html(s)
-    add_core(f'core strip_html {i}',
-             f'assert bloodweb.core.strip_html({blood_str(s)}) == {blood_str(exp)}')
+    add_text(f'core strip_html {i}',
+             f'assert bloodtext.strip_html({blood_str(s)}) == {blood_str(exp)}')
 
 
 # ===========================================================================
-# CORE: clip
+# TEXT: clip
 # ===========================================================================
 clip_inputs = [
     ('<b>hello</b>', 10),
@@ -431,12 +442,12 @@ clip_inputs = [
 ]
 for i, (t, n) in enumerate(clip_inputs):
     exp = _clip(t, n)
-    add_core(f'core clip {i}',
-             f'assert bloodweb.core.clip({blood_str(t)}, {n}u64) == {blood_str(exp)}')
+    add_text(f'core clip {i}',
+             f'assert bloodtext.clip({blood_str(t)}, {n}u64) == {blood_str(exp)}')
 
 
 # ===========================================================================
-# CORE: collapse_ws
+# TEXT: collapse_ws
 # ===========================================================================
 collapse_inputs = [
     'hello world',
@@ -452,12 +463,12 @@ collapse_inputs = [
 ]
 for i, s in enumerate(collapse_inputs):
     exp = re.sub(r'\s+', ' ', s)
-    add_core(f'core collapse_ws {i}',
-             f'assert bloodweb.core.collapse_ws({blood_str(s)}) == {blood_str(exp)}')
+    add_text(f'core collapse_ws {i}',
+             f'assert bloodtext.collapse_ws({blood_str(s)}) == {blood_str(exp)}')
 
 
 # ===========================================================================
-# CORE: fold_text
+# TEXT: fold_text
 # ===========================================================================
 fold_inputs = [
     'İstanbul', 'Istanbul', 'ıŞŞ', 'straße', 'ẞ', 'ΣΣΣ', 'HELLO',
@@ -466,12 +477,12 @@ fold_inputs = [
 ]
 for i, s in enumerate(fold_inputs):
     exp = _fold_text(s)
-    add_core(f'core fold_text {i}',
-             f'assert bloodweb.core.fold_text({blood_str(s)}) == {blood_str(exp)}')
+    add_text(f'core fold_text {i}',
+             f'assert bloodtext.fold_text({blood_str(s)}) == {blood_str(exp)}')
 
 
 # ===========================================================================
-# CORE: is_challenge
+# APP core: is_challenge
 # ===========================================================================
 challenge_inputs = [
     'Just a moment',
@@ -487,18 +498,18 @@ challenge_inputs = [
 ]
 for i, s in enumerate(challenge_inputs):
     exp = _is_challenge(s)
-    add_core(f'core is_challenge {i}',
+    add_app(f'core is_challenge {i}',
              f'assert bloodweb.core.is_challenge({blood_str(s)}) == {str(exp).lower()}')
 
 
 # ===========================================================================
-# CORE: headers / status / markers
+# APP core: headers / status / markers
 # ===========================================================================
 hdr_lines = ['let hs = bloodweb.core.default_headers()', 'assert hs.len() == 4u64']
 for i, (k, v) in enumerate(HDRS):
     hdr_lines.append(f'assert hs[{i}].0 == {blood_str(k)}')
     hdr_lines.append(f'assert hs[{i}].1 == {blood_str(v)}')
-CASES_CORE.append(('core default_headers', hdr_lines))
+CASES_APP.append(('core default_headers', hdr_lines))
 
 status_lines = []
 for s in [401, 403, 429, 503]:
@@ -511,36 +522,79 @@ status_lines.append('assert bloodweb.core.status_in3(500u64, [400u64, 404u64, 41
 for i, html in enumerate(['<div cf-chl=1></div>', 'x __CF_CHL x', 'challenges.cloudflare.com', 'cf-turnstile', 'no marker', '']):
     exp = any(m in html.lower() for m in CHALLENGE_HTML_MARKERS)
     status_lines.append(f'assert bloodweb.core.in_challenge_markers({blood_str(html)}) == {str(exp).lower()}')
-CASES_CORE.append(('core status markers', status_lines))
+CASES_APP.append(('core status markers', status_lines))
 
 
 # ===========================================================================
 # Emit
 # ===========================================================================
 # Cases whose Blood output differs from the Python oracle.
-# These are documented in NOTES_compat.md and not committed as tests.
+# These are documented in docs/PORT_REPORT.md and not committed as tests.
 SKIP_CASES = {
     'json parse valid huge_pos',
     'json parse valid huge_neg',
     'json parse valid u64_max_plus1',
 }
 
+BEGIN_MARK = '// BEGIN GENERATED: tools/gen_compat_vectors.py'
+END_MARK = '// END GENERATED: tools/gen_compat_vectors.py'
+BEGIN_LINE = BEGIN_MARK + '\n'
+END_LINE = END_MARK + '\n'
 
-def emit(cases, namespace, path):
-    lines = [f'namespace {namespace}', '', '// Generated by tools/gen_compat_vectors.py', '']
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUTPUTS = [
+    # (path, namespace, cases, blank line between generated tests)
+    (os.path.join(ROOT, 'libs', 'blood-pyjson', 'json_compat_tests.blood'),
+     'bloodjson.json_compat_tests', CASES_JSON, True),
+    (os.path.join(ROOT, 'libs', 'blood-textcompat', 'textcompat_tests.blood'),
+     'bloodtext.tests', CASES_TEXT, False),
+    (os.path.join(ROOT, 'packages', 'bloodweb', 'core_app_tests.blood'),
+     'bloodweb.core_app_tests', CASES_APP, False),
+]
+
+
+def render_block(cases, blank_between):
+    chunks = []
     for name, body in cases:
         if name in SKIP_CASES:
             continue
-        lines.append(f'test "{name}" {{')
-        for b in body:
-            lines.append(f'    {b}')
+        lines = [f'test "{name}" {{']
+        lines.extend('    ' + b for b in body)
         lines.append('}')
-        lines.append('')
+        chunks.append('\n'.join(lines))
+    sep = '\n\n' if blank_between else '\n'
+    return sep.join(chunks) + ('\n' if chunks else '')
+
+
+def emit(path, namespace, cases, blank_between):
+    """Rewrite only the generated block between the BEGIN/END markers.
+
+    Text before BEGIN (namespace/header) and text after END (hand-written
+    tests and comments) are preserved byte-for-byte. A missing file is created
+    with the standard header; an existing file without markers is refused
+    without writing so hand-written content cannot be clobbered.
+    """
+    block = BEGIN_LINE + render_block(cases, blank_between) + END_LINE
+    if not os.path.exists(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        text = f'namespace {namespace}\n\n' + block
+    else:
+        with open(path, 'r', encoding='utf-8', newline='') as f:
+            text = f.read()
+        begin = text.find(BEGIN_LINE)
+        end = text.find(END_LINE)
+        if begin < 0 or end < 0 or end < begin:
+            raise SystemExit(
+                f'{os.path.relpath(path, ROOT)}: generated markers not found; '
+                'refusing to overwrite a file that may contain hand-written tests')
+        text = text[:begin] + block + text[end + len(END_LINE):]
     with open(path, 'w', encoding='utf-8', newline='') as f:
-        f.write('\n'.join(lines))
+        f.write(text)
 
 
 if __name__ == '__main__':
-    emit(CASES_JSON, 'bloodweb.json_compat_tests', os.path.join(OUT_DIR, 'json_compat_tests.blood'))
-    emit(CASES_CORE, 'bloodweb.core_compat_tests', os.path.join(OUT_DIR, 'core_compat_tests.blood'))
-    print(f'Wrote {len(CASES_JSON)} json tests and {len(CASES_CORE)} core tests')
+    counts = []
+    for path, namespace, cases, blank_between in OUTPUTS:
+        emit(path, namespace, cases, blank_between)
+        counts.append(sum(1 for name, _ in cases if name not in SKIP_CASES))
+    print('Wrote {} json tests, {} text tests, {} app tests'.format(*counts))

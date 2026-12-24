@@ -33,3 +33,126 @@ test "float exponents match python repr" {
     assert bloodjson.py_float_repr(0.00001f64) == "1e-05"
     assert bloodjson.py_float_repr(1.0f64) == "1.0"
 }
+
+test "constructors and accessors cover scalar kinds and fallbacks" {
+    let v = bloodjson.obj()
+    bloodjson.obj_push(mut v, "s", bloodjson.strv("text"))
+    bloodjson.obj_push(mut v, "u", bloodjson.u64v(7u64))
+    bloodjson.obj_push(mut v, "i", bloodjson.i64v(-3i64))
+    bloodjson.obj_push(mut v, "f", bloodjson.f64v(2.5f64))
+    bloodjson.obj_push(mut v, "b", bloodjson.boolv(true))
+    bloodjson.obj_push(mut v, "n", bloodjson.null())
+    assert bloodjson.len(v) == 6u64
+    assert bloodjson.has(v, "s")
+    assert !bloodjson.has(v, "missing")
+    let text = bloodjson.get_str(v, "s") ?? ""
+    assert text == "text"
+    let u_text = bloodjson.get_str(v, "u") ?? ""
+    assert u_text == "7"
+    let null_text = bloodjson.get_str(v, "n") ?? "absent"
+    assert null_text == "absent"
+    let u = bloodjson.get_u64(v, "u") ?? 0u64
+    assert u == 7u64
+    let i_from_u = bloodjson.get_u64(v, "i") ?? 0u64
+    assert i_from_u == 0u64
+    let i = bloodjson.get_i64(v, "i") ?? 0i64
+    assert i == -3i64
+    let f = bloodjson.get_f64(v, "f") ?? 0.0f64
+    assert f == 2.5f64
+    let b = bloodjson.get_bool(v, "b") ?? false
+    assert b
+    assert bloodjson.str_or(v, "missing", "fallback") == "fallback"
+    assert bloodjson.u64_or(v, "missing", 9u64) == 9u64
+    assert bloodjson.bool_or(v, "missing", true)
+    assert bloodjson.get_arr(v, "missing").len() == 0u64
+    assert bloodjson.as_text(bloodjson.u64v(7u64)) == "7"
+    assert bloodjson.as_text(bloodjson.i64v(-3i64)) == "-3"
+    assert bloodjson.as_text(bloodjson.boolv(false)) == "false"
+    assert bloodjson.as_text(bloodjson.null()) == "null"
+    let fb = bloodjson.as_bool(bloodjson.boolv(false)) ?? true
+    assert !fb
+    assert bloodjson.as_str(bloodjson.u64v(7u64)).is_none()
+    assert bloodjson.as_u64(bloodjson.i64v(-1i64)).is_none()
+    assert bloodjson.is_null(bloodjson.null())
+}
+
+test "float to integer conversions truncate and saturate" {
+    let neg = bloodjson.as_u64(bloodjson.f64v(-1.5f64)) ?? 99u64
+    assert neg == 0u64
+    let pos = bloodjson.as_u64(bloodjson.f64v(3.9f64)) ?? 0u64
+    assert pos == 3u64
+    let i = bloodjson.as_i64(bloodjson.f64v(2.9f64)) ?? 0i64
+    assert i == 2i64
+    let f = bloodjson.get_f64(bloodjson.obj(), "missing")
+    assert f.is_none()
+}
+
+test "object mutation preserves order and duplicate handling" {
+    let o = bloodjson.obj()
+    bloodjson.obj_push(mut o, "a", bloodjson.u64v(1u64))
+    bloodjson.obj_push(mut o, "b", bloodjson.u64v(2u64))
+    bloodjson.obj_push(mut o, "a", bloodjson.u64v(3u64))
+    assert bloodjson.dump(o) == r#"{"a": 1, "b": 2, "a": 3}"#
+    bloodjson.obj_set(mut o, "a", bloodjson.u64v(4u64))
+    assert bloodjson.dump(o) == r#"{"a": 4, "b": 2, "a": 3}"#
+    bloodjson.obj_del(mut o, "a")
+    assert bloodjson.dump(o) == r#"{"b": 2, "a": 3}"#
+    let p = bloodjson.parse(r#"{"a": 1, "b": 2, "a": 3}"#) ?? bloodjson.null()
+    assert bloodjson.dump(p) == r#"{"a": 3, "b": 2}"#
+}
+
+test "array and field constructors and bounds-checked access" {
+    let xs = bloodjson.arrv([bloodjson.u64v(1u64), bloodjson.strv("x")])
+    assert bloodjson.len(xs) == 2u64
+    let second = bloodjson.at(xs.clone(), 1u64) ?? bloodjson.null()
+    assert bloodjson.as_text(second) == "x"
+    assert bloodjson.at(xs, 2u64).is_none()
+    let o = bloodjson.objv([bloodjson.JField { key: "k", val: bloodjson.boolv(true) }])
+    assert bloodjson.dump(o) == r#"{"k": true}"#
+    assert bloodjson.dump_indent(xs, 2u64) == "[\n  1,\n  \"x\"\n]"
+}
+
+test "parse accepts python non-finite tokens and rejects bad json" {
+    let v = bloodjson.parse(r#"{"a": NaN, "b": [Infinity, -Infinity]}"#) ?? bloodjson.null()
+    assert bloodjson.dump(v) == r#"{"a": NaN, "b": [Infinity, -Infinity]}"#
+    let rejected = try {
+        let _ = bloodjson.parse("[1,]")?
+        false
+    } catch {
+        std.json.Bad { .. } => true
+    }
+    assert rejected
+    assert bloodjson.is_null(bloodjson.parse_or_null("{bad"))
+}
+
+test "integers beyond 64 bits fall back to f64" {
+    let big = bloodjson.parse("18446744073709551616") ?? bloodjson.null()
+    assert bloodjson.dump(big) == "1.8446744073709552e+19"
+    let neg = bloodjson.parse("-0.0") ?? bloodjson.null()
+    assert bloodjson.dump(neg) == "-0.0"
+    let zero = bloodjson.parse("-0") ?? bloodjson.null()
+    assert bloodjson.dump(zero) == "0"
+}
+
+test "dump_indent handles indent zero and empty containers" {
+    let v = bloodjson.parse(r#"{"a": [], "b": {"c": {}}}"#) ?? bloodjson.null()
+    assert bloodjson.dump_indent(v, 0u64) == "{\n\"a\": [],\n\"b\": {\n\"c\": {}\n}\n}"
+}
+
+test "py_float_repr handles special values and exponent padding" {
+    assert bloodjson.py_float_repr(std.f64.NAN) == "NaN"
+    assert bloodjson.py_float_repr(std.f64.INFINITY) == "Infinity"
+    let neg_inf = std.f64.from_bits(0xFFF0000000000000u64)
+    assert bloodjson.py_float_repr(neg_inf) == "-Infinity"
+    assert bloodjson.py_float_repr(-0.0f64) == "-0.0"
+    assert bloodjson.py_float_repr(0.00001f64) == "1e-05"
+}
+
+test "clone creates an independent nested value" {
+    let a = bloodjson.obj()
+    bloodjson.obj_push(mut a, "x", bloodjson.u64v(1u64))
+    let b = bloodjson.clone(a.clone())
+    bloodjson.obj_set(mut a, "x", bloodjson.u64v(2u64))
+    assert bloodjson.dump(a) == r#"{"x": 2}"#
+    assert bloodjson.dump(b) == r#"{"x": 1}"#
+}
