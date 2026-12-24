@@ -1,5 +1,6 @@
-.blood/
+__pycache__/
+*.pyc
+.cache/
+bloodweb
 target/
 build/
-*.out
-work/

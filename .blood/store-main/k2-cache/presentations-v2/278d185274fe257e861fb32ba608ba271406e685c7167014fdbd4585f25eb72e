@@ -1,0 +1,267 @@
+½š¤ô®Ûö‚Æãı­ïş÷§0Êç´èïı¨óò±Ñî ¹È¬°ş¤l¼ßÈ›ÃİåˆÔò°²’¢¢¬˜©£±˜Ô˜¼öÖ«™¸ÉÆ‚©›ŠáÚ Òòğå·”€Ÿ‚ï¤ç§ÖíÀ‰´ïû­?³êØ¹ß€ÏŞtransport_live.blood˜ÒÀ°ÿ‰Ö´@ŒäÚ‰Ä¼Ğ˜¬€ŞäĞº§#ÌÚõ€Ğ‚™ñV
+–?namespace bloodweb.transport;
+/// Live transport over `http.Client`. Streams the response body so oversized bodies are
+/// truncated at `max_bytes` with `size_capped = true` (Python httpx_fetch behaviour).
+/// Requires a Client that follows redirects and permits plain `http://` when needed
+/// (see NOTES_net.md for the production provide stack).
+pub layer Transport.Live: Transport needs { http.Client } {
+    fn request(req: HttpRequest) -> HttpResponse {
+        let method = method_from_str(req.method)
+        let url = req.url.clone()
+        let hreq = http.ClientRequest.new(method, url)
+
+        let timeout_ms = if req.timeout_ms == 0u64 { 30000u64 } else { req.timeout_ms }
+        let timeout = http.ClientTimeout {
+            connect_ms: timeout_ms,
+            headers_ms: timeout_ms,
+            total_ms: timeout_ms,
+            idle_ms: timeout_ms,
+        }
+        let opts = http.RequestOptions {
+            headers: req.headers.clone(),
+            timeout: Option.Some(timeout),
+        }
+        let backup = hreq.clone()
+        let hreq = http.ClientRequest.with_options(move hreq, opts) ?? backup
+
+        if req.body.len() > 0u64 {
+            hreq = http.ClientRequest.with_bytes_body(move hreq, req.body.clone())
+        }
+
+        let effective_max: u64 = if req.max_bytes == 0u64 {
+            http.CLIENT_DEFAULT_MAX_RESPONSE_BYTES
+        } else {
+            req.max_bytes
+        }
+
+        // Buffered execute follows redirects and carries the final hop URL.
+        // A larger body falls through to the final-hop streaming path below.
+        let rcfg = http.RedirectConfig {
+            max_redirects: 20u32,
+            strip_sensitive_cross_origin: true,
+            allow_https_downgrade: true,
+        }
+        let ereq = http.ClientRequest.with_max_response_bytes(move hreq.clone(), effective_max + 1u64)
+        let fb_url = req.url.clone()
+        let fb_status: u64 = 0u64
+        let fb_headers: Vec<(str, str)> = []
+        let use_fb = false
+        let buffered: Option<http.ClientResponse> = try { Option.Some(http.execute_with_redirects(ereq, rcfg)?) } catch { err => {
+            let emsg = short_err(err)
+            match move err {
+                http.ClientError.Response { url, status, headers, kind, .. } => {
+                    match move kind {
+                        http.ResponseError.BodyTooLarge { .. } => {
+                            fb_url = url.clone()
+                            fb_status = status.to_u64()
+                            fb_headers = client_headers_to_vec(headers)
+                            use_fb = true
+                        },
+                        _ => { return HttpResponse { error: Option.Some(emsg) } },
+                    }
+                },
+                _ => { return HttpResponse { error: Option.Some(emsg) } },
+            }
+            Option.None
+        }}
+        match move buffered {
+            .Some(resp) => {
+                let status = resp.status.to_u64()
+                let ct_opt = http.ClientHeaders.get(resp.headers, "content-type")
+                let charset_hint: Option<str> = match ct_opt {
+                    .Some(ct) => parse_content_type_charset(ct),
+                    .None => Option.None,
+                }
+                let resp_headers = client_headers_to_vec(resp.headers)
+                let out = resp.body.clone()
+                let capped = out.len() > effective_max
+                let final_url: str = if resp.url.len() > 0u64 { resp.url.clone() } else { req.url.clone() }
+                if capped { out.truncate(effective_max) }
+                return HttpResponse {
+                    status: status,
+                    headers: resp_headers,
+                    body: out,
+                    final_url: final_url,
+                    size_capped: capped,
+                    charset_hint: charset_hint,
+                    error: Option.None,
+                }
+            },
+            .None => (),
+        }
+
+        // Oversized response: stream the final-hop URL and cut at effective_max.
+        if use_fb {
+            let g2 = http.ClientRequest.new(http.Method.Get, fb_url.clone())
+            let gopts = http.RequestOptions {
+                headers: req.headers.clone(),
+                timeout: Option.Some(timeout),
+            }
+            let gbackup = g2.clone()
+            let g2 = http.ClientRequest.with_options(move g2, gopts) ?? gbackup
+            let opened: http.OpenedResponse = try { http.Client.open(g2)? } catch { err => {
+                let _ = fb_status
+                let _ = fb_headers
+                return HttpResponse { error: Option.Some(short_err(err)) }
+            }}
+            let (status_u16, headers, body) = http.OpenedResponse.into_parts(move opened)
+            defer http.Client.close_body_quiet(move body)
+            let ct_opt = http.ClientHeaders.get(headers, "content-type")
+            let charset_hint: Option<str> = match ct_opt {
+                .Some(ct) => parse_content_type_charset(ct),
+                .None => Option.None,
+            }
+            let resp_headers = client_headers_to_vec(headers)
+            let out = Vec.new<u8>()
+            let capped = false
+            let read_err: Option<http.ClientError> = Option.None
+            loop {
+                let want = effective_max - out.len() + 1u64
+                let chunk = try { http.Client.read_body(mut body, want)? } catch { err => {
+                    read_err = Option.Some(err)
+                    break
+                }}
+                out.push_bytes(chunk.data.view_of())
+                if out.len() > effective_max { capped = true; break }
+                if chunk.done { break }
+            }
+            if read_err is .Some(err) {
+                return HttpResponse { error: Option.Some(short_err(err)) }
+            }
+            if out.len() > effective_max { out.truncate(effective_max); capped = true }
+            return HttpResponse {
+                status: status_u16.to_u64(),
+                headers: resp_headers,
+                body: out,
+                final_url: fb_url.clone(),
+                size_capped: capped,
+                charset_hint: charset_hint,
+                error: Option.None,
+            }
+        }
+
+        // Streaming fallback for responses larger than effective_max + 1.
+        let opened: http.OpenedResponse = try { http.Client.open(hreq)? } catch { err => {
+            return HttpResponse { error: Option.Some(short_err(err)) }
+        }}
+        let (status_u16, headers, body) = http.OpenedResponse.into_parts(move opened)
+        defer http.Client.close_body_quiet(move body)
+
+        let status = status_u16.to_u64()
+        let final_url = req.url.clone()
+        let charset_option = http.ClientHeaders.get(headers, "content-type")
+        let charset_hint: Option<str> = match charset_option {
+            .Some(ct) => parse_content_type_charset(ct),
+            .None => Option.None,
+        }
+        let resp_headers = client_headers_to_vec(headers)
+
+        let out = Vec.new<u8>()
+        let capped = false
+        let read_err: Option<http.ClientError> = Option.None
+        loop {
+            let want = effective_max - out.len() + 1u64
+            let chunk = try { http.Client.read_body(mut body, want)? } catch { err => {
+                read_err = Option.Some(err)
+                break
+            }}
+            out.push_bytes(chunk.data.view_of())
+            if out.len() > effective_max {
+                capped = true
+                break
+            }
+            if chunk.done { break }
+        }
+        if read_err is .Some(err) {
+            return HttpResponse { error: Option.Some(short_err(err)) }
+        }
+        if out.len() > effective_max {
+            out.truncate(effective_max)
+            capped = true
+        }
+        HttpResponse {
+            status: status,
+            headers: resp_headers,
+            body: out,
+            final_url: final_url,
+            size_capped: capped,
+            charset_hint: charset_hint,
+            error: Option.None,
+        }
+    }
+}è«ÑÌäá¤¸Ö£Ë¥¬Ñº ¦ƒòÔÖ•»¹½‡ƒW¨ü¹ŞğÿÒ¾ÉµÀ;ÂÒ
+Òæ;ğğğˆí:“#ª²Àµ:Ñ>ÔÔÔæíÿÿ˜İ9¦©Ó
+÷
+º
+™
+Ø8ãt¸Äà•7íí‚ó6:0²¸ÁÑ¤6ÑwÔÔÔÔåøFøÿ?§	­	­	­	ÑwÒ	£5ë	‚î	î	î	ÿ	’
+&Ö
+Ö
+’ã2š¨ÎÿÀµ1ËSûû‰‰™§Î0´´´Ì©0áî‡0›Ú/¨¶¿/â»è5ô(ô'–½ŞÈÒã¸ã—éîÚ´à	å®öÌÌÕÕıı	‰‰µ+µ
+ÂØıı†Å0Ì)âî¹0À)Öâ‡¦Ï(¦Å¬±éİööö›«¨4¿¿ÍíÙ‹“½Øú©¼#ÒÒğÖúú	úœª©©	©µÓóèFëëëëüƒƒƒ¿‡¿)ÂËËØ¿)ùÀ€¹øò›œ	ĞÈ«ŞÇˆÊßïè7ÿ  ¬ ¢¸ €ç ç ç •!¡!Å!‰Ó!
+Ó!ê!äó!:ó!/˜"œ"¦"º"”Ü"Íâ"â"â"ó"›#Œ£#	½#jÅ#
+à#:ç#3ı#‰$“$¶$˜Ø$+ü$%¾–%'¸%Ê%„×%/î%÷%“&»
+³&¹&ß&ú&˜'¿'	Ò'è'ı'Ñ‡(¡(­®(À(é()Í)¬˜)”£) £)£)³)	³)¿)Ô)Øà)œæ)&æ)%æ)€*†**]´*´*¿*Ë*ä*ä*+Ÿ+$+œ+œ+
+œ+Â+5Å+Å+	Å+Ñ+ß+á+á+ê+ğ+ğ+Â+5ˆ,‹,
+‹,˜,˜,ˆ,º,t½,½,æ,:í,3ƒ--™-º,t»-K¾-¾-	¾-Ê-Ø-.Ú-Ú-ç-÷-÷-€.»-K“.²š.«“/†0«0³/³/ï.à/Á.Á.
+Çˆ¤1ÑÆ1‚Ì1Ì1Ì1İ1ƒ2:Š23 2¬2¶2Ñ2¤ó2+—3§3Î­3'Ï3Ş3—ë3ë3
+‡4î
+—4—4—4¯4Æ
+Ä4/Û4ä4ü4ù	œ5{¢5Ì5ç56 6Õ³6É6Û6šå6û6úˆ7–7ß¿7Ó7¢Ó7³æ7Ÿñ7 ñ7ñ78	888çª8°8&°8%°8Ê8Ğ8è8Qú8ú8…9‘9¦9¦9Ç9¾Ç9$Ç9Ö9Ö9
+Ö9ø9`û9û9	û9‡:•:C§:§:°:Å:Å:ø9`å:è:
+è:õ:õ:å:;l’;’;·;:¾;3Ô;à;ê;;l„<j‡<‡<	‡<“<¡<M¯<¯<¼<×<×<à<„<j÷<ù×=¹>Ú>ó=	·=—>š=Freqmethodurlhreq
+timeout_mstimeoutoptsbackuphreqeffective_maxrcfgereqfb_url	fb_status
+fb_headersuse_fberremsgurlstatusheaderskindbufferedrespstatusct_optctcharset_hintresp_headersoutcapped	final_urlg2goptsgbackupg2erropened
+status_u16headersbodyct_optctcharset_hintresp_headersoutcappedread_errwanterrchunkerrerropened
+status_u16headersbodystatus	final_urlcharset_optionctcharset_hintresp_headersoutcappedread_errwanterrchunkerr É    					
+
+
+
+
+
+
+       !!!""""""######$$$$$$$$$%%%((((((()))**)+++,,--../////////00000001111111222222222222222222222222///33333/////////////////////////444445558888889999::::;;;<<;===>>??@@AAAAAAAAABBBBBBBCCCCCCCDDDDDDDDDDDDDDDDDDDDDDDDAAAEEEEEAAAAAAAAAAAAAAAAAAAAAAFÿÿÿÿ 	
+ !"##%&'())+,-./00/56789:;;=>?@ABBArequestÿnamespace bloodweb.transport;
+/// Convert `http.ClientHeaders` into our transport header representation.
+priv fn client_headers_to_vec(headers: http.ClientHeaders) -> Vec<(str, str)> {
+    let out = Vec.new<(str, str)>()
+    for h in http.ClientHeaders.entries(headers) {
+        let value = std.text.from_utf8_lossy(h.value)
+        out.push((h.name.clone(), value))
+    }
+    out
+}•®Êà©ñŒÒÌĞı½½è»òÄË×ä¾®óŠ Úbœõ†‚á¼¶£>KŸÁ©ÃÃ”Ì#çú\†!ŸŸ°!°¹ºººÊÜheadersouthvalue   ÿÿÿÿ  „namespace bloodweb.transport;
+/// Map a method string to the `http.Method` enum. Unknown/empty methods default to GET.
+priv fn method_from_str(s: str) -> http.Method {
+    let m = std.text.lower(s)
+    if m == "get" { http.Method.Get }
+    else if m == "post" { http.Method.Post }
+    else if m == "put" { http.Method.Put }
+    else if m == "delete" { http.Method.Delete }
+    else if m == "head" { http.Method.Head }
+    else if m == "patch" { http.Method.Patch }
+    else if m == "options" { http.Method.Options }
+    else if m == "connect" { http.Method.Connect }
+    else if m == "trace" { http.Method.Trace }
+    else { http.Method.Get }
+}…Ü£ª¦‹šíø¸‘Û˜—ìåûÍÎÙïÃ¤°†×µâ‹¨ê…şáø™Y1×–¥¬¸¯
+¯´¼×ÚÚßè„à‡
+‡Œ”¯µ²²·Âà„ããèñ×•Ÿ¼¨¿¿Ä	Ğïuòò÷	ƒ¢B¥¥ª´Ósm 1   ÿÿÿÿ  Änamespace bloodweb.transport;
+/// Extract the `charset` parameter from a Content-Type header value, lowercased.
+priv fn parse_content_type_charset(ct: str) -> Option<str> {
+    let lower = std.text.lower(ct)
+    let idx = lower.find("charset=") ?? return Option.None
+    let rest = lower[idx + 8u64..].clone()
+    let end = rest.find(";") ?? rest.len()
+    let cs = rest[0..end].trim()
+    if cs.len() == 0u64 { Option.None } else { Option.Some(cs) }
+}ñÏÃÂ‹®ü<Ş–ö¾±šêÈõ‰ó„œ²¶®òÙŞÜ¡¯¯–R'“’Ÿ®¶ïÀ,ÀÀË
+Úáñ´üüü‚
+‚ˆüœ‰¦¦¦°¸
+¸Ç^ĞĞĞÕØè<ëëë÷ş“Ÿctloweridxrestendcs '   ÿÿÿÿ  ‘namespace bloodweb.transport;
+/// Describe an `http.ClientError` and cap to 160 chars, mirroring Python `_short_err`.
+priv fn short_err(err: http.ClientError) -> str {
+    let d = http.ClientError.describe(err)
+    if d.len() <= 160u64 { d } else { d[0..160u64].clone() }
+}pÊœÖ¸ìšœšEõŠÏæÁ¯…ªàÕ”ÎÖ¦ı?°¹Ìû¢×Ğñ~Xd–°¹8¼¼¼ÇĞÛÛÛİàerrd    ÿÿÿÿ  bloodwebbloodweb.transportTransport.Livetransport_live.blood¨…åöšÅàÄûÁ•€§ë½‡a¨…åöšÅàÄûÁ•€§ë½‡a†, bloodwebbloodweb.transportclient_headers_to_vectransport_live.bloodøÌûêïìõìÇìçµº´æ½äµøÌûêïìõìÇìçµº´æ½äµ£
+"bloodwebbloodweb.transportmethod_from_strtransport_live.bloodı§îğÇš ú°ş¹”ûüŞ¢?ı§îğÇš ú°ş¹”ûüŞ¢?bloodwebbloodweb.transportparse_content_type_charsettransport_live.blood–„à”Ü¡–¸¹˜‡÷æƒıÒ½é–„à”Ü¡–¸¹˜‡÷æƒıÒ½é†bloodwebbloodweb.transport	short_errtransport_live.blood¦×Ïó­™˜ª%ñ¦Ú…Ò÷ˆ®„¦×Ïó­™˜ª%ñ¦Ú…Ò÷ˆ®„®	

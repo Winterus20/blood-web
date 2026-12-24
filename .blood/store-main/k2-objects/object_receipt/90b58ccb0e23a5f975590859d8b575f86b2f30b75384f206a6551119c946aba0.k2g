@@ -1,0 +1,1997 @@
+µŒË#¥ùuYYØµuøk/0·S„ò¦UÉF« r=__blood_buf_cow_t_Buf_AcEdge_5cf42c558389e850735bc4575c7e1d86ëËŒõ¡Å¬·õğ”ë„ÒÔéwÆ¢èÑ¥µÇÄàÕ„ªÏ…Ä“¡9=__blood_buf_cow_t_Buf_AcNode_a5ccd98c492cf13ee63fafd62225fad5ı’çñÓ§è€›˜©î‚É¢¹±ÁÜá±õ÷ÙÍàæ°ñ–Éÿúê<__blood_buf_cow_t_Buf_AcOut_e52e9a5f5748cd2fb7acffb243a60798œƒå…’†Ğá{’Êª®ô–‹Çê·„ñâ¬ı‡şåÎ›‚îÜ•Öì%@__blood_buf_cow_t_Buf_BitWriter_14bc418ce617b77b3fe50cc4b921c21eŞíñ¾äş°ƒöıË¢Á‘Ô›<·Ò‰½˜şô§·œ®£´äW>__blood_buf_cow_t_Buf_Buf_u64_dc10ab200304ba98dc3e29e09fe026bcĞÑ“Ûõ·ÓûJ¸ñğÕÙ’ïĞæÏÇâÍÔÄ´ˆ‘÷ï¹á‘ À=B__blood_buf_cow_t_Buf_ByteMask256_ff4cefa218b6c831d67bf83c321bc4f9ÿ±ó•¶¦ÏŸğÂô‡éñºÔ1²­õ™²ğ˜µIõŞÀºôÚùr=__blood_buf_cow_t_Buf_JField_70fb69690b757dda26df9af2c0849d8d·çƒÇ€¨çÛ†ŠŸ•¹®÷ÑCÏÂÀÀ˜±™Õ£ƒ‰‡§¹ôØ;__blood_buf_cow_t_Buf_JVal_61c63de4c60340a4660989f81025f4df”øÊÃò¦ù¤î«Ì¾ğó/¾ÉÔº§üÆúÜØÆµ©ğ=__blood_buf_cow_t_Buf_PikeOp_a89a21934f5a3e8e1ab338a42465fab2‹á£ˆõµËÉ¾§ÚÛÌİ†Çğ›¦Œ÷Íƒ¶¢À‘£Ù™®ÍQ>__blood_buf_cow_t_Buf_RunSave_278ce51f5bae3b4d3493e9cd065f9b1dşÔÂÃ¤ªÒŞ’ÃíëæÂ—Êš%…ì¶áÀş×‚®¬ı’àáàL:__blood_buf_cow_t_Buf_Set_84fd00f382e41538fd5995501fe22593ßËÛÔüâòÈüÔïÙí‡öê“&´™…â£åìÓÓ­ÚóïéşõÑ;__blood_buf_cow_t_Buf_Step_4f3443de12533759aced458e72ca7c74á´Œ‘Î»¢ÿìòÚ‘ù°¹Ÿä™ï«™ƒê½Gåõ®ÊÃ²îõ¡:__blood_buf_cow_t_Buf_Str_d0da85a0f3415bd9d81404b16c19dbdfÕ’ÍàÂ©“¿ÖÛ«ÖÇ’àóÚ“ìÔàÀŞ¢Š†£©²ÿÇÀW:__blood_buf_cow_t_Buf_u16_18c523e7645822a97a90aaff3667b22a‹Ÿ æ’êÅ ÖÄÒÉÈöæ¾]ÈÖ¸ºÇ´ÌÑ°ËºÍ¿Ÿšı±±:__blood_buf_cow_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3ü‚·ãÇ®ê„üÊû¤˜¼’aœ†¬îÇ°åi„…ÚèÀË°Ÿâ:__blood_buf_cow_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05fì™€üœ»İÀÁÆ ÀéÒÎÔk¨˜ ËÎ‹öµı¬÷ôÊĞñ±îø9__blood_buf_cow_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739Ìí£ÁÏ£Ûén¤–¦‹ƒØöVŞ¼Ç ‹ÖƒÚâó™¦¯–7=__blood_dispose_t_Buf_JField_70fb69690b757dda26df9af2c0849d8dŸõÖøçŞÛ"ÉÉë¬—±Æ´Úì´ê§ëŠ¥À0½êÎ¢†˜&;__blood_dispose_t_Buf_JVal_61c63de4c60340a4660989f81025f4dfŞ¯ò¸Ò³Ûœ²¶¨‚½¨­—¾ô¨äæà‹—Ûã„ƒÔŞë¨;__blood_drop_t_AhoCorasick_13c98221d28e5d706eee6f5d2271813f¢òÙãöôï‡H÷ôÒ—ºä®—ÙÂºƒéˆ¬k£ƒ´şû‚ûK8__blood_drop_t_Alphabet_19ee521fb338056289367bd1f8cd774aŒ°úµµßº¥ı¤¤£òèÉ„©J¬†ÍâĞ¸ş
+µÁÕ»–ı’¿œ:__blood_drop_t_Buf_AcEdge_5cf42c558389e850735bc4575c7e1d86¸Ş³¡ÿ‹µ€öºÎ”şğ”u×±¸Çë¿ªò€ï¬õ“›Æëºù:__blood_drop_t_Buf_AcNode_a5ccd98c492cf13ee63fafd62225fad5İ„Ò¬óç°ãûæ¿Æ—øÜØPŒ«ŠÚ´´åˆ„‰şîÃİñòñp9__blood_drop_t_Buf_AcOut_e52e9a5f5748cd2fb7acffb243a60798‡è¨à’ƒ¯økòµ×—¾Öáä/§¿âçÄ¦·É=´×ãÉÃ¶ÅÏ*=__blood_drop_t_Buf_BitWriter_14bc418ce617b77b3fe50cc4b921c21e…–Û›Ñ‹ùıŸıêâ»’ÚgÂÂŸëä›Şƒúó§ÁÖòÚ£¥;__blood_drop_t_Buf_Buf_u64_dc10ab200304ba98dc3e29e09fe026bcÏÁŸ ¢ã¨ŞYè½Ç×¡—™°¯Œş’”¡õÆàÏ­ÃĞ”º‘•Y?__blood_drop_t_Buf_ByteMask256_ff4cefa218b6c831d67bf83c321bc4f9úçëæ‚ŒŒÄÍÍ¨À›ÚÏ°Ú«‡ßèĞ×„¥¥ÖŠÂ\:__blood_drop_t_Buf_JField_70fb69690b757dda26df9af2c0849d8d¦¹Ø´¸âÜÁóôô¿‡¼ÂÌ†Êè“ÜÙí®¦é§†åİÏÖš8__blood_drop_t_Buf_JVal_61c63de4c60340a4660989f81025f4dfÛ‰À’‰ˆÊînåõÎé¸íÌKï å¤Îÿº®`ø²Ùœ¦c:__blood_drop_t_Buf_PikeOp_a89a21934f5a3e8e1ab338a42465fab2¦Ğ‰½µ¥¤ÉpÃİ”ˆ•¶õøÎˆúò¸¦¦»ãÊ¸Ô“§öºêç;__blood_drop_t_Buf_RunSave_278ce51f5bae3b4d3493e9cd065f9b1d¹ìªìïïŸ‚ƒ•âÕå©š×bõ’ÕÁòùª¶‘ğÍÒã«²›7__blood_drop_t_Buf_Set_84fd00f382e41538fd5995501fe22593ÚÁ ê‰€³“5³ó¤¯ÛÁ×œ|³×È†é°ğQó¦êø–Ò»ô8__blood_drop_t_Buf_Step_4f3443de12533759aced458e72ca7c74²¨ÅÉ¤îä€ÖêÓ‰æ§ú„´û° Û¿ïòĞˆü¤ÈâÍÓï·7__blood_drop_t_Buf_Str_d0da85a0f3415bd9d81404b16c19dbdfÎûé®¹Ó¦äËª…Èçà°>ñ€äƒÂ¨—“™‚èéõé—ìå7__blood_drop_t_Buf_u16_18c523e7645822a97a90aaff3667b22a¤ÃĞÄİÙ‚Î'äŒÃ¶ªîœÏF õõì‘Òë°½“ÊçÓéİ£07__blood_drop_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3Û½«š…ŒÄµÔúŠ·Ï½¹‹ö‰ÜÅïÖÏ©Œ“ZõÒ¿àÇïÖ‘7__blood_drop_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05fÚ á± Îİ¡KĞÎ§™›äÉñÓ¤’æ“¯»û¶°æÚúñŒĞ6__blood_drop_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739ıöÃ²—áê¬;üŞú£ÿ£§ÅÖ·ßÖìÙ’‘ª˜Ãôé²µá5__blood_drop_t_Bytes_131a88284eaa7567715e900ef284ab40—Ùœ“Õğ‡¬èò¡÷áÔ“àä¤ÉâòêN­öÀïìÕÉ¯h:__blood_drop_t_CountedRun_6acf65787ff8337d4de54eff44e24933¾µñ™îª¸£„ïÁÖº·´ŸšÇšÒ¸Ò÷[·Öÿšø£§3__blood_drop_t_Dfa_566101d5b61392d1b854ab4eacaa1e2bššŞÏ¹€áÑÙíÉ•¿«¹„½·”¿§Š‚§µĞê¸ÀµÃ§¬şY>__blood_drop_t_InflateScratch_9712bda0f79eb839b47924f8d426046dÎœü£ÌŠ¦Õ¸éù…Ùè´¯êä’óÊˆÜÙ¹gæğ–ñŒ‰—á‘7__blood_drop_t_IoError_15aba5179e981c717f93dfd9b93798ef™¿ğŒšÉú7¶°í¤¿ìŒÁÒËıÃ€óå3¯êœÜöÏÊÉ'6__blood_drop_t_JField_311c1072e8051f2d52859dd5990f8d89’¦¶„šİ#®¶à”ËÛŒÄD«Ö±¤ÚÏ’ƒ{Àú›Ê“±óö4__blood_drop_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c6½·ğŞ×ØlÕŒ²¦—ì½ÂVÆ†àœ¦Ê»ËĞ˜ÑØ¹ë‚éè7__blood_drop_t_Matcher_2093e13581972ec3e2bbd6ae5ae7859eâİˆ’Â¼Ê¶Ñá¡¥şÜÏÖ•,ÑÛ‰¬‚÷æréíØêÀê«†°B__blood_drop_t_Option_AhoCorasick_37bcc189dc9f546735fc581d3c0003e4õıìâçºª¶æî¬Ï¸”±Ë}°€ª®­”Ùû½ş¨ñÿµÑ2A__blood_drop_t_Option_CountedRun_4c81f6de395f9206fcf0c365d69f5765££ú‡ù„‚Š®îˆä¸şáƒñì›È“Şí–„‹¦óúÖÍÿ¸ë<__blood_drop_t_Option_Teddy_b07f36712eba40fe459d2a593bb3df4eİœı£Şõ«éş§ü²¨¾¸Ö÷¬¤çÀ˜¥œºâŞË©¾Ì³z6__blood_drop_t_OsPath_f0388f2284985e2aec724cbaeb54711aˆú‰ª¿ÙïÓD»’—¦Ñ”¯Ì„âÈÊóé¼ òŸÛáÊÇÖç 8__blood_drop_t_PikeProg_b73d640566024db931c41bab71bffae5å«øË€µÛ¯ç¥ãšÄí‡²£¯İÅëÕ­şê¸[Ü‚¾å†Š‹–^7__blood_drop_t_Res_Str_d2c2c7c07a59d4236a5230996ad37013şĞ©©‘™˜9Ü‘Í‚î›¯¦C¾ü×Ş¬²ƒìk„£ş€¡vC__blood_drop_t_Result_Unit_IoError_3e1a7be748fc6465cd869c45ec686fa9×ùÈ¤±Éä¤‰¥²·âÕ‘{‡Û…³“ÄyŸ»„Œ¿á¨N7__blood_drop_t_RunAtom_6e1cf233fb35592f3e4402da00cc496b“Öñ¿×ç”óÁ¸ôèçĞ…\Üä§Ò¨ê‰dÀĞ÷Ûª…Ñ£æ9__blood_drop_t_RunGroups_48eccc9696285e661befa9e8ac7777d5À—¼‹Ü£êÌ­èîÉÚõÃé‘ÚÜÊ·°è¦)¸Ö˜Ê¾æĞ•ÿ3__blood_drop_t_Set_061ccd3d01edbbf0d76c25f0a7de3afdíÇÌº¯„Âø:Ñâš²ÜÃŞı#³À¡Â€‡Ë½p¿ºÙƒ‡¶µÈ›3__blood_drop_t_Str_ba7992b8bbece8fbe2a98561824a235aŞãê¹Æ¶èæ³É±Úœàƒ×¶Ä°Ö¨Šš—í¹é‰‘Øä±‚»a5__blood_drop_t_Teddy_726879a97abcab5b03f3c61e9574537a˜‚ˆËéÍ°#”ÿ•œ™”›Äz³°œ¦¦æÄ1É½àÿ›ƒóõX:__blood_drop_t_Vec_JField_847514f6ae9e73710200ecd627670a76ûøÅì÷Ï¹ÎËŒ¢úƒõ«ÑÒµ¥ğïÒ¨¾ı)»Âş¶£¤ø!8__blood_drop_t_Vec_JVal_4887d9880f3be656c523d4973c66d06dºœ×Û¿º¤şıÑ²Ñáï®Ì¦-íËéº•Ã¨ÿ]ìÓµıØ£áŸ°;__blood_drop_t_Vec_RunSave_7547445ec5d48f5cc9592f70aeded3c9Öˆ¡Çèİ2öšíø‰ß«‡ğ…ÊîäûÇ†ÜÂµ¤”ş…ï•<__blood_rehome_t_CountedRun_6acf65787ff8337d4de54eff44e24933İÈÏ›¼¥íT÷²´çéØŸ‹“‚§ÙêÌ KĞ’¯÷¡‡«¹:9__blood_rehome_t_IoError_15aba5179e981c717f93dfd9b93798efóÈ¨Êÿ¥ û7³†‹÷¡ãÁ?ÈĞÀşİ™÷òµÆÀŠ‚›²ç98__blood_rehome_t_JField_311c1072e8051f2d52859dd5990f8d89²†¯É³ÓïìPĞÏØ‡íÊ¶›>£³Úˆ‚›ñ£´²Äú‚°¬Ë$6__blood_rehome_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c6Ë¿ê¹›îçÿÅ»úÅ¹û°óªŒÌæš†ÅÒ¨•­Í„Ï½üê•ç9__blood_rehome_t_Matcher_2093e13581972ec3e2bbd6ae5ae7859eìµÏãú–­®kñ¼ô‰ñ÷Ø·÷ŒÓÆ£ ˜‰Ö;™½¬ˆóÂÆ·?C__blood_rehome_t_Option_CountedRun_4c81f6de395f9206fcf0c365d69f5765¶‘ŒÙôü¼šŸ½ŒÓÃ”Ö³øÊ¤ş«™¹ü¶‘›Ó¦:__blood_rehome_t_PikeProg_b73d640566024db931c41bab71bffae5¼©Óá£ßì”~ûäòìÉé™ˆCŠëÌ±®­ºĞŠ—…’Ï 9__blood_rehome_t_Res_Str_d2c2c7c07a59d4236a5230996ad37013ğÏªêí¶õıƒóé¡ª‹ó§ÊË…¿îæ÷Õ‰Õ%ÍŸâÄ”Ò«€¡E__blood_rehome_t_Result_Unit_IoError_3e1a7be748fc6465cd869c45ec686fa9…âìÛ³çĞª¾‰ñ†’Ú­£”ø¹ïÉø·í¤Î•¥ª¿‚±Üh9__blood_rehome_t_RunAtom_6e1cf233fb35592f3e4402da00cc496bš ã¸ÛÒÛƒíé¶€ş©“æÕô¢°ìÿ°áÕºÉâèå ßçƒ¾K5__blood_rehome_t_Str_ba7992b8bbece8fbe2a98561824a235aİ´û¥Î¼¶ï…ÉØìÊİädÊİù€·ä¡E¹ÔªââàğŸ=__blood_retain_t_AhoCorasick_13c98221d28e5d706eee6f5d2271813fïŞÜúßî¤şî• Ã›÷ŒÚÄŒêı†Å‹¯‚	÷ôªŒàÂV:__blood_retain_t_Alphabet_19ee521fb338056289367bd1f8cd774a‹§€“î¾¥‚DÚ¾õß¯æÍÓŠìŸÈ‘ï§­ºèæùèæîãü<__blood_retain_t_Buf_AcEdge_5cf42c558389e850735bc4575c7e1d86»Œ²´ÃÌûÍ¿ÑÿÿáÇødÑÛø¡ º¶Ë^ÄĞäù¼Ğü¼}<__blood_retain_t_Buf_AcNode_a5ccd98c492cf13ee63fafd62225fad5Ø Ïøà¿ï–jİüŞë×Àö£îÀ¡½ á‘ó­Sáùúİ²ËÏïG;__blood_retain_t_Buf_AcOut_e52e9a5f5748cd2fb7acffb243a60798¼üş¢ß’‰†×®Ä®îõÊ“»çªÁÉÀ‘ÁéşĞ°ØèÍ‚Êœà?__blood_retain_t_Buf_BitWriter_14bc418ce617b77b3fe50cc4b921c21eóİ­ÄÃÓëµñÎÖ¡ÎçŸÃP½œ·¥‘ÉêOÎ²ĞĞÜ³‡áÎ=__blood_retain_t_Buf_Buf_u64_dc10ab200304ba98dc3e29e09fe026bc×¸şë½æùô²ğûšã¢'¦¦à«›à“û¯ÜÊ‘øÃ¬A__blood_retain_t_Buf_ByteMask256_ff4cefa218b6c831d67bf83c321bc4f9œ©ş•¤È“© ıÌ·ÃÍÙØLÍ¿ ø›ÃÎˆ–ÉÛ ãE<__blood_retain_t_Buf_JField_70fb69690b757dda26df9af2c0849d8d¹ğÎ¼²ôú âÉğ¶ËØáÀkÜÈÆçë«“÷[äğîÚÍÛˆ‰’:__blood_retain_t_Buf_JVal_61c63de4c60340a4660989f81025f4df²šÕôÏÙ‹éø§”¸ÓŒ†å>œ»Œ¨úùÑ†oœ©¤°ø©Á†¸<__blood_retain_t_Buf_PikeOp_a89a21934f5a3e8e1ab338a42465fab2ÿ£¾¦Åşéóóë°ßÂÎÆêïÓğ¸ÍÙ²Ö&å¬¯ĞØâªÎ=__blood_retain_t_Buf_RunSave_278ce51f5bae3b4d3493e9cd065f9b1dÃõÊæ°æ€°¼§ì†µ$‡ÿ·ƒõ ÛæÊ˜³ËÉÔò9__blood_retain_t_Buf_Set_84fd00f382e41538fd5995501fe22593²µ™À…”÷‹,ı£ø«ô£ø¦¾ƒ¤’÷éÚ	›¾İÿ ÇÛ:__blood_retain_t_Buf_Step_4f3443de12533759aced458e72ca7c74Ê®„—™´¤ïV·úÈôÙ¾ÓıÿñØÖ‚ÜìÈÂóÚˆï›ØÕ¶ôÓ9__blood_retain_t_Buf_Str_d0da85a0f3415bd9d81404b16c19dbdf¶ãªñé©ú2ˆú¥ŒÇœ¶ Õœ´›£´©ğß€„Ñ—ù‚ş¹9__blood_retain_t_Buf_u16_18c523e7645822a97a90aaff3667b22a„ç±­ìÚ•üÆ´µÌÂ«©ÿø½†éÈ‚õÇË÷¿üèä•õáš¢9__blood_retain_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3£å¼Î°¸ÈâáßºğÛÀ±‰Â{ÏÁ¢Âşœß›¸Ô¨é¹ü¦–s9__blood_retain_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05fÏÇ×ô¸­ÛŸËü˜Ã¾ø‚¨üÃˆ±ı®­ÈÒ‹ÄˆİéëÅ—šı!8__blood_retain_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739úÙÁ°§”¬«"–›ëí‰³ıÕŞ†¨ŞúúˆòŒÙ¢ìŞ¯øç7__blood_retain_t_Bytes_131a88284eaa7567715e900ef284ab40ç—–¤½ÆÚ–Rˆ±²áóŠİ—ùú¨œı‚Íâs‡¡ƒ«ì€øÊÆ<__blood_retain_t_CountedRun_6acf65787ff8337d4de54eff44e24933Û¦”Ã®Ğï®Í„ûéöºÀ9½Óù¾ÁĞñš§ü¶Ï‘¨Ò°ç5__blood_retain_t_Dfa_566101d5b61392d1b854ab4eacaa1e2bÍÅ³‚Ñ€ô¨:Èãù”ßÖ¨ûw¤‘ğ¿Âş®¸—µÛ•“ƒÉl@__blood_retain_t_InflateScratch_9712bda0f79eb839b47924f8d426046dÔæ¦€Ìá‚ú¬‹ıÜ–¥ªş®ÑÚ»ºîôj–éœˆÃ¶¢œ9__blood_retain_t_IoError_15aba5179e981c717f93dfd9b93798efÄ¢ƒÚ¾ßQö•ô ÈÊcşâéÍ”Ğ‡öªó–çÃúğÀ©8__blood_retain_t_JField_311c1072e8051f2d52859dd5990f8d89ÚÎÃÓğˆó½°ÿÉŸ³¦€ÙÕ-„É…æóú€ù3ıÀæ‘°Çç[6__blood_retain_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c6Ü¡úñ¦ÊÄàÛ–¹ Åİ³çÛ™Ï±•¯’ÑÍß¬—ØÔ¶ñì¼/9__blood_retain_t_Matcher_2093e13581972ec3e2bbd6ae5ae7859e«ÄÅ¡ğŞ³`÷©Ø¼éå¶øúüÑÕøê†Ï¢·×Çå¯®íÖCD__blood_retain_t_Option_AhoCorasick_37bcc189dc9f546735fc581d3c0003e4˜îŸ¨ÿ©§»¨úú‡îŠşAÛôÇ‘É²ôuœİ²Ø¬»ŠØC__blood_retain_t_Option_CountedRun_4c81f6de395f9206fcf0c365d69f5765†…ñ—¶¿$Àç¨Ì¼ÏšçíñƒÉ¯¥ ÷²¬´òÙİÉ€>__blood_retain_t_Option_Teddy_b07f36712eba40fe459d2a593bb3df4eÉÊìİ‘Å›Â*Ïòœ»ƒÑŒ¥éÚúûÎŸÉ¹Ú‚¤ÇŞôÖ¢s8__blood_retain_t_OsPath_f0388f2284985e2aec724cbaeb54711aòƒùäÇÛÂÍJ©¬Áïçğ®ïé¸…ôÍ˜Óõõ×—ˆÑãÃµ:__blood_retain_t_PikeProg_b73d640566024db931c41bab71bffae5øı£îíÿóÉ¦™„Ë‚è©¾ºÌù”Ä›Å¢°JÎ™Ò¶ØÙ„œ79__blood_retain_t_Res_Str_d2c2c7c07a59d4236a5230996ad37013µ©«ŸÊïº†®œĞ˜¬íê¬Æ¤’êƒİ¡„õÒ¿¡ï´Ñ¼µ›×E__blood_retain_t_Result_Unit_IoError_3e1a7be748fc6465cd869c45ec686fa9×ä‚ªµÏåQ‡ëÉ—šüÌğ™ÂğêåÁ™ÁŞŸíÚâö‰9__blood_retain_t_RunAtom_6e1cf233fb35592f3e4402da00cc496bô¸íå…–¡¹ú”¹ü»ÉïÅöÚæÏèÌõî×Å´óÑö¥¦À_;__blood_retain_t_RunGroups_48eccc9696285e661befa9e8ac7777d5•†ğîÆÏ±àAÉ°Œ±ÒÄ­sÜÄ´±æòœœ½Ü¯€£³ÛÃ²5__blood_retain_t_Set_061ccd3d01edbbf0d76c25f0a7de3afdƒÜîéÑ¨Ğúë¡¢à²»ë®GûöºµšÆäôÈåĞ¹î˜Ğ‹è5__blood_retain_t_Str_ba7992b8bbece8fbe2a98561824a235añÈœ¤ÇÃd˜õã”ä‚÷‡¢‡—ŞØºùğ±D¯ÿ¿½–áÓ°G7__blood_retain_t_Teddy_726879a97abcab5b03f3c61e9574537a–ÒÎĞ¯½§¦:Ó»—‚ŸÊ©P·™Õ³€ü¸Ø‰ş¸àéÜ‹<__blood_retain_t_Vec_JField_847514f6ae9e73710200ecd627670a76Ë‡¤¬›ä©Ëù‹çš¼›‹ê¾¬½¾ŠïÿÂèÀÉ¢§õ§½]:__blood_retain_t_Vec_JVal_4887d9880f3be656c523d4973c66d06dƒÓÚƒú¼•ÅxÒ¹–¶÷ÉùÛd÷õÃ—¯—œ4½¤ÇÁÿˆí=__blood_retain_t_Vec_RunSave_7547445ec5d48f5cc9592f70aeded3c9£°à³óğ„Ò°º©‡ò×&©¥àäÕ÷¿Óİëà¨Ãş«°r=__blood_buf_cow_t_Buf_AcEdge_5cf42c558389e850735bc4575c7e1d86  nonnull ptrptr nonnull nocapture%pi64
+%alloc_leni64	%copy_lenptr%site	noinline óentry:
+  %old_ptr = load ptr, ptr %p, align 8
+  %oi = ptrtoint ptr %old_ptr to i64
+  %sitei = ptrtoint ptr %site to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %alloc_len, i64 %copy_len, i64 12, i64 4, i64 %sitei) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret ptr %new_items
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c#%S_6e6d27cd4364f7953e0ac1c5fb66dc0e =__blood_buf_cow_t_Buf_AcNode_a5ccd98c492cf13ee63fafd62225fad5  nonnull ptrptr nonnull nocapture%pi64
+%alloc_leni64	%copy_lenptr%site	noinline óentry:
+  %old_ptr = load ptr, ptr %p, align 8
+  %oi = ptrtoint ptr %old_ptr to i64
+  %sitei = ptrtoint ptr %site to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %alloc_len, i64 %copy_len, i64 16, i64 4, i64 %sitei) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret ptr %new_items
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c#%S_b559834803c3a7e620438893e708245d <__blood_buf_cow_t_Buf_AcOut_e52e9a5f5748cd2fb7acffb243a60798  nonnull ptrptr nonnull nocapture%pi64
+%alloc_leni64	%copy_lenptr%site	noinline óentry:
+  %old_ptr = load ptr, ptr %p, align 8
+  %oi = ptrtoint ptr %old_ptr to i64
+  %sitei = ptrtoint ptr %site to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %alloc_len, i64 %copy_len, i64 12, i64 4, i64 %sitei) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret ptr %new_items
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c#%S_853dc2536dcc07886c089f08b37b9d1d @__blood_buf_cow_t_Buf_BitWriter_14bc418ce617b77b3fe50cc4b921c21e  nonnull ptrptr nonnull nocapture%pi64
+%alloc_leni64	%copy_lenptr%site	noinline óentry:
+  %old_ptr = load ptr, ptr %p, align 8
+  %oi = ptrtoint ptr %old_ptr to i64
+  %sitei = ptrtoint ptr %site to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %alloc_len, i64 %copy_len, i64 16, i64 8, i64 %sitei) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret ptr %new_items
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c#%S_a7a50eabf7feeab72d977b6364e4faab >__blood_buf_cow_t_Buf_Buf_u64_dc10ab200304ba98dc3e29e09fe026bc  nonnull ptrptr nonnull nocapture%pi64
+%alloc_leni64	%copy_lenptr%site	noinline ½entry:
+  %old_ptr = load ptr, ptr %p, align 8
+  %oi = ptrtoint ptr %old_ptr to i64
+  %sitei = ptrtoint ptr %site to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %alloc_len, i64 %copy_len, i64 24, i64 8, i64 %sitei) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %rloop
+rloop:
+%ri = phi i64 [ 0, %entry ], [ %rn, %rbody ]
+%rcmp = icmp ult i64 %ri, %nl
+br i1 %rcmp, label %rbody, label %done
+rbody:
+%rep = getelementptr inbounds { ptr, i64, i64 }, ptr %new_items, i64 %ri
+call void @__blood_retain_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05f(ptr nonnull %rep)
+%rn = add nuw i64 %ri, 1
+br label %rloop
+done:
+  ret ptr %new_items
+}
+:@__blood_retain_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05fC@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c B__blood_buf_cow_t_Buf_ByteMask256_ff4cefa218b6c831d67bf83c321bc4f9  nonnull ptrptr nonnull nocapture%pi64
+%alloc_leni64	%copy_lenptr%site	noinline óentry:
+  %old_ptr = load ptr, ptr %p, align 8
+  %oi = ptrtoint ptr %old_ptr to i64
+  %sitei = ptrtoint ptr %site to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %alloc_len, i64 %copy_len, i64 32, i64 8, i64 %sitei) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret ptr %new_items
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c#%S_83b0c4f7160cb83e9b09c8ad1393d70b =__blood_buf_cow_t_Buf_JField_70fb69690b757dda26df9af2c0849d8d  nonnull ptrptr nonnull nocapture%pi64
+%alloc_leni64	%copy_lenptr%site	noinline ôentry:
+  %old_ptr = load ptr, ptr %p, align 8
+  %oi = ptrtoint ptr %old_ptr to i64
+  %sitei = ptrtoint ptr %site to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %alloc_len, i64 %copy_len, i64 128, i64 8, i64 %sitei) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %rloop
+rloop:
+%ri = phi i64 [ 0, %entry ], [ %rn, %rbody ]
+%rcmp = icmp ult i64 %ri, %nl
+br i1 %rcmp, label %rbody, label %done
+rbody:
+%rep = getelementptr inbounds %S_d3c942831f8d0fec175625369a27d351, ptr %new_items, i64 %ri
+call void @__blood_schedule_clone(ptr nonnull %rep, ptr nonnull @__blood_retain_t_JField_311c1072e8051f2d52859dd5990f8d89)
+%rn = add nuw i64 %ri, 1
+br label %rloop
+done:
+  ret ptr %new_items
+}
+9@__blood_retain_t_JField_311c1072e8051f2d52859dd5990f8d89@__blood_schedule_cloneC@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c#%S_0749c9815f8f704654673069d87c04f1#%S_abe62c0d9e8192e05c94672bb5252bdd#%S_d3c942831f8d0fec175625369a27d351#%S_f1d9ef0c113a8f760899e3bcae98e7e4;__blood_buf_cow_t_Buf_JVal_61c63de4c60340a4660989f81025f4df  nonnull ptrptr nonnull nocapture%pi64
+%alloc_leni64	%copy_lenptr%site	noinline òentry:
+  %old_ptr = load ptr, ptr %p, align 8
+  %oi = ptrtoint ptr %old_ptr to i64
+  %sitei = ptrtoint ptr %site to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %alloc_len, i64 %copy_len, i64 104, i64 8, i64 %sitei) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %rloop
+rloop:
+%ri = phi i64 [ 0, %entry ], [ %rn, %rbody ]
+%rcmp = icmp ult i64 %ri, %nl
+br i1 %rcmp, label %rbody, label %done
+rbody:
+%rep = getelementptr inbounds %S_0749c9815f8f704654673069d87c04f1, ptr %new_items, i64 %ri
+call void @__blood_schedule_clone(ptr nonnull %rep, ptr nonnull @__blood_retain_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c6)
+%rn = add nuw i64 %ri, 1
+br label %rloop
+done:
+  ret ptr %new_items
+}
+7@__blood_retain_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c6@__blood_schedule_cloneC@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c#%S_0749c9815f8f704654673069d87c04f1#%S_abe62c0d9e8192e05c94672bb5252bdd#%S_f1d9ef0c113a8f760899e3bcae98e7e4=__blood_buf_cow_t_Buf_PikeOp_a89a21934f5a3e8e1ab338a42465fab2  nonnull ptrptr nonnull nocapture%pi64
+%alloc_leni64	%copy_lenptr%site	noinline óentry:
+  %old_ptr = load ptr, ptr %p, align 8
+  %oi = ptrtoint ptr %old_ptr to i64
+  %sitei = ptrtoint ptr %site to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %alloc_len, i64 %copy_len, i64 24, i64 8, i64 %sitei) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret ptr %new_items
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c&%EV_aed6f95a20648b4ca2d3a80bac73ca14_2&%EV_aed6f95a20648b4ca2d3a80bac73ca14_3&%EV_c82dd7bbdd50ca87e192737a85c938ed_0&%EV_c82dd7bbdd50ca87e192737a85c938ed_1'%EV_c82dd7bbdd50ca87e192737a85c938ed_10'%EV_c82dd7bbdd50ca87e192737a85c938ed_11'%EV_c82dd7bbdd50ca87e192737a85c938ed_12'%EV_c82dd7bbdd50ca87e192737a85c938ed_13'%EV_c82dd7bbdd50ca87e192737a85c938ed_14&%EV_c82dd7bbdd50ca87e192737a85c938ed_2&%EV_c82dd7bbdd50ca87e192737a85c938ed_3&%EV_c82dd7bbdd50ca87e192737a85c938ed_4&%EV_c82dd7bbdd50ca87e192737a85c938ed_5&%EV_c82dd7bbdd50ca87e192737a85c938ed_6&%EV_c82dd7bbdd50ca87e192737a85c938ed_7&%EV_c82dd7bbdd50ca87e192737a85c938ed_8&%EV_c82dd7bbdd50ca87e192737a85c938ed_9#%E_aed6f95a20648b4ca2d3a80bac73ca14#%E_c82dd7bbdd50ca87e192737a85c938ed >__blood_buf_cow_t_Buf_RunSave_278ce51f5bae3b4d3493e9cd065f9b1d  nonnull ptrptr nonnull nocapture%pi64
+%alloc_leni64	%copy_lenptr%site	noinline óentry:
+  %old_ptr = load ptr, ptr %p, align 8
+  %oi = ptrtoint ptr %old_ptr to i64
+  %sitei = ptrtoint ptr %site to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %alloc_len, i64 %copy_len, i64 24, i64 8, i64 %sitei) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret ptr %new_items
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c#%S_1c78ad3a9440da2759416098beb72dec#%S_a7a50eabf7feeab72d977b6364e4faab :__blood_buf_cow_t_Buf_Set_84fd00f382e41538fd5995501fe22593  nonnull ptrptr nonnull nocapture%pi64
+%alloc_leni64	%copy_lenptr%site	noinline Ëentry:
+  %old_ptr = load ptr, ptr %p, align 8
+  %oi = ptrtoint ptr %old_ptr to i64
+  %sitei = ptrtoint ptr %site to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %alloc_len, i64 %copy_len, i64 24, i64 8, i64 %sitei) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %rloop
+rloop:
+%ri = phi i64 [ 0, %entry ], [ %rn, %rbody ]
+%rcmp = icmp ult i64 %ri, %nl
+br i1 %rcmp, label %rbody, label %done
+rbody:
+%rep = getelementptr inbounds %S_e8619456fe3b980b898b12e62f75b7d4, ptr %new_items, i64 %ri
+call void @__blood_retain_t_Set_061ccd3d01edbbf0d76c25f0a7de3afd(ptr nonnull %rep)
+%rn = add nuw i64 %ri, 1
+br label %rloop
+done:
+  ret ptr %new_items
+}
+6@__blood_retain_t_Set_061ccd3d01edbbf0d76c25f0a7de3afdC@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c#%S_e8619456fe3b980b898b12e62f75b7d4;__blood_buf_cow_t_Buf_Step_4f3443de12533759aced458e72ca7c74  nonnull ptrptr nonnull nocapture%pi64
+%alloc_leni64	%copy_lenptr%site	noinline òentry:
+  %old_ptr = load ptr, ptr %p, align 8
+  %oi = ptrtoint ptr %old_ptr to i64
+  %sitei = ptrtoint ptr %site to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %alloc_len, i64 %copy_len, i64 8, i64 2, i64 %sitei) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret ptr %new_items
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c#%S_779b1159c4e82d00d399806ff5ee7ad6 :__blood_buf_cow_t_Buf_Str_d0da85a0f3415bd9d81404b16c19dbdf  nonnull ptrptr nonnull nocapture%pi64
+%alloc_leni64	%copy_lenptr%site	noinline ¹entry:
+  %old_ptr = load ptr, ptr %p, align 8
+  %oi = ptrtoint ptr %old_ptr to i64
+  %sitei = ptrtoint ptr %site to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %alloc_len, i64 %copy_len, i64 24, i64 8, i64 %sitei) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %rloop
+rloop:
+%ri = phi i64 [ 0, %entry ], [ %rn, %rbody ]
+%rcmp = icmp ult i64 %ri, %nl
+br i1 %rcmp, label %rbody, label %done
+rbody:
+%rep = getelementptr inbounds { ptr, i64, i64 }, ptr %new_items, i64 %ri
+call void @__blood_retain_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull %rep)
+%rn = add nuw i64 %ri, 1
+br label %rloop
+done:
+  ret ptr %new_items
+}
+6@__blood_retain_t_Str_ba7992b8bbece8fbe2a98561824a235aC@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c :__blood_buf_cow_t_Buf_u16_18c523e7645822a97a90aaff3667b22a  nonnull ptrptr nonnull nocapture%pi64
+%alloc_leni64	%copy_lenptr%site	noinline òentry:
+  %old_ptr = load ptr, ptr %p, align 8
+  %oi = ptrtoint ptr %old_ptr to i64
+  %sitei = ptrtoint ptr %site to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %alloc_len, i64 %copy_len, i64 2, i64 2, i64 %sitei) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret ptr %new_items
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c  :__blood_buf_cow_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3  nonnull ptrptr nonnull nocapture%pi64
+%alloc_leni64	%copy_lenptr%site	noinline òentry:
+  %old_ptr = load ptr, ptr %p, align 8
+  %oi = ptrtoint ptr %old_ptr to i64
+  %sitei = ptrtoint ptr %site to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %alloc_len, i64 %copy_len, i64 4, i64 4, i64 %sitei) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret ptr %new_items
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c  :__blood_buf_cow_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05f  nonnull ptrptr nonnull nocapture%pi64
+%alloc_leni64	%copy_lenptr%site	noinline òentry:
+  %old_ptr = load ptr, ptr %p, align 8
+  %oi = ptrtoint ptr %old_ptr to i64
+  %sitei = ptrtoint ptr %site to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %alloc_len, i64 %copy_len, i64 8, i64 8, i64 %sitei) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret ptr %new_items
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c  9__blood_buf_cow_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739  nonnull ptrptr nonnull nocapture%pi64
+%alloc_leni64	%copy_lenptr%site	noinline òentry:
+  %old_ptr = load ptr, ptr %p, align 8
+  %oi = ptrtoint ptr %old_ptr to i64
+  %sitei = ptrtoint ptr %site to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %alloc_len, i64 %copy_len, i64 1, i64 1, i64 %sitei) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret ptr %new_items
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c  =__blood_dispose_t_Buf_JField_70fb69690b757dda26df9af2c0849d8d  voidptr nonnull nocapture%node ñfree_blk:
+  %hv = load { ptr, i64, i64 }, ptr %node, align 8
+  %ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %len = extractvalue { ptr, i64, i64 } %hv, 1
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  br label %dloop
+dloop:
+%di = phi i64 [ 0, %free_blk ], [ %dn, %dbody ]
+%dc = icmp ult i64 %di, %len
+br i1 %dc, label %dbody, label %dfree
+dbody:
+%dep = getelementptr inbounds %S_d3c942831f8d0fec175625369a27d351, ptr %ptr, i64 %di
+call void @__blood_drop_t_JField_311c1072e8051f2d52859dd5990f8d89(ptr nonnull %dep)
+%dn = add nuw i64 %di, 1
+br label %dloop
+dfree:
+  %fpi = ptrtoint ptr %ptr to i64
+  call fastcc i8 @blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6(i64 %fpi, i64 %cap, i64 128) noinline
+  br label %done
+done:
+  ret void
+}
+7@__blood_drop_t_JField_311c1072e8051f2d52859dd5990f8d89=@blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6#%S_0749c9815f8f704654673069d87c04f1#%S_abe62c0d9e8192e05c94672bb5252bdd#%S_d3c942831f8d0fec175625369a27d351#%S_f1d9ef0c113a8f760899e3bcae98e7e4;__blood_dispose_t_Buf_JVal_61c63de4c60340a4660989f81025f4df  voidptr nonnull nocapture%node ïfree_blk:
+  %hv = load { ptr, i64, i64 }, ptr %node, align 8
+  %ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %len = extractvalue { ptr, i64, i64 } %hv, 1
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  br label %dloop
+dloop:
+%di = phi i64 [ 0, %free_blk ], [ %dn, %dbody ]
+%dc = icmp ult i64 %di, %len
+br i1 %dc, label %dbody, label %dfree
+dbody:
+%dep = getelementptr inbounds %S_0749c9815f8f704654673069d87c04f1, ptr %ptr, i64 %di
+call void @__blood_drop_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c6(ptr nonnull %dep)
+%dn = add nuw i64 %di, 1
+br label %dloop
+dfree:
+  %fpi = ptrtoint ptr %ptr to i64
+  call fastcc i8 @blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6(i64 %fpi, i64 %cap, i64 104) noinline
+  br label %done
+done:
+  ret void
+}
+5@__blood_drop_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c6=@blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6#%S_0749c9815f8f704654673069d87c04f1#%S_abe62c0d9e8192e05c94672bb5252bdd#%S_f1d9ef0c113a8f760899e3bcae98e7e4;__blood_drop_t_AhoCorasick_13c98221d28e5d706eee6f5d2271813f  voidptr nonnull nocapture%p	noinline ÷	entry:
+  %fp_0 = getelementptr inbounds %S_ff34891b09d483d592cfc27a30996080, ptr %p, i64 0, i32 0
+call void @__blood_drop_t_Buf_AcNode_a5ccd98c492cf13ee63fafd62225fad5(ptr nonnull %fp_0)
+  %fp_1 = getelementptr inbounds %S_ff34891b09d483d592cfc27a30996080, ptr %p, i64 0, i32 1
+call void @__blood_drop_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3(ptr nonnull %fp_1)
+  %fp_2 = getelementptr inbounds %S_ff34891b09d483d592cfc27a30996080, ptr %p, i64 0, i32 2
+call void @__blood_drop_t_Buf_AcEdge_5cf42c558389e850735bc4575c7e1d86(ptr nonnull %fp_2)
+  %fp_3 = getelementptr inbounds %S_ff34891b09d483d592cfc27a30996080, ptr %p, i64 0, i32 3
+call void @__blood_drop_t_Buf_AcOut_e52e9a5f5748cd2fb7acffb243a60798(ptr nonnull %fp_3)
+  %fp_4 = getelementptr inbounds %S_ff34891b09d483d592cfc27a30996080, ptr %p, i64 0, i32 4
+call void @__blood_drop_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3(ptr nonnull %fp_4)
+  %fp_10 = getelementptr inbounds %S_ff34891b09d483d592cfc27a30996080, ptr %p, i64 0, i32 5
+call void @__blood_drop_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3(ptr nonnull %fp_10)
+  %fp_11 = getelementptr inbounds %S_ff34891b09d483d592cfc27a30996080, ptr %p, i64 0, i32 6
+call void @__blood_drop_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3(ptr nonnull %fp_11)
+  ret void
+}
+;@__blood_drop_t_Buf_AcEdge_5cf42c558389e850735bc4575c7e1d86;@__blood_drop_t_Buf_AcNode_a5ccd98c492cf13ee63fafd62225fad5:@__blood_drop_t_Buf_AcOut_e52e9a5f5748cd2fb7acffb243a607988@__blood_drop_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3#%S_ff34891b09d483d592cfc27a30996080 8__blood_drop_t_Alphabet_19ee521fb338056289367bd1f8cd774a  voidptr nonnull nocapture%p	noinline õentry:
+  %fp_1 = getelementptr inbounds %S_8169f545d222296c90204beb9b0b46b3, ptr %p, i64 0, i32 0
+call void @__blood_drop_t_Buf_u16_18c523e7645822a97a90aaff3667b22a(ptr nonnull %fp_1)
+  %fp_2 = getelementptr inbounds %S_8169f545d222296c90204beb9b0b46b3, ptr %p, i64 0, i32 1
+call void @__blood_drop_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739(ptr nonnull %fp_2)
+  ret void
+}
+8@__blood_drop_t_Buf_u16_18c523e7645822a97a90aaff3667b22a7@__blood_drop_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739#%S_8169f545d222296c90204beb9b0b46b3 :__blood_drop_t_Buf_AcEdge_5cf42c558389e850735bc4575c7e1d86  voidptr nonnull nocapture%palwaysinline £entry:
+  %cp = getelementptr inbounds { ptr, i64, i64 }, ptr %p, i64 0, i32 2
+  %cap = load i64, ptr %cp, align 8
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %free_blk
+free_blk:
+  %ptr = load ptr, ptr %p, align 8
+  %fpi = ptrtoint ptr %ptr to i64
+  call fastcc i8 @blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6(i64 %fpi, i64 %cap, i64 12) noinline
+  br label %done
+done:
+  ret void
+}
+=@blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6#%S_6e6d27cd4364f7953e0ac1c5fb66dc0e :__blood_drop_t_Buf_AcNode_a5ccd98c492cf13ee63fafd62225fad5  voidptr nonnull nocapture%palwaysinline £entry:
+  %cp = getelementptr inbounds { ptr, i64, i64 }, ptr %p, i64 0, i32 2
+  %cap = load i64, ptr %cp, align 8
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %free_blk
+free_blk:
+  %ptr = load ptr, ptr %p, align 8
+  %fpi = ptrtoint ptr %ptr to i64
+  call fastcc i8 @blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6(i64 %fpi, i64 %cap, i64 16) noinline
+  br label %done
+done:
+  ret void
+}
+=@blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6#%S_b559834803c3a7e620438893e708245d 9__blood_drop_t_Buf_AcOut_e52e9a5f5748cd2fb7acffb243a60798  voidptr nonnull nocapture%palwaysinline £entry:
+  %cp = getelementptr inbounds { ptr, i64, i64 }, ptr %p, i64 0, i32 2
+  %cap = load i64, ptr %cp, align 8
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %free_blk
+free_blk:
+  %ptr = load ptr, ptr %p, align 8
+  %fpi = ptrtoint ptr %ptr to i64
+  call fastcc i8 @blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6(i64 %fpi, i64 %cap, i64 12) noinline
+  br label %done
+done:
+  ret void
+}
+=@blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6#%S_853dc2536dcc07886c089f08b37b9d1d =__blood_drop_t_Buf_BitWriter_14bc418ce617b77b3fe50cc4b921c21e  voidptr nonnull nocapture%palwaysinline £entry:
+  %cp = getelementptr inbounds { ptr, i64, i64 }, ptr %p, i64 0, i32 2
+  %cap = load i64, ptr %cp, align 8
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %free_blk
+free_blk:
+  %ptr = load ptr, ptr %p, align 8
+  %fpi = ptrtoint ptr %ptr to i64
+  call fastcc i8 @blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6(i64 %fpi, i64 %cap, i64 16) noinline
+  br label %done
+done:
+  ret void
+}
+=@blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6#%S_a7a50eabf7feeab72d977b6364e4faab ;__blood_drop_t_Buf_Buf_u64_dc10ab200304ba98dc3e29e09fe026bc  voidptr nonnull nocapture%p	noinline ­entry:
+  %hv = load { ptr, i64, i64 }, ptr %p, align 8
+  %ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %free_blk
+free_blk:
+  %len = extractvalue { ptr, i64, i64 } %hv, 1
+  br label %dloop
+dloop:
+%di = phi i64 [ 0, %free_blk ], [ %dn, %dbody ]
+%dc = icmp ult i64 %di, %len
+br i1 %dc, label %dbody, label %dfree
+dbody:
+%dep = getelementptr inbounds { ptr, i64, i64 }, ptr %ptr, i64 %di
+call void @__blood_drop_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05f(ptr nonnull %dep)
+%dn = add nuw i64 %di, 1
+br label %dloop
+dfree:
+  %fpi = ptrtoint ptr %ptr to i64
+  call fastcc i8 @blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6(i64 %fpi, i64 %cap, i64 24) noinline
+  br label %done
+done:
+  ret void
+}
+8@__blood_drop_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05f=@blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6 ?__blood_drop_t_Buf_ByteMask256_ff4cefa218b6c831d67bf83c321bc4f9  voidptr nonnull nocapture%palwaysinline £entry:
+  %cp = getelementptr inbounds { ptr, i64, i64 }, ptr %p, i64 0, i32 2
+  %cap = load i64, ptr %cp, align 8
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %free_blk
+free_blk:
+  %ptr = load ptr, ptr %p, align 8
+  %fpi = ptrtoint ptr %ptr to i64
+  call fastcc i8 @blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6(i64 %fpi, i64 %cap, i64 32) noinline
+  br label %done
+done:
+  ret void
+}
+=@blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6#%S_83b0c4f7160cb83e9b09c8ad1393d70b :__blood_drop_t_Buf_JField_70fb69690b757dda26df9af2c0849d8d  voidptr nonnull nocapture%p	noinline íentry:
+  %drec = alloca { ptr, i64, i64 }, align 8
+  %hv = load { ptr, i64, i64 }, ptr %p, align 8
+  %ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %free_blk
+free_blk:
+  store { ptr, i64, i64 } %hv, ptr %drec, align 8
+  call void @__blood_schedule_drop(ptr nonnull %drec, ptr nonnull @__blood_dispose_t_Buf_JField_70fb69690b757dda26df9af2c0849d8d)
+  br label %done
+done:
+  ret void
+}
+>@__blood_dispose_t_Buf_JField_70fb69690b757dda26df9af2c0849d8d@__blood_schedule_drop#%S_0749c9815f8f704654673069d87c04f1#%S_abe62c0d9e8192e05c94672bb5252bdd#%S_d3c942831f8d0fec175625369a27d351#%S_f1d9ef0c113a8f760899e3bcae98e7e4 8__blood_drop_t_Buf_JVal_61c63de4c60340a4660989f81025f4df  voidptr nonnull nocapture%p	noinline ëentry:
+  %drec = alloca { ptr, i64, i64 }, align 8
+  %hv = load { ptr, i64, i64 }, ptr %p, align 8
+  %ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %free_blk
+free_blk:
+  store { ptr, i64, i64 } %hv, ptr %drec, align 8
+  call void @__blood_schedule_drop(ptr nonnull %drec, ptr nonnull @__blood_dispose_t_Buf_JVal_61c63de4c60340a4660989f81025f4df)
+  br label %done
+done:
+  ret void
+}
+<@__blood_dispose_t_Buf_JVal_61c63de4c60340a4660989f81025f4df@__blood_schedule_drop#%S_0749c9815f8f704654673069d87c04f1#%S_abe62c0d9e8192e05c94672bb5252bdd#%S_f1d9ef0c113a8f760899e3bcae98e7e4 :__blood_drop_t_Buf_PikeOp_a89a21934f5a3e8e1ab338a42465fab2  voidptr nonnull nocapture%palwaysinline £entry:
+  %cp = getelementptr inbounds { ptr, i64, i64 }, ptr %p, i64 0, i32 2
+  %cap = load i64, ptr %cp, align 8
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %free_blk
+free_blk:
+  %ptr = load ptr, ptr %p, align 8
+  %fpi = ptrtoint ptr %ptr to i64
+  call fastcc i8 @blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6(i64 %fpi, i64 %cap, i64 24) noinline
+  br label %done
+done:
+  ret void
+}
+=@blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6&%EV_aed6f95a20648b4ca2d3a80bac73ca14_2&%EV_aed6f95a20648b4ca2d3a80bac73ca14_3&%EV_c82dd7bbdd50ca87e192737a85c938ed_0&%EV_c82dd7bbdd50ca87e192737a85c938ed_1'%EV_c82dd7bbdd50ca87e192737a85c938ed_10'%EV_c82dd7bbdd50ca87e192737a85c938ed_11'%EV_c82dd7bbdd50ca87e192737a85c938ed_12'%EV_c82dd7bbdd50ca87e192737a85c938ed_13'%EV_c82dd7bbdd50ca87e192737a85c938ed_14&%EV_c82dd7bbdd50ca87e192737a85c938ed_2&%EV_c82dd7bbdd50ca87e192737a85c938ed_3&%EV_c82dd7bbdd50ca87e192737a85c938ed_4&%EV_c82dd7bbdd50ca87e192737a85c938ed_5&%EV_c82dd7bbdd50ca87e192737a85c938ed_6&%EV_c82dd7bbdd50ca87e192737a85c938ed_7&%EV_c82dd7bbdd50ca87e192737a85c938ed_8&%EV_c82dd7bbdd50ca87e192737a85c938ed_9#%E_aed6f95a20648b4ca2d3a80bac73ca14#%E_c82dd7bbdd50ca87e192737a85c938ed ;__blood_drop_t_Buf_RunSave_278ce51f5bae3b4d3493e9cd065f9b1d  voidptr nonnull nocapture%palwaysinline £entry:
+  %cp = getelementptr inbounds { ptr, i64, i64 }, ptr %p, i64 0, i32 2
+  %cap = load i64, ptr %cp, align 8
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %free_blk
+free_blk:
+  %ptr = load ptr, ptr %p, align 8
+  %fpi = ptrtoint ptr %ptr to i64
+  call fastcc i8 @blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6(i64 %fpi, i64 %cap, i64 24) noinline
+  br label %done
+done:
+  ret void
+}
+=@blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6#%S_1c78ad3a9440da2759416098beb72dec#%S_a7a50eabf7feeab72d977b6364e4faab 7__blood_drop_t_Buf_Set_84fd00f382e41538fd5995501fe22593  voidptr nonnull nocapture%p	noinline »entry:
+  %hv = load { ptr, i64, i64 }, ptr %p, align 8
+  %ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %free_blk
+free_blk:
+  %len = extractvalue { ptr, i64, i64 } %hv, 1
+  br label %dloop
+dloop:
+%di = phi i64 [ 0, %free_blk ], [ %dn, %dbody ]
+%dc = icmp ult i64 %di, %len
+br i1 %dc, label %dbody, label %dfree
+dbody:
+%dep = getelementptr inbounds %S_e8619456fe3b980b898b12e62f75b7d4, ptr %ptr, i64 %di
+call void @__blood_drop_t_Set_061ccd3d01edbbf0d76c25f0a7de3afd(ptr nonnull %dep)
+%dn = add nuw i64 %di, 1
+br label %dloop
+dfree:
+  %fpi = ptrtoint ptr %ptr to i64
+  call fastcc i8 @blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6(i64 %fpi, i64 %cap, i64 24) noinline
+  br label %done
+done:
+  ret void
+}
+4@__blood_drop_t_Set_061ccd3d01edbbf0d76c25f0a7de3afd=@blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6#%S_e8619456fe3b980b898b12e62f75b7d48__blood_drop_t_Buf_Step_4f3443de12533759aced458e72ca7c74  voidptr nonnull nocapture%palwaysinline ¢entry:
+  %cp = getelementptr inbounds { ptr, i64, i64 }, ptr %p, i64 0, i32 2
+  %cap = load i64, ptr %cp, align 8
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %free_blk
+free_blk:
+  %ptr = load ptr, ptr %p, align 8
+  %fpi = ptrtoint ptr %ptr to i64
+  call fastcc i8 @blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6(i64 %fpi, i64 %cap, i64 8) noinline
+  br label %done
+done:
+  ret void
+}
+=@blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6#%S_779b1159c4e82d00d399806ff5ee7ad6 7__blood_drop_t_Buf_Str_d0da85a0f3415bd9d81404b16c19dbdf  voidptr nonnull nocapture%p	noinline ©entry:
+  %hv = load { ptr, i64, i64 }, ptr %p, align 8
+  %ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %free_blk
+free_blk:
+  %len = extractvalue { ptr, i64, i64 } %hv, 1
+  br label %dloop
+dloop:
+%di = phi i64 [ 0, %free_blk ], [ %dn, %dbody ]
+%dc = icmp ult i64 %di, %len
+br i1 %dc, label %dbody, label %dfree
+dbody:
+%dep = getelementptr inbounds { ptr, i64, i64 }, ptr %ptr, i64 %di
+call void @__blood_drop_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull %dep)
+%dn = add nuw i64 %di, 1
+br label %dloop
+dfree:
+  %fpi = ptrtoint ptr %ptr to i64
+  call fastcc i8 @blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6(i64 %fpi, i64 %cap, i64 24) noinline
+  br label %done
+done:
+  ret void
+}
+4@__blood_drop_t_Str_ba7992b8bbece8fbe2a98561824a235a=@blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6 7__blood_drop_t_Buf_u16_18c523e7645822a97a90aaff3667b22a  voidptr nonnull nocapture%palwaysinline ¢entry:
+  %cp = getelementptr inbounds { ptr, i64, i64 }, ptr %p, i64 0, i32 2
+  %cap = load i64, ptr %cp, align 8
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %free_blk
+free_blk:
+  %ptr = load ptr, ptr %p, align 8
+  %fpi = ptrtoint ptr %ptr to i64
+  call fastcc i8 @blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6(i64 %fpi, i64 %cap, i64 2) noinline
+  br label %done
+done:
+  ret void
+}
+=@blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6  7__blood_drop_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3  voidptr nonnull nocapture%palwaysinline ¢entry:
+  %cp = getelementptr inbounds { ptr, i64, i64 }, ptr %p, i64 0, i32 2
+  %cap = load i64, ptr %cp, align 8
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %free_blk
+free_blk:
+  %ptr = load ptr, ptr %p, align 8
+  %fpi = ptrtoint ptr %ptr to i64
+  call fastcc i8 @blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6(i64 %fpi, i64 %cap, i64 4) noinline
+  br label %done
+done:
+  ret void
+}
+=@blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6  7__blood_drop_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05f  voidptr nonnull nocapture%palwaysinline ¢entry:
+  %cp = getelementptr inbounds { ptr, i64, i64 }, ptr %p, i64 0, i32 2
+  %cap = load i64, ptr %cp, align 8
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %free_blk
+free_blk:
+  %ptr = load ptr, ptr %p, align 8
+  %fpi = ptrtoint ptr %ptr to i64
+  call fastcc i8 @blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6(i64 %fpi, i64 %cap, i64 8) noinline
+  br label %done
+done:
+  ret void
+}
+=@blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6  6__blood_drop_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739  voidptr nonnull nocapture%palwaysinline ¢entry:
+  %cp = getelementptr inbounds { ptr, i64, i64 }, ptr %p, i64 0, i32 2
+  %cap = load i64, ptr %cp, align 8
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %free_blk
+free_blk:
+  %ptr = load ptr, ptr %p, align 8
+  %fpi = ptrtoint ptr %ptr to i64
+  call fastcc i8 @blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6(i64 %fpi, i64 %cap, i64 1) noinline
+  br label %done
+done:
+  ret void
+}
+=@blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6  5__blood_drop_t_Bytes_131a88284eaa7567715e900ef284ab40  voidptr nonnull nocapture%palwaysinline Äentry:
+  %fp_0 = getelementptr inbounds %S_3cf0388fc28d5586816bb811cf88d562, ptr %p, i64 0, i32 0
+call void @__blood_drop_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739(ptr nonnull %fp_0)
+  ret void
+}
+7@__blood_drop_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739#%S_3cf0388fc28d5586816bb811cf88d562 :__blood_drop_t_CountedRun_6acf65787ff8337d4de54eff44e24933  voidptr nonnull nocapture%p	noinline øentry:
+  %fp_0 = getelementptr inbounds %S_178a4d96f191eb8882dea4bff217ad47, ptr %p, i64 0, i32 0
+call void @__blood_drop_t_RunAtom_6e1cf233fb35592f3e4402da00cc496b(ptr nonnull %fp_0)
+  %fp_5 = getelementptr inbounds %S_178a4d96f191eb8882dea4bff217ad47, ptr %p, i64 0, i32 1
+call void @__blood_drop_t_RunGroups_48eccc9696285e661befa9e8ac7777d5(ptr nonnull %fp_5)
+  ret void
+}
+8@__blood_drop_t_RunAtom_6e1cf233fb35592f3e4402da00cc496b:@__blood_drop_t_RunGroups_48eccc9696285e661befa9e8ac7777d5&%EV_6645229dcfa47448fafa3bab9569bd84_0&%EV_6645229dcfa47448fafa3bab9569bd84_1&%EV_6645229dcfa47448fafa3bab9569bd84_2#%E_6645229dcfa47448fafa3bab9569bd84#%S_178a4d96f191eb8882dea4bff217ad47#%S_72810c7376683f857950d30767ecebe5#%S_de7c3bc7aba519de8499f527b9cf4427 3__blood_drop_t_Dfa_566101d5b61392d1b854ab4eacaa1e2b  voidptr nonnull nocapture%p	noinline Øentry:
+  %fp_0 = getelementptr inbounds %S_5036b4545ebf0fdd413ac9677d7387f2, ptr %p, i64 0, i32 0
+call void @__blood_drop_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3(ptr nonnull %fp_0)
+  %fp_1 = getelementptr inbounds %S_5036b4545ebf0fdd413ac9677d7387f2, ptr %p, i64 0, i32 1
+call void @__blood_drop_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05f(ptr nonnull %fp_1)
+  %fp_2 = getelementptr inbounds %S_5036b4545ebf0fdd413ac9677d7387f2, ptr %p, i64 0, i32 2
+call void @__blood_drop_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05f(ptr nonnull %fp_2)
+  %fp_4 = getelementptr inbounds %S_5036b4545ebf0fdd413ac9677d7387f2, ptr %p, i64 0, i32 3
+call void @__blood_drop_t_Buf_u16_18c523e7645822a97a90aaff3667b22a(ptr nonnull %fp_4)
+  ret void
+}
+8@__blood_drop_t_Buf_u16_18c523e7645822a97a90aaff3667b22a8@__blood_drop_t_Buf_u32_c121bdf43c350f4cd874d453a72134a38@__blood_drop_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05f#%S_5036b4545ebf0fdd413ac9677d7387f2 >__blood_drop_t_InflateScratch_9712bda0f79eb839b47924f8d426046d  voidptr nonnull nocapture%p	noinline ˆentry:
+  %fp_0 = getelementptr inbounds %S_0ac42e13801f648b60f2ea9bd7c65c3a, ptr %p, i64 0, i32 0
+call void @__blood_drop_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739(ptr nonnull %fp_0)
+  %fp_1 = getelementptr inbounds %S_0ac42e13801f648b60f2ea9bd7c65c3a, ptr %p, i64 0, i32 1
+call void @__blood_drop_t_Buf_Step_4f3443de12533759aced458e72ca7c74(ptr nonnull %fp_1)
+  %fp_2 = getelementptr inbounds %S_0ac42e13801f648b60f2ea9bd7c65c3a, ptr %p, i64 0, i32 2
+call void @__blood_drop_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739(ptr nonnull %fp_2)
+  %fp_3 = getelementptr inbounds %S_0ac42e13801f648b60f2ea9bd7c65c3a, ptr %p, i64 0, i32 3
+call void @__blood_drop_t_Buf_Step_4f3443de12533759aced458e72ca7c74(ptr nonnull %fp_3)
+  %fp_7 = getelementptr inbounds %S_0ac42e13801f648b60f2ea9bd7c65c3a, ptr %p, i64 0, i32 4
+call void @__blood_drop_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739(ptr nonnull %fp_7)
+  ret void
+}
+9@__blood_drop_t_Buf_Step_4f3443de12533759aced458e72ca7c747@__blood_drop_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739#%S_0ac42e13801f648b60f2ea9bd7c65c3a#%S_abe5d67e0a6db482cdb7639976f687fc 7__blood_drop_t_IoError_15aba5179e981c717f93dfd9b93798ef  voidptr nonnull nocapture%palwaysinline Áentry:
+  %fp_1 = getelementptr inbounds %S_1b16bd63072f29725a5cdee50f9d2382, ptr %p, i64 0, i32 0
+call void @__blood_drop_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull %fp_1)
+  ret void
+}
+4@__blood_drop_t_Str_ba7992b8bbece8fbe2a98561824a235a&%EV_c9d77b5c0dc71ad17a4b70f5f158e685_6#%E_c9d77b5c0dc71ad17a4b70f5f158e685#%S_1b16bd63072f29725a5cdee50f9d2382 6__blood_drop_t_JField_311c1072e8051f2d52859dd5990f8d89  voidptr nonnull nocapture%p	noinline ïentry:
+  %fp_0 = getelementptr inbounds %S_d3c942831f8d0fec175625369a27d351, ptr %p, i64 0, i32 1
+call void @__blood_drop_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull %fp_0)
+  %fp_1 = getelementptr inbounds %S_d3c942831f8d0fec175625369a27d351, ptr %p, i64 0, i32 0
+call void @__blood_drop_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c6(ptr nonnull %fp_1)
+  ret void
+}
+5@__blood_drop_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c64@__blood_drop_t_Str_ba7992b8bbece8fbe2a98561824a235a#%S_0749c9815f8f704654673069d87c04f1#%S_abe62c0d9e8192e05c94672bb5252bdd#%S_d3c942831f8d0fec175625369a27d351#%S_f1d9ef0c113a8f760899e3bcae98e7e4 4__blood_drop_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c6  voidptr nonnull nocapture%p	noinline §entry:
+  %fp_5 = getelementptr inbounds %S_0749c9815f8f704654673069d87c04f1, ptr %p, i64 0, i32 0
+call void @__blood_drop_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull %fp_5)
+  %fp_6 = getelementptr inbounds %S_0749c9815f8f704654673069d87c04f1, ptr %p, i64 0, i32 1
+call void @__blood_drop_t_Vec_JVal_4887d9880f3be656c523d4973c66d06d(ptr nonnull %fp_6)
+  %fp_7 = getelementptr inbounds %S_0749c9815f8f704654673069d87c04f1, ptr %p, i64 0, i32 2
+call void @__blood_drop_t_Vec_JField_847514f6ae9e73710200ecd627670a76(ptr nonnull %fp_7)
+  ret void
+}
+4@__blood_drop_t_Str_ba7992b8bbece8fbe2a98561824a235a;@__blood_drop_t_Vec_JField_847514f6ae9e73710200ecd627670a769@__blood_drop_t_Vec_JVal_4887d9880f3be656c523d4973c66d06d#%S_0749c9815f8f704654673069d87c04f1#%S_abe62c0d9e8192e05c94672bb5252bdd#%S_f1d9ef0c113a8f760899e3bcae98e7e4 7__blood_drop_t_Matcher_2093e13581972ec3e2bbd6ae5ae7859e  voidptr nonnull nocapture%p	noinline ßentry:
+  %fp_1 = getelementptr inbounds %S_3f24a8c417900b3239f2b5be50ae4693, ptr %p, i64 0, i32 9
+call void @__blood_drop_t_Buf_u16_18c523e7645822a97a90aaff3667b22a(ptr nonnull %fp_1)
+  %fp_2 = getelementptr inbounds %S_3f24a8c417900b3239f2b5be50ae4693, ptr %p, i64 0, i32 10
+call void @__blood_drop_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05f(ptr nonnull %fp_2)
+  %fp_3 = getelementptr inbounds %S_3f24a8c417900b3239f2b5be50ae4693, ptr %p, i64 0, i32 11
+call void @__blood_drop_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05f(ptr nonnull %fp_3)
+  %fp_4 = getelementptr inbounds %S_3f24a8c417900b3239f2b5be50ae4693, ptr %p, i64 0, i32 4
+call void @__blood_drop_t_Alphabet_19ee521fb338056289367bd1f8cd774a(ptr nonnull %fp_4)
+  %fp_6 = getelementptr inbounds %S_3f24a8c417900b3239f2b5be50ae4693, ptr %p, i64 0, i32 6
+call void @__blood_drop_t_Dfa_566101d5b61392d1b854ab4eacaa1e2b(ptr nonnull %fp_6)
+  %fp_7 = getelementptr inbounds %S_3f24a8c417900b3239f2b5be50ae4693, ptr %p, i64 0, i32 7
+call void @__blood_drop_t_Dfa_566101d5b61392d1b854ab4eacaa1e2b(ptr nonnull %fp_7)
+  %fp_12 = getelementptr inbounds %S_3f24a8c417900b3239f2b5be50ae4693, ptr %p, i64 0, i32 1
+call void @__blood_drop_t_Option_Teddy_b07f36712eba40fe459d2a593bb3df4e(ptr nonnull %fp_12)
+  %fp_14 = getelementptr inbounds %S_3f24a8c417900b3239f2b5be50ae4693, ptr %p, i64 0, i32 2
+call void @__blood_drop_t_Option_AhoCorasick_37bcc189dc9f546735fc581d3c0003e4(ptr nonnull %fp_14)
+  %fp_18 = getelementptr inbounds %S_3f24a8c417900b3239f2b5be50ae4693, ptr %p, i64 0, i32 0
+call void @__blood_drop_t_PikeProg_b73d640566024db931c41bab71bffae5(ptr nonnull %fp_18)
+  ret void
+}
+9@__blood_drop_t_Alphabet_19ee521fb338056289367bd1f8cd774a8@__blood_drop_t_Buf_u16_18c523e7645822a97a90aaff3667b22a8@__blood_drop_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05f4@__blood_drop_t_Dfa_566101d5b61392d1b854ab4eacaa1e2bC@__blood_drop_t_Option_AhoCorasick_37bcc189dc9f546735fc581d3c0003e4=@__blood_drop_t_Option_Teddy_b07f36712eba40fe459d2a593bb3df4e9@__blood_drop_t_PikeProg_b73d640566024db931c41bab71bffae5*&%EV_07e66657ef97620656441279aff06f1c_1&%EV_1c493d35165291f4150132cce24d76d6_1&%EV_1c493d35165291f4150132cce24d76d6_2&%EV_45ba08e4b82f0f6de97715e17979e006_1&%EV_488bec86e3ff53b5b40de3de60e040c9_1&%EV_488bec86e3ff53b5b40de3de60e040c9_2&%EV_6645229dcfa47448fafa3bab9569bd84_0&%EV_6645229dcfa47448fafa3bab9569bd84_1&%EV_6645229dcfa47448fafa3bab9569bd84_2&%EV_a352f08d4e9f7cda86eaac981c13e95d_1&%EV_a352f08d4e9f7cda86eaac981c13e95d_2&%EV_a352f08d4e9f7cda86eaac981c13e95d_3&%EV_a352f08d4e9f7cda86eaac981c13e95d_4&%EV_a352f08d4e9f7cda86eaac981c13e95d_5&%EV_a352f08d4e9f7cda86eaac981c13e95d_6&%EV_d25fa06622c702ff5344cb415c91025f_1&%EV_d3bd1c0e2e7fdbef5a36250bb69cb01a_2&%EV_d3bd1c0e2e7fdbef5a36250bb69cb01a_3&%EV_fb2133338b229f0e4b31a6ab11635dc5_1&%EV_fb2133338b229f0e4b31a6ab11635dc5_2&%EV_fb2133338b229f0e4b31a6ab11635dc5_3#%E_07e66657ef97620656441279aff06f1c#%E_1c493d35165291f4150132cce24d76d6#%E_45ba08e4b82f0f6de97715e17979e006#%E_488bec86e3ff53b5b40de3de60e040c9#%E_6645229dcfa47448fafa3bab9569bd84#%E_a352f08d4e9f7cda86eaac981c13e95d#%E_d25fa06622c702ff5344cb415c91025f#%E_d3bd1c0e2e7fdbef5a36250bb69cb01a#%E_fb2133338b229f0e4b31a6ab11635dc5#%S_178a4d96f191eb8882dea4bff217ad47#%S_1ea62756adf5fd4c164cd36a0e0563f3#%S_39d21a509b130823c1a94dda1ea75647#%S_3f24a8c417900b3239f2b5be50ae4693#%S_5036b4545ebf0fdd413ac9677d7387f2#%S_72810c7376683f857950d30767ecebe5#%S_8169f545d222296c90204beb9b0b46b3#%S_9d3025d7a502f36de2988afb16820a3a#%S_a43623d2adba4ebb443e414226b82dd4#%S_de7c3bc7aba519de8499f527b9cf4427#%S_e2c1bde2c1822eb967799e50470cc85e#%S_ff34891b09d483d592cfc27a30996080 B__blood_drop_t_Option_AhoCorasick_37bcc189dc9f546735fc581d3c0003e4  voidptr nonnull nocapture%p	noinline Óentry:
+%tp = getelementptr inbounds %E_45ba08e4b82f0f6de97715e17979e006, ptr %p, i64 0, i32 0
+%tag = load i8, ptr %tp, align 1
+switch i8 %tag, label %done [
+    i8 1, label %v_1
+  ]
+v_1:
+  %pay_1 = getelementptr inbounds i8, ptr %p, i64 8
+  %fp_1_0 = getelementptr inbounds %EV_45ba08e4b82f0f6de97715e17979e006_1, ptr %pay_1, i64 0, i32 0
+call void @__blood_drop_t_AhoCorasick_13c98221d28e5d706eee6f5d2271813f(ptr nonnull %fp_1_0)
+  br label %done
+done:
+  ret void
+}
+<@__blood_drop_t_AhoCorasick_13c98221d28e5d706eee6f5d2271813f&%EV_45ba08e4b82f0f6de97715e17979e006_1#%E_45ba08e4b82f0f6de97715e17979e006#%S_ff34891b09d483d592cfc27a30996080 A__blood_drop_t_Option_CountedRun_4c81f6de395f9206fcf0c365d69f5765  voidptr nonnull nocapture%p	noinline Òentry:
+%tp = getelementptr inbounds %E_d25fa06622c702ff5344cb415c91025f, ptr %p, i64 0, i32 0
+%tag = load i8, ptr %tp, align 1
+switch i8 %tag, label %done [
+    i8 1, label %v_1
+  ]
+v_1:
+  %pay_1 = getelementptr inbounds i8, ptr %p, i64 8
+  %fp_1_0 = getelementptr inbounds %EV_d25fa06622c702ff5344cb415c91025f_1, ptr %pay_1, i64 0, i32 0
+call void @__blood_drop_t_CountedRun_6acf65787ff8337d4de54eff44e24933(ptr nonnull %fp_1_0)
+  br label %done
+done:
+  ret void
+}
+;@__blood_drop_t_CountedRun_6acf65787ff8337d4de54eff44e24933	&%EV_6645229dcfa47448fafa3bab9569bd84_0&%EV_6645229dcfa47448fafa3bab9569bd84_1&%EV_6645229dcfa47448fafa3bab9569bd84_2&%EV_d25fa06622c702ff5344cb415c91025f_1#%E_6645229dcfa47448fafa3bab9569bd84#%E_d25fa06622c702ff5344cb415c91025f#%S_178a4d96f191eb8882dea4bff217ad47#%S_72810c7376683f857950d30767ecebe5#%S_de7c3bc7aba519de8499f527b9cf4427 <__blood_drop_t_Option_Teddy_b07f36712eba40fe459d2a593bb3df4e  voidptr nonnull nocapture%p	noinline Íentry:
+%tp = getelementptr inbounds %E_07e66657ef97620656441279aff06f1c, ptr %p, i64 0, i32 0
+%tag = load i8, ptr %tp, align 1
+switch i8 %tag, label %done [
+    i8 1, label %v_1
+  ]
+v_1:
+  %pay_1 = getelementptr inbounds i8, ptr %p, i64 8
+  %fp_1_0 = getelementptr inbounds %EV_07e66657ef97620656441279aff06f1c_1, ptr %pay_1, i64 0, i32 0
+call void @__blood_drop_t_Teddy_726879a97abcab5b03f3c61e9574537a(ptr nonnull %fp_1_0)
+  br label %done
+done:
+  ret void
+}
+6@__blood_drop_t_Teddy_726879a97abcab5b03f3c61e9574537a&%EV_07e66657ef97620656441279aff06f1c_1#%E_07e66657ef97620656441279aff06f1c#%S_1ea62756adf5fd4c164cd36a0e0563f3#%S_9d3025d7a502f36de2988afb16820a3a 6__blood_drop_t_OsPath_f0388f2284985e2aec724cbaeb54711a  voidptr nonnull nocapture%palwaysinline Ãentry:
+  %fp_0 = getelementptr inbounds %S_25e76324a0948c6293932e3ad68c191b, ptr %p, i64 0, i32 0
+call void @__blood_drop_t_Bytes_131a88284eaa7567715e900ef284ab40(ptr nonnull %fp_0)
+  ret void
+}
+6@__blood_drop_t_Bytes_131a88284eaa7567715e900ef284ab40#%S_25e76324a0948c6293932e3ad68c191b#%S_3cf0388fc28d5586816bb811cf88d562 8__blood_drop_t_PikeProg_b73d640566024db931c41bab71bffae5  voidptr nonnull nocapture%p	noinline ‡
+entry:
+  %fp_0 = getelementptr inbounds %S_a43623d2adba4ebb443e414226b82dd4, ptr %p, i64 0, i32 1
+call void @__blood_drop_t_Option_CountedRun_4c81f6de395f9206fcf0c365d69f5765(ptr nonnull %fp_0)
+  %fp_1 = getelementptr inbounds %S_a43623d2adba4ebb443e414226b82dd4, ptr %p, i64 0, i32 4
+call void @__blood_drop_t_Buf_PikeOp_a89a21934f5a3e8e1ab338a42465fab2(ptr nonnull %fp_1)
+  %fp_2 = getelementptr inbounds %S_a43623d2adba4ebb443e414226b82dd4, ptr %p, i64 0, i32 5
+call void @__blood_drop_t_Buf_ByteMask256_ff4cefa218b6c831d67bf83c321bc4f9(ptr nonnull %fp_2)
+  %fp_3 = getelementptr inbounds %S_a43623d2adba4ebb443e414226b82dd4, ptr %p, i64 0, i32 6
+call void @__blood_drop_t_Buf_Set_84fd00f382e41538fd5995501fe22593(ptr nonnull %fp_3)
+  %fp_12 = getelementptr inbounds %S_a43623d2adba4ebb443e414226b82dd4, ptr %p, i64 0, i32 7
+call void @__blood_drop_t_Buf_Str_d0da85a0f3415bd9d81404b16c19dbdf(ptr nonnull %fp_12)
+  %fp_15 = getelementptr inbounds %S_a43623d2adba4ebb443e414226b82dd4, ptr %p, i64 0, i32 8
+call void @__blood_drop_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull %fp_15)
+  %fp_18 = getelementptr inbounds %S_a43623d2adba4ebb443e414226b82dd4, ptr %p, i64 0, i32 0
+call void @__blood_drop_t_Option_Teddy_b07f36712eba40fe459d2a593bb3df4e(ptr nonnull %fp_18)
+  ret void
+}
+@@__blood_drop_t_Buf_ByteMask256_ff4cefa218b6c831d67bf83c321bc4f9;@__blood_drop_t_Buf_PikeOp_a89a21934f5a3e8e1ab338a42465fab28@__blood_drop_t_Buf_Set_84fd00f382e41538fd5995501fe225938@__blood_drop_t_Buf_Str_d0da85a0f3415bd9d81404b16c19dbdfB@__blood_drop_t_Option_CountedRun_4c81f6de395f9206fcf0c365d69f5765=@__blood_drop_t_Option_Teddy_b07f36712eba40fe459d2a593bb3df4e4@__blood_drop_t_Str_ba7992b8bbece8fbe2a98561824a235a&%EV_07e66657ef97620656441279aff06f1c_1&%EV_488bec86e3ff53b5b40de3de60e040c9_1&%EV_488bec86e3ff53b5b40de3de60e040c9_2&%EV_6645229dcfa47448fafa3bab9569bd84_0&%EV_6645229dcfa47448fafa3bab9569bd84_1&%EV_6645229dcfa47448fafa3bab9569bd84_2&%EV_a352f08d4e9f7cda86eaac981c13e95d_1&%EV_a352f08d4e9f7cda86eaac981c13e95d_2&%EV_a352f08d4e9f7cda86eaac981c13e95d_3&%EV_a352f08d4e9f7cda86eaac981c13e95d_4&%EV_a352f08d4e9f7cda86eaac981c13e95d_5&%EV_a352f08d4e9f7cda86eaac981c13e95d_6&%EV_d25fa06622c702ff5344cb415c91025f_1&%EV_fb2133338b229f0e4b31a6ab11635dc5_1&%EV_fb2133338b229f0e4b31a6ab11635dc5_2&%EV_fb2133338b229f0e4b31a6ab11635dc5_3#%E_07e66657ef97620656441279aff06f1c#%E_488bec86e3ff53b5b40de3de60e040c9#%E_6645229dcfa47448fafa3bab9569bd84#%E_a352f08d4e9f7cda86eaac981c13e95d#%E_d25fa06622c702ff5344cb415c91025f#%E_fb2133338b229f0e4b31a6ab11635dc5#%S_178a4d96f191eb8882dea4bff217ad47#%S_1ea62756adf5fd4c164cd36a0e0563f3#%S_72810c7376683f857950d30767ecebe5#%S_9d3025d7a502f36de2988afb16820a3a#%S_a43623d2adba4ebb443e414226b82dd4#%S_de7c3bc7aba519de8499f527b9cf4427#%S_e2c1bde2c1822eb967799e50470cc85e 7__blood_drop_t_Res_Str_d2c2c7c07a59d4236a5230996ad37013  voidptr nonnull nocapture%p	noinline ®entry:
+  %np = getelementptr inbounds i8, ptr %p, i64 16
+  %nw = load i64, ptr %np, align 8
+  %live = icmp ult i64 %nw, 13835058055282163712
+  br i1 %live, label %pay, label %done
+pay:
+  call void @__blood_drop_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull %p)
+  br label %done
+done:
+  ret void
+}
+4@__blood_drop_t_Str_ba7992b8bbece8fbe2a98561824a235a#%S_c7c1e8684c826ccb591817090e1d0859 C__blood_drop_t_Result_Unit_IoError_3e1a7be748fc6465cd869c45ec686fa9  voidptr nonnull nocapture%p	noinline Ïentry:
+%tp = getelementptr inbounds %E_e5519b06a461a760a00b36e8e216ffd8, ptr %p, i64 0, i32 0
+%tag = load i8, ptr %tp, align 1
+switch i8 %tag, label %done [
+    i8 1, label %v_1
+  ]
+v_1:
+  %pay_1 = getelementptr inbounds i8, ptr %p, i64 8
+  %fp_1_0 = getelementptr inbounds %EV_e5519b06a461a760a00b36e8e216ffd8_1, ptr %pay_1, i64 0, i32 0
+call void @__blood_drop_t_IoError_15aba5179e981c717f93dfd9b93798ef(ptr nonnull %fp_1_0)
+  br label %done
+done:
+  ret void
+}
+8@__blood_drop_t_IoError_15aba5179e981c717f93dfd9b93798ef&%EV_c9d77b5c0dc71ad17a4b70f5f158e685_6&%EV_e5519b06a461a760a00b36e8e216ffd8_0&%EV_e5519b06a461a760a00b36e8e216ffd8_1#%E_c9d77b5c0dc71ad17a4b70f5f158e685#%E_e5519b06a461a760a00b36e8e216ffd8#%S_1b16bd63072f29725a5cdee50f9d2382 7__blood_drop_t_RunAtom_6e1cf233fb35592f3e4402da00cc496b  voidptr nonnull nocapture%p	noinline Ëentry:
+%tp = getelementptr inbounds %E_6645229dcfa47448fafa3bab9569bd84, ptr %p, i64 0, i32 0
+%tag = load i8, ptr %tp, align 1
+switch i8 %tag, label %done [
+    i8 2, label %v_2
+  ]
+v_2:
+  %pay_2 = getelementptr inbounds i8, ptr %p, i64 8
+  %fp_2_0 = getelementptr inbounds %EV_6645229dcfa47448fafa3bab9569bd84_2, ptr %pay_2, i64 0, i32 0
+call void @__blood_drop_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull %fp_2_0)
+  br label %done
+done:
+  ret void
+}
+4@__blood_drop_t_Str_ba7992b8bbece8fbe2a98561824a235a&%EV_6645229dcfa47448fafa3bab9569bd84_0&%EV_6645229dcfa47448fafa3bab9569bd84_1&%EV_6645229dcfa47448fafa3bab9569bd84_2#%E_6645229dcfa47448fafa3bab9569bd84#%S_72810c7376683f857950d30767ecebe5 9__blood_drop_t_RunGroups_48eccc9696285e661befa9e8ac7777d5  voidptr nonnull nocapture%p	noinline ±entry:
+  %np = getelementptr inbounds i8, ptr %p, i64 16
+  %nw = load i64, ptr %np, align 8
+  %live = icmp ult i64 %nw, 281474976710656
+  br i1 %live, label %pay, label %done
+pay:
+  call void @__blood_drop_t_Vec_RunSave_7547445ec5d48f5cc9592f70aeded3c9(ptr nonnull %p)
+  br label %done
+done:
+  ret void
+}
+<@__blood_drop_t_Vec_RunSave_7547445ec5d48f5cc9592f70aeded3c9#%S_de7c3bc7aba519de8499f527b9cf4427 3__blood_drop_t_Set_061ccd3d01edbbf0d76c25f0a7de3afd  voidptr nonnull nocapture%palwaysinline Ëentry:
+  %fp_0 = getelementptr inbounds %S_e8619456fe3b980b898b12e62f75b7d4, ptr %p, i64 0, i32 0
+call void @__blood_drop_t_Buf_BitWriter_14bc418ce617b77b3fe50cc4b921c21e(ptr nonnull %fp_0)
+  ret void
+}
+>@__blood_drop_t_Buf_BitWriter_14bc418ce617b77b3fe50cc4b921c21e#%S_e8619456fe3b980b898b12e62f75b7d4 3__blood_drop_t_Str_ba7992b8bbece8fbe2a98561824a235a  voidptr nonnull nocapture%palwaysinline ›entry:
+  %cp = getelementptr inbounds { ptr, i64, i64 }, ptr %p, i64 0, i32 2
+  %cap = load i64, ptr %cp, align 8
+  %stat = icmp sle i64 %cap, 0
+  br i1 %stat, label %done, label %free_blk
+free_blk:
+  %dp = load ptr, ptr %p, align 8
+  %di = ptrtoint ptr %dp to i64
+  call fastcc i8 @blood$std.rt.str_free_val$a33ad74bf3df0b1d99e95b1e8d6d1070(i64 %di, i64 %cap) cold noinline
+  br label %done
+done:
+  ret void
+}
+;@blood$std.rt.str_free_val$a33ad74bf3df0b1d99e95b1e8d6d1070  5__blood_drop_t_Teddy_726879a97abcab5b03f3c61e9574537a  voidptr nonnull nocapture%p	noinline ×entry:
+  %fp_5 = getelementptr inbounds %S_1ea62756adf5fd4c164cd36a0e0563f3, ptr %p, i64 0, i32 1
+call void @__blood_drop_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739(ptr nonnull %fp_5)
+  %fp_6 = getelementptr inbounds %S_1ea62756adf5fd4c164cd36a0e0563f3, ptr %p, i64 0, i32 2
+call void @__blood_drop_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3(ptr nonnull %fp_6)
+  %fp_7 = getelementptr inbounds %S_1ea62756adf5fd4c164cd36a0e0563f3, ptr %p, i64 0, i32 3
+call void @__blood_drop_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3(ptr nonnull %fp_7)
+  %fp_9 = getelementptr inbounds %S_1ea62756adf5fd4c164cd36a0e0563f3, ptr %p, i64 0, i32 4
+call void @__blood_drop_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3(ptr nonnull %fp_9)
+  ret void
+}
+8@__blood_drop_t_Buf_u32_c121bdf43c350f4cd874d453a72134a37@__blood_drop_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739#%S_1ea62756adf5fd4c164cd36a0e0563f3#%S_9d3025d7a502f36de2988afb16820a3a :__blood_drop_t_Vec_JField_847514f6ae9e73710200ecd627670a76  voidptr nonnull nocapture%p	noinline Èentry:
+  %fp_0 = getelementptr inbounds %S_f1d9ef0c113a8f760899e3bcae98e7e4, ptr %p, i64 0, i32 0
+call void @__blood_drop_t_Buf_JField_70fb69690b757dda26df9af2c0849d8d(ptr nonnull %fp_0)
+  ret void
+}
+;@__blood_drop_t_Buf_JField_70fb69690b757dda26df9af2c0849d8d#%S_f1d9ef0c113a8f760899e3bcae98e7e4 8__blood_drop_t_Vec_JVal_4887d9880f3be656c523d4973c66d06d  voidptr nonnull nocapture%p	noinline Æentry:
+  %fp_0 = getelementptr inbounds %S_abe62c0d9e8192e05c94672bb5252bdd, ptr %p, i64 0, i32 0
+call void @__blood_drop_t_Buf_JVal_61c63de4c60340a4660989f81025f4df(ptr nonnull %fp_0)
+  ret void
+}
+9@__blood_drop_t_Buf_JVal_61c63de4c60340a4660989f81025f4df#%S_abe62c0d9e8192e05c94672bb5252bdd ;__blood_drop_t_Vec_RunSave_7547445ec5d48f5cc9592f70aeded3c9  voidptr nonnull nocapture%palwaysinline Éentry:
+  %fp_0 = getelementptr inbounds %S_de7c3bc7aba519de8499f527b9cf4427, ptr %p, i64 0, i32 0
+call void @__blood_drop_t_Buf_RunSave_278ce51f5bae3b4d3493e9cd065f9b1d(ptr nonnull %fp_0)
+  ret void
+}
+<@__blood_drop_t_Buf_RunSave_278ce51f5bae3b4d3493e9cd065f9b1d#%S_de7c3bc7aba519de8499f527b9cf4427 <__blood_rehome_t_CountedRun_6acf65787ff8337d4de54eff44e24933  voidptr nonnull%dptr nonnull%s	noinline ·entry:
+  %fd_0 = getelementptr inbounds %S_178a4d96f191eb8882dea4bff217ad47, ptr %d, i64 0, i32 0
+  %fs_0 = getelementptr inbounds %S_178a4d96f191eb8882dea4bff217ad47, ptr %s, i64 0, i32 0
+  call void @__blood_rehome_t_RunAtom_6e1cf233fb35592f3e4402da00cc496b(ptr nonnull %fd_0, ptr nonnull %fs_0)
+  ret void
+}
+:@__blood_rehome_t_RunAtom_6e1cf233fb35592f3e4402da00cc496b&%EV_6645229dcfa47448fafa3bab9569bd84_0&%EV_6645229dcfa47448fafa3bab9569bd84_1&%EV_6645229dcfa47448fafa3bab9569bd84_2#%E_6645229dcfa47448fafa3bab9569bd84#%S_178a4d96f191eb8882dea4bff217ad47#%S_72810c7376683f857950d30767ecebe5#%S_de7c3bc7aba519de8499f527b9cf4427 9__blood_rehome_t_IoError_15aba5179e981c717f93dfd9b93798ef  voidptr nonnull%dptr nonnull%s	noinline ³entry:
+  %fd_1 = getelementptr inbounds %S_1b16bd63072f29725a5cdee50f9d2382, ptr %d, i64 0, i32 0
+  %fs_1 = getelementptr inbounds %S_1b16bd63072f29725a5cdee50f9d2382, ptr %s, i64 0, i32 0
+  call void @__blood_rehome_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull %fd_1, ptr nonnull %fs_1)
+  ret void
+}
+6@__blood_rehome_t_Str_ba7992b8bbece8fbe2a98561824a235a&%EV_c9d77b5c0dc71ad17a4b70f5f158e685_6#%E_c9d77b5c0dc71ad17a4b70f5f158e685#%S_1b16bd63072f29725a5cdee50f9d2382 8__blood_rehome_t_JField_311c1072e8051f2d52859dd5990f8d89  voidptr nonnull%dptr nonnull%s	noinline Óentry:
+  %fd_0 = getelementptr inbounds %S_d3c942831f8d0fec175625369a27d351, ptr %d, i64 0, i32 1
+  %fs_0 = getelementptr inbounds %S_d3c942831f8d0fec175625369a27d351, ptr %s, i64 0, i32 1
+  call void @__blood_rehome_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull %fd_0, ptr nonnull %fs_0)
+  %fd_1 = getelementptr inbounds %S_d3c942831f8d0fec175625369a27d351, ptr %d, i64 0, i32 0
+  %fs_1 = getelementptr inbounds %S_d3c942831f8d0fec175625369a27d351, ptr %s, i64 0, i32 0
+  call void @__blood_rehome_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c6(ptr nonnull %fd_1, ptr nonnull %fs_1)
+  ret void
+}
+7@__blood_rehome_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c66@__blood_rehome_t_Str_ba7992b8bbece8fbe2a98561824a235a#%S_0749c9815f8f704654673069d87c04f1#%S_abe62c0d9e8192e05c94672bb5252bdd#%S_d3c942831f8d0fec175625369a27d351#%S_f1d9ef0c113a8f760899e3bcae98e7e4 6__blood_rehome_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c6  voidptr nonnull%dptr nonnull%s	noinline ³entry:
+  %fd_5 = getelementptr inbounds %S_0749c9815f8f704654673069d87c04f1, ptr %d, i64 0, i32 0
+  %fs_5 = getelementptr inbounds %S_0749c9815f8f704654673069d87c04f1, ptr %s, i64 0, i32 0
+  call void @__blood_rehome_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull %fd_5, ptr nonnull %fs_5)
+  ret void
+}
+6@__blood_rehome_t_Str_ba7992b8bbece8fbe2a98561824a235a#%S_0749c9815f8f704654673069d87c04f1#%S_abe62c0d9e8192e05c94672bb5252bdd#%S_f1d9ef0c113a8f760899e3bcae98e7e4 9__blood_rehome_t_Matcher_2093e13581972ec3e2bbd6ae5ae7859e  voidptr nonnull%dptr nonnull%s	noinline ¼entry:
+  %fd_18 = getelementptr inbounds %S_3f24a8c417900b3239f2b5be50ae4693, ptr %d, i64 0, i32 0
+  %fs_18 = getelementptr inbounds %S_3f24a8c417900b3239f2b5be50ae4693, ptr %s, i64 0, i32 0
+  call void @__blood_rehome_t_PikeProg_b73d640566024db931c41bab71bffae5(ptr nonnull %fd_18, ptr nonnull %fs_18)
+  ret void
+}
+;@__blood_rehome_t_PikeProg_b73d640566024db931c41bab71bffae5*&%EV_07e66657ef97620656441279aff06f1c_1&%EV_1c493d35165291f4150132cce24d76d6_1&%EV_1c493d35165291f4150132cce24d76d6_2&%EV_45ba08e4b82f0f6de97715e17979e006_1&%EV_488bec86e3ff53b5b40de3de60e040c9_1&%EV_488bec86e3ff53b5b40de3de60e040c9_2&%EV_6645229dcfa47448fafa3bab9569bd84_0&%EV_6645229dcfa47448fafa3bab9569bd84_1&%EV_6645229dcfa47448fafa3bab9569bd84_2&%EV_a352f08d4e9f7cda86eaac981c13e95d_1&%EV_a352f08d4e9f7cda86eaac981c13e95d_2&%EV_a352f08d4e9f7cda86eaac981c13e95d_3&%EV_a352f08d4e9f7cda86eaac981c13e95d_4&%EV_a352f08d4e9f7cda86eaac981c13e95d_5&%EV_a352f08d4e9f7cda86eaac981c13e95d_6&%EV_d25fa06622c702ff5344cb415c91025f_1&%EV_d3bd1c0e2e7fdbef5a36250bb69cb01a_2&%EV_d3bd1c0e2e7fdbef5a36250bb69cb01a_3&%EV_fb2133338b229f0e4b31a6ab11635dc5_1&%EV_fb2133338b229f0e4b31a6ab11635dc5_2&%EV_fb2133338b229f0e4b31a6ab11635dc5_3#%E_07e66657ef97620656441279aff06f1c#%E_1c493d35165291f4150132cce24d76d6#%E_45ba08e4b82f0f6de97715e17979e006#%E_488bec86e3ff53b5b40de3de60e040c9#%E_6645229dcfa47448fafa3bab9569bd84#%E_a352f08d4e9f7cda86eaac981c13e95d#%E_d25fa06622c702ff5344cb415c91025f#%E_d3bd1c0e2e7fdbef5a36250bb69cb01a#%E_fb2133338b229f0e4b31a6ab11635dc5#%S_178a4d96f191eb8882dea4bff217ad47#%S_1ea62756adf5fd4c164cd36a0e0563f3#%S_39d21a509b130823c1a94dda1ea75647#%S_3f24a8c417900b3239f2b5be50ae4693#%S_5036b4545ebf0fdd413ac9677d7387f2#%S_72810c7376683f857950d30767ecebe5#%S_8169f545d222296c90204beb9b0b46b3#%S_9d3025d7a502f36de2988afb16820a3a#%S_a43623d2adba4ebb443e414226b82dd4#%S_de7c3bc7aba519de8499f527b9cf4427#%S_e2c1bde2c1822eb967799e50470cc85e#%S_ff34891b09d483d592cfc27a30996080 C__blood_rehome_t_Option_CountedRun_4c81f6de395f9206fcf0c365d69f5765  voidptr nonnull%dptr nonnull%s	noinline …entry:
+  %tp = getelementptr inbounds %E_d25fa06622c702ff5344cb415c91025f, ptr %s, i64 0, i32 0
+  %tag = load i8, ptr %tp, align 1
+  switch i8 %tag, label %done [
+    i8 1, label %v_1
+  ]
+v_1:
+  %pd_1 = getelementptr inbounds i8, ptr %d, i64 8
+  %ps_1 = getelementptr inbounds i8, ptr %s, i64 8
+  %fd_1_0 = getelementptr inbounds %EV_d25fa06622c702ff5344cb415c91025f_1, ptr %pd_1, i64 0, i32 0
+  %fs_1_0 = getelementptr inbounds %EV_d25fa06622c702ff5344cb415c91025f_1, ptr %ps_1, i64 0, i32 0
+  call void @__blood_rehome_t_CountedRun_6acf65787ff8337d4de54eff44e24933(ptr nonnull %fd_1_0, ptr nonnull %fs_1_0)
+  br label %done
+done:
+  ret void
+}
+=@__blood_rehome_t_CountedRun_6acf65787ff8337d4de54eff44e24933	&%EV_6645229dcfa47448fafa3bab9569bd84_0&%EV_6645229dcfa47448fafa3bab9569bd84_1&%EV_6645229dcfa47448fafa3bab9569bd84_2&%EV_d25fa06622c702ff5344cb415c91025f_1#%E_6645229dcfa47448fafa3bab9569bd84#%E_d25fa06622c702ff5344cb415c91025f#%S_178a4d96f191eb8882dea4bff217ad47#%S_72810c7376683f857950d30767ecebe5#%S_de7c3bc7aba519de8499f527b9cf4427 :__blood_rehome_t_PikeProg_b73d640566024db931c41bab71bffae5  voidptr nonnull%dptr nonnull%s	noinline äentry:
+  %fd_0 = getelementptr inbounds %S_a43623d2adba4ebb443e414226b82dd4, ptr %d, i64 0, i32 1
+  %fs_0 = getelementptr inbounds %S_a43623d2adba4ebb443e414226b82dd4, ptr %s, i64 0, i32 1
+  call void @__blood_rehome_t_Option_CountedRun_4c81f6de395f9206fcf0c365d69f5765(ptr nonnull %fd_0, ptr nonnull %fs_0)
+  %fd_15 = getelementptr inbounds %S_a43623d2adba4ebb443e414226b82dd4, ptr %d, i64 0, i32 8
+  %fs_15 = getelementptr inbounds %S_a43623d2adba4ebb443e414226b82dd4, ptr %s, i64 0, i32 8
+  call void @__blood_rehome_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull %fd_15, ptr nonnull %fs_15)
+  ret void
+}
+D@__blood_rehome_t_Option_CountedRun_4c81f6de395f9206fcf0c365d69f57656@__blood_rehome_t_Str_ba7992b8bbece8fbe2a98561824a235a&%EV_07e66657ef97620656441279aff06f1c_1&%EV_488bec86e3ff53b5b40de3de60e040c9_1&%EV_488bec86e3ff53b5b40de3de60e040c9_2&%EV_6645229dcfa47448fafa3bab9569bd84_0&%EV_6645229dcfa47448fafa3bab9569bd84_1&%EV_6645229dcfa47448fafa3bab9569bd84_2&%EV_a352f08d4e9f7cda86eaac981c13e95d_1&%EV_a352f08d4e9f7cda86eaac981c13e95d_2&%EV_a352f08d4e9f7cda86eaac981c13e95d_3&%EV_a352f08d4e9f7cda86eaac981c13e95d_4&%EV_a352f08d4e9f7cda86eaac981c13e95d_5&%EV_a352f08d4e9f7cda86eaac981c13e95d_6&%EV_d25fa06622c702ff5344cb415c91025f_1&%EV_fb2133338b229f0e4b31a6ab11635dc5_1&%EV_fb2133338b229f0e4b31a6ab11635dc5_2&%EV_fb2133338b229f0e4b31a6ab11635dc5_3#%E_07e66657ef97620656441279aff06f1c#%E_488bec86e3ff53b5b40de3de60e040c9#%E_6645229dcfa47448fafa3bab9569bd84#%E_a352f08d4e9f7cda86eaac981c13e95d#%E_d25fa06622c702ff5344cb415c91025f#%E_fb2133338b229f0e4b31a6ab11635dc5#%S_178a4d96f191eb8882dea4bff217ad47#%S_1ea62756adf5fd4c164cd36a0e0563f3#%S_72810c7376683f857950d30767ecebe5#%S_9d3025d7a502f36de2988afb16820a3a#%S_a43623d2adba4ebb443e414226b82dd4#%S_de7c3bc7aba519de8499f527b9cf4427#%S_e2c1bde2c1822eb967799e50470cc85e 9__blood_rehome_t_Res_Str_d2c2c7c07a59d4236a5230996ad37013  voidptr nonnull%dptr nonnull%s	noinline Àentry:
+  %np = getelementptr inbounds i8, ptr %s, i64 16
+  %nw = load i64, ptr %np, align 8
+  %live = icmp ult i64 %nw, 13835058055282163712
+  br i1 %live, label %pay, label %done
+pay:
+  call void @__blood_rehome_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull %d, ptr nonnull %s)
+  br label %done
+done:
+  ret void
+}
+6@__blood_rehome_t_Str_ba7992b8bbece8fbe2a98561824a235a#%S_c7c1e8684c826ccb591817090e1d0859 E__blood_rehome_t_Result_Unit_IoError_3e1a7be748fc6465cd869c45ec686fa9  voidptr nonnull%dptr nonnull%s	noinline ‚entry:
+  %tp = getelementptr inbounds %E_e5519b06a461a760a00b36e8e216ffd8, ptr %s, i64 0, i32 0
+  %tag = load i8, ptr %tp, align 1
+  switch i8 %tag, label %done [
+    i8 1, label %v_1
+  ]
+v_1:
+  %pd_1 = getelementptr inbounds i8, ptr %d, i64 8
+  %ps_1 = getelementptr inbounds i8, ptr %s, i64 8
+  %fd_1_0 = getelementptr inbounds %EV_e5519b06a461a760a00b36e8e216ffd8_1, ptr %pd_1, i64 0, i32 0
+  %fs_1_0 = getelementptr inbounds %EV_e5519b06a461a760a00b36e8e216ffd8_1, ptr %ps_1, i64 0, i32 0
+  call void @__blood_rehome_t_IoError_15aba5179e981c717f93dfd9b93798ef(ptr nonnull %fd_1_0, ptr nonnull %fs_1_0)
+  br label %done
+done:
+  ret void
+}
+:@__blood_rehome_t_IoError_15aba5179e981c717f93dfd9b93798ef&%EV_c9d77b5c0dc71ad17a4b70f5f158e685_6&%EV_e5519b06a461a760a00b36e8e216ffd8_0&%EV_e5519b06a461a760a00b36e8e216ffd8_1#%E_c9d77b5c0dc71ad17a4b70f5f158e685#%E_e5519b06a461a760a00b36e8e216ffd8#%S_1b16bd63072f29725a5cdee50f9d2382 9__blood_rehome_t_RunAtom_6e1cf233fb35592f3e4402da00cc496b  voidptr nonnull%dptr nonnull%s	noinline şentry:
+  %tp = getelementptr inbounds %E_6645229dcfa47448fafa3bab9569bd84, ptr %s, i64 0, i32 0
+  %tag = load i8, ptr %tp, align 1
+  switch i8 %tag, label %done [
+    i8 2, label %v_2
+  ]
+v_2:
+  %pd_2 = getelementptr inbounds i8, ptr %d, i64 8
+  %ps_2 = getelementptr inbounds i8, ptr %s, i64 8
+  %fd_2_0 = getelementptr inbounds %EV_6645229dcfa47448fafa3bab9569bd84_2, ptr %pd_2, i64 0, i32 0
+  %fs_2_0 = getelementptr inbounds %EV_6645229dcfa47448fafa3bab9569bd84_2, ptr %ps_2, i64 0, i32 0
+  call void @__blood_rehome_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull %fd_2_0, ptr nonnull %fs_2_0)
+  br label %done
+done:
+  ret void
+}
+6@__blood_rehome_t_Str_ba7992b8bbece8fbe2a98561824a235a&%EV_6645229dcfa47448fafa3bab9569bd84_0&%EV_6645229dcfa47448fafa3bab9569bd84_1&%EV_6645229dcfa47448fafa3bab9569bd84_2#%E_6645229dcfa47448fafa3bab9569bd84#%S_72810c7376683f857950d30767ecebe5 5__blood_rehome_t_Str_ba7992b8bbece8fbe2a98561824a235a  voidptr nonnull%dptr nonnull%salwaysinline ¨entry:
+  %sv = load { ptr, i64, i64 }, ptr %s, align 8
+  %w0 = extractvalue { ptr, i64, i64 } %sv, 0
+  %w1 = extractvalue { ptr, i64, i64 } %sv, 1
+  %cap = extractvalue { ptr, i64, i64 } %sv, 2
+  %sso = icmp slt i64 %cap, -6917529027641081856
+  %sh = lshr i64 %cap, 56
+  %sl = and i64 %sh, 31
+  %p = select i1 %sso, ptr %s, ptr %w0
+  %n = select i1 %sso, i64 %sl, i64 %w1
+  %imm = icmp eq i64 %cap, 0
+  %nc = select i1 %imm, i64 0, i64 -5764607523034234880
+  %r0 = insertvalue { ptr, i64, i64 } poison, ptr %p, 0
+  %r1 = insertvalue { ptr, i64, i64 } %r0, i64 %n, 1
+  %r2 = insertvalue { ptr, i64, i64 } %r1, i64 %nc, 2
+  store { ptr, i64, i64 } %r2, ptr %d, align 8
+  ret void
+}
+   =__blood_retain_t_AhoCorasick_13c98221d28e5d706eee6f5d2271813f  voidptr nonnull nocapture%p	noinline …
+entry:
+  %fp_0 = getelementptr inbounds %S_ff34891b09d483d592cfc27a30996080, ptr %p, i64 0, i32 0
+call void @__blood_retain_t_Buf_AcNode_a5ccd98c492cf13ee63fafd62225fad5(ptr nonnull %fp_0)
+  %fp_1 = getelementptr inbounds %S_ff34891b09d483d592cfc27a30996080, ptr %p, i64 0, i32 1
+call void @__blood_retain_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3(ptr nonnull %fp_1)
+  %fp_2 = getelementptr inbounds %S_ff34891b09d483d592cfc27a30996080, ptr %p, i64 0, i32 2
+call void @__blood_retain_t_Buf_AcEdge_5cf42c558389e850735bc4575c7e1d86(ptr nonnull %fp_2)
+  %fp_3 = getelementptr inbounds %S_ff34891b09d483d592cfc27a30996080, ptr %p, i64 0, i32 3
+call void @__blood_retain_t_Buf_AcOut_e52e9a5f5748cd2fb7acffb243a60798(ptr nonnull %fp_3)
+  %fp_4 = getelementptr inbounds %S_ff34891b09d483d592cfc27a30996080, ptr %p, i64 0, i32 4
+call void @__blood_retain_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3(ptr nonnull %fp_4)
+  %fp_10 = getelementptr inbounds %S_ff34891b09d483d592cfc27a30996080, ptr %p, i64 0, i32 5
+call void @__blood_retain_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3(ptr nonnull %fp_10)
+  %fp_11 = getelementptr inbounds %S_ff34891b09d483d592cfc27a30996080, ptr %p, i64 0, i32 6
+call void @__blood_retain_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3(ptr nonnull %fp_11)
+  ret void
+}
+=@__blood_retain_t_Buf_AcEdge_5cf42c558389e850735bc4575c7e1d86=@__blood_retain_t_Buf_AcNode_a5ccd98c492cf13ee63fafd62225fad5<@__blood_retain_t_Buf_AcOut_e52e9a5f5748cd2fb7acffb243a60798:@__blood_retain_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3#%S_ff34891b09d483d592cfc27a30996080 :__blood_retain_t_Alphabet_19ee521fb338056289367bd1f8cd774a  voidptr nonnull nocapture%p	noinline ùentry:
+  %fp_1 = getelementptr inbounds %S_8169f545d222296c90204beb9b0b46b3, ptr %p, i64 0, i32 0
+call void @__blood_retain_t_Buf_u16_18c523e7645822a97a90aaff3667b22a(ptr nonnull %fp_1)
+  %fp_2 = getelementptr inbounds %S_8169f545d222296c90204beb9b0b46b3, ptr %p, i64 0, i32 1
+call void @__blood_retain_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739(ptr nonnull %fp_2)
+  ret void
+}
+:@__blood_retain_t_Buf_u16_18c523e7645822a97a90aaff3667b22a9@__blood_retain_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739#%S_8169f545d222296c90204beb9b0b46b3 <__blood_retain_t_Buf_AcEdge_5cf42c558389e850735bc4575c7e1d86  voidptr nonnull nocapture%palwaysinline ¼entry:
+  %hv = load { ptr, i64, i64 }, ptr %p, align 8
+  %len = extractvalue { ptr, i64, i64 } %hv, 1
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %chk_len
+chk_len:
+  %z = icmp eq i64 %len, 0
+  br i1 %z, label %clear, label %clone
+clear:
+  store { ptr, i64, i64 } zeroinitializer, ptr %p, align 8
+  br label %done
+clone:
+  %old_ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %oi = ptrtoint ptr %old_ptr to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %len, i64 %len, i64 12, i64 4, i64 1) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret void
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c#%S_6e6d27cd4364f7953e0ac1c5fb66dc0e <__blood_retain_t_Buf_AcNode_a5ccd98c492cf13ee63fafd62225fad5  voidptr nonnull nocapture%palwaysinline ¼entry:
+  %hv = load { ptr, i64, i64 }, ptr %p, align 8
+  %len = extractvalue { ptr, i64, i64 } %hv, 1
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %chk_len
+chk_len:
+  %z = icmp eq i64 %len, 0
+  br i1 %z, label %clear, label %clone
+clear:
+  store { ptr, i64, i64 } zeroinitializer, ptr %p, align 8
+  br label %done
+clone:
+  %old_ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %oi = ptrtoint ptr %old_ptr to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %len, i64 %len, i64 16, i64 4, i64 1) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret void
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c#%S_b559834803c3a7e620438893e708245d ;__blood_retain_t_Buf_AcOut_e52e9a5f5748cd2fb7acffb243a60798  voidptr nonnull nocapture%palwaysinline ¼entry:
+  %hv = load { ptr, i64, i64 }, ptr %p, align 8
+  %len = extractvalue { ptr, i64, i64 } %hv, 1
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %chk_len
+chk_len:
+  %z = icmp eq i64 %len, 0
+  br i1 %z, label %clear, label %clone
+clear:
+  store { ptr, i64, i64 } zeroinitializer, ptr %p, align 8
+  br label %done
+clone:
+  %old_ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %oi = ptrtoint ptr %old_ptr to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %len, i64 %len, i64 12, i64 4, i64 1) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret void
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c#%S_853dc2536dcc07886c089f08b37b9d1d ?__blood_retain_t_Buf_BitWriter_14bc418ce617b77b3fe50cc4b921c21e  voidptr nonnull nocapture%palwaysinline ¼entry:
+  %hv = load { ptr, i64, i64 }, ptr %p, align 8
+  %len = extractvalue { ptr, i64, i64 } %hv, 1
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %chk_len
+chk_len:
+  %z = icmp eq i64 %len, 0
+  br i1 %z, label %clear, label %clone
+clear:
+  store { ptr, i64, i64 } zeroinitializer, ptr %p, align 8
+  br label %done
+clone:
+  %old_ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %oi = ptrtoint ptr %old_ptr to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %len, i64 %len, i64 16, i64 8, i64 1) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret void
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c#%S_a7a50eabf7feeab72d977b6364e4faab =__blood_retain_t_Buf_Buf_u64_dc10ab200304ba98dc3e29e09fe026bc  voidptr nonnull nocapture%p	noinline †entry:
+  %hv = load { ptr, i64, i64 }, ptr %p, align 8
+  %len = extractvalue { ptr, i64, i64 } %hv, 1
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %chk_len
+chk_len:
+  %z = icmp eq i64 %len, 0
+  br i1 %z, label %clear, label %clone
+clear:
+  store { ptr, i64, i64 } zeroinitializer, ptr %p, align 8
+  br label %done
+clone:
+  %old_ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %oi = ptrtoint ptr %old_ptr to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %len, i64 %len, i64 24, i64 8, i64 1) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %rloop
+rloop:
+%ri = phi i64 [ 0, %clone ], [ %rn, %rbody ]
+%rcmp = icmp ult i64 %ri, %nl
+br i1 %rcmp, label %rbody, label %done
+rbody:
+%rep = getelementptr inbounds { ptr, i64, i64 }, ptr %new_items, i64 %ri
+call void @__blood_retain_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05f(ptr nonnull %rep)
+%rn = add nuw i64 %ri, 1
+br label %rloop
+done:
+  ret void
+}
+:@__blood_retain_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05fC@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c A__blood_retain_t_Buf_ByteMask256_ff4cefa218b6c831d67bf83c321bc4f9  voidptr nonnull nocapture%palwaysinline ¼entry:
+  %hv = load { ptr, i64, i64 }, ptr %p, align 8
+  %len = extractvalue { ptr, i64, i64 } %hv, 1
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %chk_len
+chk_len:
+  %z = icmp eq i64 %len, 0
+  br i1 %z, label %clear, label %clone
+clear:
+  store { ptr, i64, i64 } zeroinitializer, ptr %p, align 8
+  br label %done
+clone:
+  %old_ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %oi = ptrtoint ptr %old_ptr to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %len, i64 %len, i64 32, i64 8, i64 1) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret void
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c#%S_83b0c4f7160cb83e9b09c8ad1393d70b <__blood_retain_t_Buf_JField_70fb69690b757dda26df9af2c0849d8d  voidptr nonnull nocapture%p	noinline ½entry:
+  %hv = load { ptr, i64, i64 }, ptr %p, align 8
+  %len = extractvalue { ptr, i64, i64 } %hv, 1
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %chk_len
+chk_len:
+  %z = icmp eq i64 %len, 0
+  br i1 %z, label %clear, label %clone
+clear:
+  store { ptr, i64, i64 } zeroinitializer, ptr %p, align 8
+  br label %done
+clone:
+  %old_ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %oi = ptrtoint ptr %old_ptr to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %len, i64 %len, i64 128, i64 8, i64 1) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %rloop
+rloop:
+%ri = phi i64 [ 0, %clone ], [ %rn, %rbody ]
+%rcmp = icmp ult i64 %ri, %nl
+br i1 %rcmp, label %rbody, label %done
+rbody:
+%rep = getelementptr inbounds %S_d3c942831f8d0fec175625369a27d351, ptr %new_items, i64 %ri
+call void @__blood_schedule_clone(ptr nonnull %rep, ptr nonnull @__blood_retain_t_JField_311c1072e8051f2d52859dd5990f8d89)
+%rn = add nuw i64 %ri, 1
+br label %rloop
+done:
+  ret void
+}
+9@__blood_retain_t_JField_311c1072e8051f2d52859dd5990f8d89@__blood_schedule_cloneC@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c#%S_0749c9815f8f704654673069d87c04f1#%S_abe62c0d9e8192e05c94672bb5252bdd#%S_d3c942831f8d0fec175625369a27d351#%S_f1d9ef0c113a8f760899e3bcae98e7e4:__blood_retain_t_Buf_JVal_61c63de4c60340a4660989f81025f4df  voidptr nonnull nocapture%p	noinline »entry:
+  %hv = load { ptr, i64, i64 }, ptr %p, align 8
+  %len = extractvalue { ptr, i64, i64 } %hv, 1
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %chk_len
+chk_len:
+  %z = icmp eq i64 %len, 0
+  br i1 %z, label %clear, label %clone
+clear:
+  store { ptr, i64, i64 } zeroinitializer, ptr %p, align 8
+  br label %done
+clone:
+  %old_ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %oi = ptrtoint ptr %old_ptr to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %len, i64 %len, i64 104, i64 8, i64 1) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %rloop
+rloop:
+%ri = phi i64 [ 0, %clone ], [ %rn, %rbody ]
+%rcmp = icmp ult i64 %ri, %nl
+br i1 %rcmp, label %rbody, label %done
+rbody:
+%rep = getelementptr inbounds %S_0749c9815f8f704654673069d87c04f1, ptr %new_items, i64 %ri
+call void @__blood_schedule_clone(ptr nonnull %rep, ptr nonnull @__blood_retain_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c6)
+%rn = add nuw i64 %ri, 1
+br label %rloop
+done:
+  ret void
+}
+7@__blood_retain_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c6@__blood_schedule_cloneC@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c#%S_0749c9815f8f704654673069d87c04f1#%S_abe62c0d9e8192e05c94672bb5252bdd#%S_f1d9ef0c113a8f760899e3bcae98e7e4<__blood_retain_t_Buf_PikeOp_a89a21934f5a3e8e1ab338a42465fab2  voidptr nonnull nocapture%palwaysinline ¼entry:
+  %hv = load { ptr, i64, i64 }, ptr %p, align 8
+  %len = extractvalue { ptr, i64, i64 } %hv, 1
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %chk_len
+chk_len:
+  %z = icmp eq i64 %len, 0
+  br i1 %z, label %clear, label %clone
+clear:
+  store { ptr, i64, i64 } zeroinitializer, ptr %p, align 8
+  br label %done
+clone:
+  %old_ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %oi = ptrtoint ptr %old_ptr to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %len, i64 %len, i64 24, i64 8, i64 1) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret void
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c&%EV_aed6f95a20648b4ca2d3a80bac73ca14_2&%EV_aed6f95a20648b4ca2d3a80bac73ca14_3&%EV_c82dd7bbdd50ca87e192737a85c938ed_0&%EV_c82dd7bbdd50ca87e192737a85c938ed_1'%EV_c82dd7bbdd50ca87e192737a85c938ed_10'%EV_c82dd7bbdd50ca87e192737a85c938ed_11'%EV_c82dd7bbdd50ca87e192737a85c938ed_12'%EV_c82dd7bbdd50ca87e192737a85c938ed_13'%EV_c82dd7bbdd50ca87e192737a85c938ed_14&%EV_c82dd7bbdd50ca87e192737a85c938ed_2&%EV_c82dd7bbdd50ca87e192737a85c938ed_3&%EV_c82dd7bbdd50ca87e192737a85c938ed_4&%EV_c82dd7bbdd50ca87e192737a85c938ed_5&%EV_c82dd7bbdd50ca87e192737a85c938ed_6&%EV_c82dd7bbdd50ca87e192737a85c938ed_7&%EV_c82dd7bbdd50ca87e192737a85c938ed_8&%EV_c82dd7bbdd50ca87e192737a85c938ed_9#%E_aed6f95a20648b4ca2d3a80bac73ca14#%E_c82dd7bbdd50ca87e192737a85c938ed =__blood_retain_t_Buf_RunSave_278ce51f5bae3b4d3493e9cd065f9b1d  voidptr nonnull nocapture%palwaysinline ¼entry:
+  %hv = load { ptr, i64, i64 }, ptr %p, align 8
+  %len = extractvalue { ptr, i64, i64 } %hv, 1
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %chk_len
+chk_len:
+  %z = icmp eq i64 %len, 0
+  br i1 %z, label %clear, label %clone
+clear:
+  store { ptr, i64, i64 } zeroinitializer, ptr %p, align 8
+  br label %done
+clone:
+  %old_ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %oi = ptrtoint ptr %old_ptr to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %len, i64 %len, i64 24, i64 8, i64 1) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret void
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c#%S_1c78ad3a9440da2759416098beb72dec#%S_a7a50eabf7feeab72d977b6364e4faab 9__blood_retain_t_Buf_Set_84fd00f382e41538fd5995501fe22593  voidptr nonnull nocapture%p	noinline ”entry:
+  %hv = load { ptr, i64, i64 }, ptr %p, align 8
+  %len = extractvalue { ptr, i64, i64 } %hv, 1
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %chk_len
+chk_len:
+  %z = icmp eq i64 %len, 0
+  br i1 %z, label %clear, label %clone
+clear:
+  store { ptr, i64, i64 } zeroinitializer, ptr %p, align 8
+  br label %done
+clone:
+  %old_ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %oi = ptrtoint ptr %old_ptr to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %len, i64 %len, i64 24, i64 8, i64 1) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %rloop
+rloop:
+%ri = phi i64 [ 0, %clone ], [ %rn, %rbody ]
+%rcmp = icmp ult i64 %ri, %nl
+br i1 %rcmp, label %rbody, label %done
+rbody:
+%rep = getelementptr inbounds %S_e8619456fe3b980b898b12e62f75b7d4, ptr %new_items, i64 %ri
+call void @__blood_retain_t_Set_061ccd3d01edbbf0d76c25f0a7de3afd(ptr nonnull %rep)
+%rn = add nuw i64 %ri, 1
+br label %rloop
+done:
+  ret void
+}
+6@__blood_retain_t_Set_061ccd3d01edbbf0d76c25f0a7de3afdC@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c#%S_e8619456fe3b980b898b12e62f75b7d4:__blood_retain_t_Buf_Step_4f3443de12533759aced458e72ca7c74  voidptr nonnull nocapture%palwaysinline »entry:
+  %hv = load { ptr, i64, i64 }, ptr %p, align 8
+  %len = extractvalue { ptr, i64, i64 } %hv, 1
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %chk_len
+chk_len:
+  %z = icmp eq i64 %len, 0
+  br i1 %z, label %clear, label %clone
+clear:
+  store { ptr, i64, i64 } zeroinitializer, ptr %p, align 8
+  br label %done
+clone:
+  %old_ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %oi = ptrtoint ptr %old_ptr to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %len, i64 %len, i64 8, i64 2, i64 1) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret void
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c#%S_779b1159c4e82d00d399806ff5ee7ad6 9__blood_retain_t_Buf_Str_d0da85a0f3415bd9d81404b16c19dbdf  voidptr nonnull nocapture%p	noinline ‚entry:
+  %hv = load { ptr, i64, i64 }, ptr %p, align 8
+  %len = extractvalue { ptr, i64, i64 } %hv, 1
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %chk_len
+chk_len:
+  %z = icmp eq i64 %len, 0
+  br i1 %z, label %clear, label %clone
+clear:
+  store { ptr, i64, i64 } zeroinitializer, ptr %p, align 8
+  br label %done
+clone:
+  %old_ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %oi = ptrtoint ptr %old_ptr to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %len, i64 %len, i64 24, i64 8, i64 1) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %rloop
+rloop:
+%ri = phi i64 [ 0, %clone ], [ %rn, %rbody ]
+%rcmp = icmp ult i64 %ri, %nl
+br i1 %rcmp, label %rbody, label %done
+rbody:
+%rep = getelementptr inbounds { ptr, i64, i64 }, ptr %new_items, i64 %ri
+call void @__blood_retain_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull %rep)
+%rn = add nuw i64 %ri, 1
+br label %rloop
+done:
+  ret void
+}
+6@__blood_retain_t_Str_ba7992b8bbece8fbe2a98561824a235aC@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c 9__blood_retain_t_Buf_u16_18c523e7645822a97a90aaff3667b22a  voidptr nonnull nocapture%palwaysinline »entry:
+  %hv = load { ptr, i64, i64 }, ptr %p, align 8
+  %len = extractvalue { ptr, i64, i64 } %hv, 1
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %chk_len
+chk_len:
+  %z = icmp eq i64 %len, 0
+  br i1 %z, label %clear, label %clone
+clear:
+  store { ptr, i64, i64 } zeroinitializer, ptr %p, align 8
+  br label %done
+clone:
+  %old_ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %oi = ptrtoint ptr %old_ptr to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %len, i64 %len, i64 2, i64 2, i64 1) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret void
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c  9__blood_retain_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3  voidptr nonnull nocapture%palwaysinline »entry:
+  %hv = load { ptr, i64, i64 }, ptr %p, align 8
+  %len = extractvalue { ptr, i64, i64 } %hv, 1
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %chk_len
+chk_len:
+  %z = icmp eq i64 %len, 0
+  br i1 %z, label %clear, label %clone
+clear:
+  store { ptr, i64, i64 } zeroinitializer, ptr %p, align 8
+  br label %done
+clone:
+  %old_ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %oi = ptrtoint ptr %old_ptr to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %len, i64 %len, i64 4, i64 4, i64 1) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret void
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c  9__blood_retain_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05f  voidptr nonnull nocapture%palwaysinline »entry:
+  %hv = load { ptr, i64, i64 }, ptr %p, align 8
+  %len = extractvalue { ptr, i64, i64 } %hv, 1
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %chk_len
+chk_len:
+  %z = icmp eq i64 %len, 0
+  br i1 %z, label %clear, label %clone
+clear:
+  store { ptr, i64, i64 } zeroinitializer, ptr %p, align 8
+  br label %done
+clone:
+  %old_ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %oi = ptrtoint ptr %old_ptr to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %len, i64 %len, i64 8, i64 8, i64 1) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret void
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c  8__blood_retain_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739  voidptr nonnull nocapture%palwaysinline »entry:
+  %hv = load { ptr, i64, i64 }, ptr %p, align 8
+  %len = extractvalue { ptr, i64, i64 } %hv, 1
+  %cap = extractvalue { ptr, i64, i64 } %hv, 2
+  %stat = icmp eq i64 %cap, 0
+  br i1 %stat, label %done, label %chk_len
+chk_len:
+  %z = icmp eq i64 %len, 0
+  br i1 %z, label %clear, label %clone
+clear:
+  store { ptr, i64, i64 } zeroinitializer, ptr %p, align 8
+  br label %done
+clone:
+  %old_ptr = extractvalue { ptr, i64, i64 } %hv, 0
+  %oi = ptrtoint ptr %old_ptr to i64
+  %cv = call fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 %oi, i64 %len, i64 %len, i64 1, i64 1, i64 1) cold noinline
+  %ni = extractvalue { i64, i64, i64 } %cv, 0
+  %nl = extractvalue { i64, i64, i64 } %cv, 1
+  %nc = extractvalue { i64, i64, i64 } %cv, 2
+  %new_items = inttoptr i64 %ni to ptr
+  %nh0 = insertvalue { ptr, i64, i64 } poison, ptr %new_items, 0
+  %nh1 = insertvalue { ptr, i64, i64 } %nh0, i64 %nl, 1
+  %nh2 = insertvalue { ptr, i64, i64 } %nh1, i64 %nc, 2
+  store { ptr, i64, i64 } %nh2, ptr %p, align 8
+  br label %done
+done:
+  ret void
+}
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c  7__blood_retain_t_Bytes_131a88284eaa7567715e900ef284ab40  voidptr nonnull nocapture%palwaysinline Æentry:
+  %fp_0 = getelementptr inbounds %S_3cf0388fc28d5586816bb811cf88d562, ptr %p, i64 0, i32 0
+call void @__blood_retain_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739(ptr nonnull %fp_0)
+  ret void
+}
+9@__blood_retain_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739#%S_3cf0388fc28d5586816bb811cf88d562 <__blood_retain_t_CountedRun_6acf65787ff8337d4de54eff44e24933  voidptr nonnull nocapture%p	noinline üentry:
+  %fp_0 = getelementptr inbounds %S_178a4d96f191eb8882dea4bff217ad47, ptr %p, i64 0, i32 0
+call void @__blood_retain_t_RunAtom_6e1cf233fb35592f3e4402da00cc496b(ptr nonnull %fp_0)
+  %fp_5 = getelementptr inbounds %S_178a4d96f191eb8882dea4bff217ad47, ptr %p, i64 0, i32 1
+call void @__blood_retain_t_RunGroups_48eccc9696285e661befa9e8ac7777d5(ptr nonnull %fp_5)
+  ret void
+}
+:@__blood_retain_t_RunAtom_6e1cf233fb35592f3e4402da00cc496b<@__blood_retain_t_RunGroups_48eccc9696285e661befa9e8ac7777d5&%EV_6645229dcfa47448fafa3bab9569bd84_0&%EV_6645229dcfa47448fafa3bab9569bd84_1&%EV_6645229dcfa47448fafa3bab9569bd84_2#%E_6645229dcfa47448fafa3bab9569bd84#%S_178a4d96f191eb8882dea4bff217ad47#%S_72810c7376683f857950d30767ecebe5#%S_de7c3bc7aba519de8499f527b9cf4427 5__blood_retain_t_Dfa_566101d5b61392d1b854ab4eacaa1e2b  voidptr nonnull nocapture%p	noinline àentry:
+  %fp_0 = getelementptr inbounds %S_5036b4545ebf0fdd413ac9677d7387f2, ptr %p, i64 0, i32 0
+call void @__blood_retain_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3(ptr nonnull %fp_0)
+  %fp_1 = getelementptr inbounds %S_5036b4545ebf0fdd413ac9677d7387f2, ptr %p, i64 0, i32 1
+call void @__blood_retain_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05f(ptr nonnull %fp_1)
+  %fp_2 = getelementptr inbounds %S_5036b4545ebf0fdd413ac9677d7387f2, ptr %p, i64 0, i32 2
+call void @__blood_retain_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05f(ptr nonnull %fp_2)
+  %fp_4 = getelementptr inbounds %S_5036b4545ebf0fdd413ac9677d7387f2, ptr %p, i64 0, i32 3
+call void @__blood_retain_t_Buf_u16_18c523e7645822a97a90aaff3667b22a(ptr nonnull %fp_4)
+  ret void
+}
+:@__blood_retain_t_Buf_u16_18c523e7645822a97a90aaff3667b22a:@__blood_retain_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3:@__blood_retain_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05f#%S_5036b4545ebf0fdd413ac9677d7387f2 @__blood_retain_t_InflateScratch_9712bda0f79eb839b47924f8d426046d  voidptr nonnull nocapture%p	noinline ’entry:
+  %fp_0 = getelementptr inbounds %S_0ac42e13801f648b60f2ea9bd7c65c3a, ptr %p, i64 0, i32 0
+call void @__blood_retain_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739(ptr nonnull %fp_0)
+  %fp_1 = getelementptr inbounds %S_0ac42e13801f648b60f2ea9bd7c65c3a, ptr %p, i64 0, i32 1
+call void @__blood_retain_t_Buf_Step_4f3443de12533759aced458e72ca7c74(ptr nonnull %fp_1)
+  %fp_2 = getelementptr inbounds %S_0ac42e13801f648b60f2ea9bd7c65c3a, ptr %p, i64 0, i32 2
+call void @__blood_retain_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739(ptr nonnull %fp_2)
+  %fp_3 = getelementptr inbounds %S_0ac42e13801f648b60f2ea9bd7c65c3a, ptr %p, i64 0, i32 3
+call void @__blood_retain_t_Buf_Step_4f3443de12533759aced458e72ca7c74(ptr nonnull %fp_3)
+  %fp_7 = getelementptr inbounds %S_0ac42e13801f648b60f2ea9bd7c65c3a, ptr %p, i64 0, i32 4
+call void @__blood_retain_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739(ptr nonnull %fp_7)
+  ret void
+}
+;@__blood_retain_t_Buf_Step_4f3443de12533759aced458e72ca7c749@__blood_retain_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739#%S_0ac42e13801f648b60f2ea9bd7c65c3a#%S_abe5d67e0a6db482cdb7639976f687fc 9__blood_retain_t_IoError_15aba5179e981c717f93dfd9b93798ef  voidptr nonnull nocapture%palwaysinline Ãentry:
+  %fp_1 = getelementptr inbounds %S_1b16bd63072f29725a5cdee50f9d2382, ptr %p, i64 0, i32 0
+call void @__blood_retain_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull %fp_1)
+  ret void
+}
+6@__blood_retain_t_Str_ba7992b8bbece8fbe2a98561824a235a&%EV_c9d77b5c0dc71ad17a4b70f5f158e685_6#%E_c9d77b5c0dc71ad17a4b70f5f158e685#%S_1b16bd63072f29725a5cdee50f9d2382 8__blood_retain_t_JField_311c1072e8051f2d52859dd5990f8d89  voidptr nonnull nocapture%p	noinline óentry:
+  %fp_0 = getelementptr inbounds %S_d3c942831f8d0fec175625369a27d351, ptr %p, i64 0, i32 1
+call void @__blood_retain_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull %fp_0)
+  %fp_1 = getelementptr inbounds %S_d3c942831f8d0fec175625369a27d351, ptr %p, i64 0, i32 0
+call void @__blood_retain_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c6(ptr nonnull %fp_1)
+  ret void
+}
+7@__blood_retain_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c66@__blood_retain_t_Str_ba7992b8bbece8fbe2a98561824a235a#%S_0749c9815f8f704654673069d87c04f1#%S_abe62c0d9e8192e05c94672bb5252bdd#%S_d3c942831f8d0fec175625369a27d351#%S_f1d9ef0c113a8f760899e3bcae98e7e4 6__blood_retain_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c6  voidptr nonnull nocapture%p	noinline ­entry:
+  %fp_5 = getelementptr inbounds %S_0749c9815f8f704654673069d87c04f1, ptr %p, i64 0, i32 0
+call void @__blood_retain_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull %fp_5)
+  %fp_6 = getelementptr inbounds %S_0749c9815f8f704654673069d87c04f1, ptr %p, i64 0, i32 1
+call void @__blood_retain_t_Vec_JVal_4887d9880f3be656c523d4973c66d06d(ptr nonnull %fp_6)
+  %fp_7 = getelementptr inbounds %S_0749c9815f8f704654673069d87c04f1, ptr %p, i64 0, i32 2
+call void @__blood_retain_t_Vec_JField_847514f6ae9e73710200ecd627670a76(ptr nonnull %fp_7)
+  ret void
+}
+6@__blood_retain_t_Str_ba7992b8bbece8fbe2a98561824a235a=@__blood_retain_t_Vec_JField_847514f6ae9e73710200ecd627670a76;@__blood_retain_t_Vec_JVal_4887d9880f3be656c523d4973c66d06d#%S_0749c9815f8f704654673069d87c04f1#%S_abe62c0d9e8192e05c94672bb5252bdd#%S_f1d9ef0c113a8f760899e3bcae98e7e4 9__blood_retain_t_Matcher_2093e13581972ec3e2bbd6ae5ae7859e  voidptr nonnull nocapture%p	noinline ñentry:
+  %fp_1 = getelementptr inbounds %S_3f24a8c417900b3239f2b5be50ae4693, ptr %p, i64 0, i32 9
+call void @__blood_retain_t_Buf_u16_18c523e7645822a97a90aaff3667b22a(ptr nonnull %fp_1)
+  %fp_2 = getelementptr inbounds %S_3f24a8c417900b3239f2b5be50ae4693, ptr %p, i64 0, i32 10
+call void @__blood_retain_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05f(ptr nonnull %fp_2)
+  %fp_3 = getelementptr inbounds %S_3f24a8c417900b3239f2b5be50ae4693, ptr %p, i64 0, i32 11
+call void @__blood_retain_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05f(ptr nonnull %fp_3)
+  %fp_4 = getelementptr inbounds %S_3f24a8c417900b3239f2b5be50ae4693, ptr %p, i64 0, i32 4
+call void @__blood_retain_t_Alphabet_19ee521fb338056289367bd1f8cd774a(ptr nonnull %fp_4)
+  %fp_6 = getelementptr inbounds %S_3f24a8c417900b3239f2b5be50ae4693, ptr %p, i64 0, i32 6
+call void @__blood_retain_t_Dfa_566101d5b61392d1b854ab4eacaa1e2b(ptr nonnull %fp_6)
+  %fp_7 = getelementptr inbounds %S_3f24a8c417900b3239f2b5be50ae4693, ptr %p, i64 0, i32 7
+call void @__blood_retain_t_Dfa_566101d5b61392d1b854ab4eacaa1e2b(ptr nonnull %fp_7)
+  %fp_12 = getelementptr inbounds %S_3f24a8c417900b3239f2b5be50ae4693, ptr %p, i64 0, i32 1
+call void @__blood_retain_t_Option_Teddy_b07f36712eba40fe459d2a593bb3df4e(ptr nonnull %fp_12)
+  %fp_14 = getelementptr inbounds %S_3f24a8c417900b3239f2b5be50ae4693, ptr %p, i64 0, i32 2
+call void @__blood_retain_t_Option_AhoCorasick_37bcc189dc9f546735fc581d3c0003e4(ptr nonnull %fp_14)
+  %fp_18 = getelementptr inbounds %S_3f24a8c417900b3239f2b5be50ae4693, ptr %p, i64 0, i32 0
+call void @__blood_retain_t_PikeProg_b73d640566024db931c41bab71bffae5(ptr nonnull %fp_18)
+  ret void
+}
+;@__blood_retain_t_Alphabet_19ee521fb338056289367bd1f8cd774a:@__blood_retain_t_Buf_u16_18c523e7645822a97a90aaff3667b22a:@__blood_retain_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05f6@__blood_retain_t_Dfa_566101d5b61392d1b854ab4eacaa1e2bE@__blood_retain_t_Option_AhoCorasick_37bcc189dc9f546735fc581d3c0003e4?@__blood_retain_t_Option_Teddy_b07f36712eba40fe459d2a593bb3df4e;@__blood_retain_t_PikeProg_b73d640566024db931c41bab71bffae5*&%EV_07e66657ef97620656441279aff06f1c_1&%EV_1c493d35165291f4150132cce24d76d6_1&%EV_1c493d35165291f4150132cce24d76d6_2&%EV_45ba08e4b82f0f6de97715e17979e006_1&%EV_488bec86e3ff53b5b40de3de60e040c9_1&%EV_488bec86e3ff53b5b40de3de60e040c9_2&%EV_6645229dcfa47448fafa3bab9569bd84_0&%EV_6645229dcfa47448fafa3bab9569bd84_1&%EV_6645229dcfa47448fafa3bab9569bd84_2&%EV_a352f08d4e9f7cda86eaac981c13e95d_1&%EV_a352f08d4e9f7cda86eaac981c13e95d_2&%EV_a352f08d4e9f7cda86eaac981c13e95d_3&%EV_a352f08d4e9f7cda86eaac981c13e95d_4&%EV_a352f08d4e9f7cda86eaac981c13e95d_5&%EV_a352f08d4e9f7cda86eaac981c13e95d_6&%EV_d25fa06622c702ff5344cb415c91025f_1&%EV_d3bd1c0e2e7fdbef5a36250bb69cb01a_2&%EV_d3bd1c0e2e7fdbef5a36250bb69cb01a_3&%EV_fb2133338b229f0e4b31a6ab11635dc5_1&%EV_fb2133338b229f0e4b31a6ab11635dc5_2&%EV_fb2133338b229f0e4b31a6ab11635dc5_3#%E_07e66657ef97620656441279aff06f1c#%E_1c493d35165291f4150132cce24d76d6#%E_45ba08e4b82f0f6de97715e17979e006#%E_488bec86e3ff53b5b40de3de60e040c9#%E_6645229dcfa47448fafa3bab9569bd84#%E_a352f08d4e9f7cda86eaac981c13e95d#%E_d25fa06622c702ff5344cb415c91025f#%E_d3bd1c0e2e7fdbef5a36250bb69cb01a#%E_fb2133338b229f0e4b31a6ab11635dc5#%S_178a4d96f191eb8882dea4bff217ad47#%S_1ea62756adf5fd4c164cd36a0e0563f3#%S_39d21a509b130823c1a94dda1ea75647#%S_3f24a8c417900b3239f2b5be50ae4693#%S_5036b4545ebf0fdd413ac9677d7387f2#%S_72810c7376683f857950d30767ecebe5#%S_8169f545d222296c90204beb9b0b46b3#%S_9d3025d7a502f36de2988afb16820a3a#%S_a43623d2adba4ebb443e414226b82dd4#%S_de7c3bc7aba519de8499f527b9cf4427#%S_e2c1bde2c1822eb967799e50470cc85e#%S_ff34891b09d483d592cfc27a30996080 D__blood_retain_t_Option_AhoCorasick_37bcc189dc9f546735fc581d3c0003e4  voidptr nonnull nocapture%p	noinline Õentry:
+%tp = getelementptr inbounds %E_45ba08e4b82f0f6de97715e17979e006, ptr %p, i64 0, i32 0
+%tag = load i8, ptr %tp, align 1
+switch i8 %tag, label %done [
+    i8 1, label %v_1
+  ]
+v_1:
+  %pay_1 = getelementptr inbounds i8, ptr %p, i64 8
+  %fp_1_0 = getelementptr inbounds %EV_45ba08e4b82f0f6de97715e17979e006_1, ptr %pay_1, i64 0, i32 0
+call void @__blood_retain_t_AhoCorasick_13c98221d28e5d706eee6f5d2271813f(ptr nonnull %fp_1_0)
+  br label %done
+done:
+  ret void
+}
+>@__blood_retain_t_AhoCorasick_13c98221d28e5d706eee6f5d2271813f&%EV_45ba08e4b82f0f6de97715e17979e006_1#%E_45ba08e4b82f0f6de97715e17979e006#%S_ff34891b09d483d592cfc27a30996080 C__blood_retain_t_Option_CountedRun_4c81f6de395f9206fcf0c365d69f5765  voidptr nonnull nocapture%p	noinline Ôentry:
+%tp = getelementptr inbounds %E_d25fa06622c702ff5344cb415c91025f, ptr %p, i64 0, i32 0
+%tag = load i8, ptr %tp, align 1
+switch i8 %tag, label %done [
+    i8 1, label %v_1
+  ]
+v_1:
+  %pay_1 = getelementptr inbounds i8, ptr %p, i64 8
+  %fp_1_0 = getelementptr inbounds %EV_d25fa06622c702ff5344cb415c91025f_1, ptr %pay_1, i64 0, i32 0
+call void @__blood_retain_t_CountedRun_6acf65787ff8337d4de54eff44e24933(ptr nonnull %fp_1_0)
+  br label %done
+done:
+  ret void
+}
+=@__blood_retain_t_CountedRun_6acf65787ff8337d4de54eff44e24933	&%EV_6645229dcfa47448fafa3bab9569bd84_0&%EV_6645229dcfa47448fafa3bab9569bd84_1&%EV_6645229dcfa47448fafa3bab9569bd84_2&%EV_d25fa06622c702ff5344cb415c91025f_1#%E_6645229dcfa47448fafa3bab9569bd84#%E_d25fa06622c702ff5344cb415c91025f#%S_178a4d96f191eb8882dea4bff217ad47#%S_72810c7376683f857950d30767ecebe5#%S_de7c3bc7aba519de8499f527b9cf4427 >__blood_retain_t_Option_Teddy_b07f36712eba40fe459d2a593bb3df4e  voidptr nonnull nocapture%p	noinline Ïentry:
+%tp = getelementptr inbounds %E_07e66657ef97620656441279aff06f1c, ptr %p, i64 0, i32 0
+%tag = load i8, ptr %tp, align 1
+switch i8 %tag, label %done [
+    i8 1, label %v_1
+  ]
+v_1:
+  %pay_1 = getelementptr inbounds i8, ptr %p, i64 8
+  %fp_1_0 = getelementptr inbounds %EV_07e66657ef97620656441279aff06f1c_1, ptr %pay_1, i64 0, i32 0
+call void @__blood_retain_t_Teddy_726879a97abcab5b03f3c61e9574537a(ptr nonnull %fp_1_0)
+  br label %done
+done:
+  ret void
+}
+8@__blood_retain_t_Teddy_726879a97abcab5b03f3c61e9574537a&%EV_07e66657ef97620656441279aff06f1c_1#%E_07e66657ef97620656441279aff06f1c#%S_1ea62756adf5fd4c164cd36a0e0563f3#%S_9d3025d7a502f36de2988afb16820a3a 8__blood_retain_t_OsPath_f0388f2284985e2aec724cbaeb54711a  voidptr nonnull nocapture%palwaysinline Åentry:
+  %fp_0 = getelementptr inbounds %S_25e76324a0948c6293932e3ad68c191b, ptr %p, i64 0, i32 0
+call void @__blood_retain_t_Bytes_131a88284eaa7567715e900ef284ab40(ptr nonnull %fp_0)
+  ret void
+}
+8@__blood_retain_t_Bytes_131a88284eaa7567715e900ef284ab40#%S_25e76324a0948c6293932e3ad68c191b#%S_3cf0388fc28d5586816bb811cf88d562 :__blood_retain_t_PikeProg_b73d640566024db931c41bab71bffae5  voidptr nonnull nocapture%p	noinline •
+entry:
+  %fp_0 = getelementptr inbounds %S_a43623d2adba4ebb443e414226b82dd4, ptr %p, i64 0, i32 1
+call void @__blood_retain_t_Option_CountedRun_4c81f6de395f9206fcf0c365d69f5765(ptr nonnull %fp_0)
+  %fp_1 = getelementptr inbounds %S_a43623d2adba4ebb443e414226b82dd4, ptr %p, i64 0, i32 4
+call void @__blood_retain_t_Buf_PikeOp_a89a21934f5a3e8e1ab338a42465fab2(ptr nonnull %fp_1)
+  %fp_2 = getelementptr inbounds %S_a43623d2adba4ebb443e414226b82dd4, ptr %p, i64 0, i32 5
+call void @__blood_retain_t_Buf_ByteMask256_ff4cefa218b6c831d67bf83c321bc4f9(ptr nonnull %fp_2)
+  %fp_3 = getelementptr inbounds %S_a43623d2adba4ebb443e414226b82dd4, ptr %p, i64 0, i32 6
+call void @__blood_retain_t_Buf_Set_84fd00f382e41538fd5995501fe22593(ptr nonnull %fp_3)
+  %fp_12 = getelementptr inbounds %S_a43623d2adba4ebb443e414226b82dd4, ptr %p, i64 0, i32 7
+call void @__blood_retain_t_Buf_Str_d0da85a0f3415bd9d81404b16c19dbdf(ptr nonnull %fp_12)
+  %fp_15 = getelementptr inbounds %S_a43623d2adba4ebb443e414226b82dd4, ptr %p, i64 0, i32 8
+call void @__blood_retain_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull %fp_15)
+  %fp_18 = getelementptr inbounds %S_a43623d2adba4ebb443e414226b82dd4, ptr %p, i64 0, i32 0
+call void @__blood_retain_t_Option_Teddy_b07f36712eba40fe459d2a593bb3df4e(ptr nonnull %fp_18)
+  ret void
+}
+B@__blood_retain_t_Buf_ByteMask256_ff4cefa218b6c831d67bf83c321bc4f9=@__blood_retain_t_Buf_PikeOp_a89a21934f5a3e8e1ab338a42465fab2:@__blood_retain_t_Buf_Set_84fd00f382e41538fd5995501fe22593:@__blood_retain_t_Buf_Str_d0da85a0f3415bd9d81404b16c19dbdfD@__blood_retain_t_Option_CountedRun_4c81f6de395f9206fcf0c365d69f5765?@__blood_retain_t_Option_Teddy_b07f36712eba40fe459d2a593bb3df4e6@__blood_retain_t_Str_ba7992b8bbece8fbe2a98561824a235a&%EV_07e66657ef97620656441279aff06f1c_1&%EV_488bec86e3ff53b5b40de3de60e040c9_1&%EV_488bec86e3ff53b5b40de3de60e040c9_2&%EV_6645229dcfa47448fafa3bab9569bd84_0&%EV_6645229dcfa47448fafa3bab9569bd84_1&%EV_6645229dcfa47448fafa3bab9569bd84_2&%EV_a352f08d4e9f7cda86eaac981c13e95d_1&%EV_a352f08d4e9f7cda86eaac981c13e95d_2&%EV_a352f08d4e9f7cda86eaac981c13e95d_3&%EV_a352f08d4e9f7cda86eaac981c13e95d_4&%EV_a352f08d4e9f7cda86eaac981c13e95d_5&%EV_a352f08d4e9f7cda86eaac981c13e95d_6&%EV_d25fa06622c702ff5344cb415c91025f_1&%EV_fb2133338b229f0e4b31a6ab11635dc5_1&%EV_fb2133338b229f0e4b31a6ab11635dc5_2&%EV_fb2133338b229f0e4b31a6ab11635dc5_3#%E_07e66657ef97620656441279aff06f1c#%E_488bec86e3ff53b5b40de3de60e040c9#%E_6645229dcfa47448fafa3bab9569bd84#%E_a352f08d4e9f7cda86eaac981c13e95d#%E_d25fa06622c702ff5344cb415c91025f#%E_fb2133338b229f0e4b31a6ab11635dc5#%S_178a4d96f191eb8882dea4bff217ad47#%S_1ea62756adf5fd4c164cd36a0e0563f3#%S_72810c7376683f857950d30767ecebe5#%S_9d3025d7a502f36de2988afb16820a3a#%S_a43623d2adba4ebb443e414226b82dd4#%S_de7c3bc7aba519de8499f527b9cf4427#%S_e2c1bde2c1822eb967799e50470cc85e 9__blood_retain_t_Res_Str_d2c2c7c07a59d4236a5230996ad37013  voidptr nonnull nocapture%p	noinline °entry:
+  %np = getelementptr inbounds i8, ptr %p, i64 16
+  %nw = load i64, ptr %np, align 8
+  %live = icmp ult i64 %nw, 13835058055282163712
+  br i1 %live, label %pay, label %done
+pay:
+  call void @__blood_retain_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull %p)
+  br label %done
+done:
+  ret void
+}
+6@__blood_retain_t_Str_ba7992b8bbece8fbe2a98561824a235a#%S_c7c1e8684c826ccb591817090e1d0859 E__blood_retain_t_Result_Unit_IoError_3e1a7be748fc6465cd869c45ec686fa9  voidptr nonnull nocapture%p	noinline Ñentry:
+%tp = getelementptr inbounds %E_e5519b06a461a760a00b36e8e216ffd8, ptr %p, i64 0, i32 0
+%tag = load i8, ptr %tp, align 1
+switch i8 %tag, label %done [
+    i8 1, label %v_1
+  ]
+v_1:
+  %pay_1 = getelementptr inbounds i8, ptr %p, i64 8
+  %fp_1_0 = getelementptr inbounds %EV_e5519b06a461a760a00b36e8e216ffd8_1, ptr %pay_1, i64 0, i32 0
+call void @__blood_retain_t_IoError_15aba5179e981c717f93dfd9b93798ef(ptr nonnull %fp_1_0)
+  br label %done
+done:
+  ret void
+}
+:@__blood_retain_t_IoError_15aba5179e981c717f93dfd9b93798ef&%EV_c9d77b5c0dc71ad17a4b70f5f158e685_6&%EV_e5519b06a461a760a00b36e8e216ffd8_0&%EV_e5519b06a461a760a00b36e8e216ffd8_1#%E_c9d77b5c0dc71ad17a4b70f5f158e685#%E_e5519b06a461a760a00b36e8e216ffd8#%S_1b16bd63072f29725a5cdee50f9d2382 9__blood_retain_t_RunAtom_6e1cf233fb35592f3e4402da00cc496b  voidptr nonnull nocapture%p	noinline Íentry:
+%tp = getelementptr inbounds %E_6645229dcfa47448fafa3bab9569bd84, ptr %p, i64 0, i32 0
+%tag = load i8, ptr %tp, align 1
+switch i8 %tag, label %done [
+    i8 2, label %v_2
+  ]
+v_2:
+  %pay_2 = getelementptr inbounds i8, ptr %p, i64 8
+  %fp_2_0 = getelementptr inbounds %EV_6645229dcfa47448fafa3bab9569bd84_2, ptr %pay_2, i64 0, i32 0
+call void @__blood_retain_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull %fp_2_0)
+  br label %done
+done:
+  ret void
+}
+6@__blood_retain_t_Str_ba7992b8bbece8fbe2a98561824a235a&%EV_6645229dcfa47448fafa3bab9569bd84_0&%EV_6645229dcfa47448fafa3bab9569bd84_1&%EV_6645229dcfa47448fafa3bab9569bd84_2#%E_6645229dcfa47448fafa3bab9569bd84#%S_72810c7376683f857950d30767ecebe5 ;__blood_retain_t_RunGroups_48eccc9696285e661befa9e8ac7777d5  voidptr nonnull nocapture%p	noinline ³entry:
+  %np = getelementptr inbounds i8, ptr %p, i64 16
+  %nw = load i64, ptr %np, align 8
+  %live = icmp ult i64 %nw, 281474976710656
+  br i1 %live, label %pay, label %done
+pay:
+  call void @__blood_retain_t_Vec_RunSave_7547445ec5d48f5cc9592f70aeded3c9(ptr nonnull %p)
+  br label %done
+done:
+  ret void
+}
+>@__blood_retain_t_Vec_RunSave_7547445ec5d48f5cc9592f70aeded3c9#%S_de7c3bc7aba519de8499f527b9cf4427 5__blood_retain_t_Set_061ccd3d01edbbf0d76c25f0a7de3afd  voidptr nonnull nocapture%palwaysinline Íentry:
+  %fp_0 = getelementptr inbounds %S_e8619456fe3b980b898b12e62f75b7d4, ptr %p, i64 0, i32 0
+call void @__blood_retain_t_Buf_BitWriter_14bc418ce617b77b3fe50cc4b921c21e(ptr nonnull %fp_0)
+  ret void
+}
+@@__blood_retain_t_Buf_BitWriter_14bc418ce617b77b3fe50cc4b921c21e#%S_e8619456fe3b980b898b12e62f75b7d4 5__blood_retain_t_Str_ba7992b8bbece8fbe2a98561824a235a  voidptr nonnull nocapture%palwaysinline îentry:
+  %cp = getelementptr inbounds { ptr, i64, i64 }, ptr %p, i64 0, i32 2
+  %cap = load i64, ptr %cp, align 8
+  %own = icmp sgt i64 %cap, 0
+  %bor = icmp eq i64 %cap, -5764607523034234880
+  %deep = or i1 %own, %bor
+  br i1 %deep, label %clone, label %done
+clone:
+  %dp = load ptr, ptr %p, align 8
+  %lp = getelementptr inbounds { ptr, i64, i64 }, ptr %p, i64 0, i32 1
+  %len = load i64, ptr %lp, align 8
+  %di = ptrtoint ptr %dp to i64
+  %rv = call fastcc { i64, i64, i64 } @blood$std.rt.str_clone_val$8548db5de700d38fb14206914ccef549(i64 %di, i64 %len, i64 %cap) cold noinline
+  %rw0 = extractvalue { i64, i64, i64 } %rv, 0
+  %rw1 = extractvalue { i64, i64, i64 } %rv, 1
+  %rw2 = extractvalue { i64, i64, i64 } %rv, 2
+  %rp = inttoptr i64 %rw0 to ptr
+  %r0 = insertvalue { ptr, i64, i64 } poison, ptr %rp, 0
+  %r1 = insertvalue { ptr, i64, i64 } %r0, i64 %rw1, 1
+  %r2 = insertvalue { ptr, i64, i64 } %r1, i64 %rw2, 2
+  store { ptr, i64, i64 } %r2, ptr %p, align 8
+  br label %done
+done:
+  ret void
+}
+<@blood$std.rt.str_clone_val$8548db5de700d38fb14206914ccef549  7__blood_retain_t_Teddy_726879a97abcab5b03f3c61e9574537a  voidptr nonnull nocapture%p	noinline ßentry:
+  %fp_5 = getelementptr inbounds %S_1ea62756adf5fd4c164cd36a0e0563f3, ptr %p, i64 0, i32 1
+call void @__blood_retain_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739(ptr nonnull %fp_5)
+  %fp_6 = getelementptr inbounds %S_1ea62756adf5fd4c164cd36a0e0563f3, ptr %p, i64 0, i32 2
+call void @__blood_retain_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3(ptr nonnull %fp_6)
+  %fp_7 = getelementptr inbounds %S_1ea62756adf5fd4c164cd36a0e0563f3, ptr %p, i64 0, i32 3
+call void @__blood_retain_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3(ptr nonnull %fp_7)
+  %fp_9 = getelementptr inbounds %S_1ea62756adf5fd4c164cd36a0e0563f3, ptr %p, i64 0, i32 4
+call void @__blood_retain_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3(ptr nonnull %fp_9)
+  ret void
+}
+:@__blood_retain_t_Buf_u32_c121bdf43c350f4cd874d453a72134a39@__blood_retain_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739#%S_1ea62756adf5fd4c164cd36a0e0563f3#%S_9d3025d7a502f36de2988afb16820a3a <__blood_retain_t_Vec_JField_847514f6ae9e73710200ecd627670a76  voidptr nonnull nocapture%p	noinline Êentry:
+  %fp_0 = getelementptr inbounds %S_f1d9ef0c113a8f760899e3bcae98e7e4, ptr %p, i64 0, i32 0
+call void @__blood_retain_t_Buf_JField_70fb69690b757dda26df9af2c0849d8d(ptr nonnull %fp_0)
+  ret void
+}
+=@__blood_retain_t_Buf_JField_70fb69690b757dda26df9af2c0849d8d#%S_f1d9ef0c113a8f760899e3bcae98e7e4 :__blood_retain_t_Vec_JVal_4887d9880f3be656c523d4973c66d06d  voidptr nonnull nocapture%p	noinline Èentry:
+  %fp_0 = getelementptr inbounds %S_abe62c0d9e8192e05c94672bb5252bdd, ptr %p, i64 0, i32 0
+call void @__blood_retain_t_Buf_JVal_61c63de4c60340a4660989f81025f4df(ptr nonnull %fp_0)
+  ret void
+}
+;@__blood_retain_t_Buf_JVal_61c63de4c60340a4660989f81025f4df#%S_abe62c0d9e8192e05c94672bb5252bdd =__blood_retain_t_Vec_RunSave_7547445ec5d48f5cc9592f70aeded3c9  voidptr nonnull nocapture%palwaysinline Ëentry:
+  %fp_0 = getelementptr inbounds %S_de7c3bc7aba519de8499f527b9cf4427, ptr %p, i64 0, i32 0
+call void @__blood_retain_t_Buf_RunSave_278ce51f5bae3b4d3493e9cd065f9b1d(ptr nonnull %fp_0)
+  ret void
+}
+>@__blood_retain_t_Buf_RunSave_278ce51f5bae3b4d3493e9cd065f9b1d#%S_de7c3bc7aba519de8499f527b9cf4427 L&%EV_07e66657ef97620656441279aff06f1c_1V%EV_07e66657ef97620656441279aff06f1c_1 = type { %S_1ea62756adf5fd4c164cd36a0e0563f3 }
+&%EV_45ba08e4b82f0f6de97715e17979e006_1V%EV_45ba08e4b82f0f6de97715e17979e006_1 = type { %S_ff34891b09d483d592cfc27a30996080 }
+&%EV_488bec86e3ff53b5b40de3de60e040c9_1¿%EV_488bec86e3ff53b5b40de3de60e040c9_1 = type { i8, i8, i64, i64, i64, %S_e2c1bde2c1822eb967799e50470cc85e, %S_e2c1bde2c1822eb967799e50470cc85e, i8, %S_e2c1bde2c1822eb967799e50470cc85e, i8 }
+&%EV_488bec86e3ff53b5b40de3de60e040c9_2š%EV_488bec86e3ff53b5b40de3de60e040c9_2 = type { i8, i8, i8, i8, i64, i8, i64, i64, i64, %S_e2c1bde2c1822eb967799e50470cc85e, %S_e2c1bde2c1822eb967799e50470cc85e, %S_e2c1bde2c1822eb967799e50470cc85e, %S_e2c1bde2c1822eb967799e50470cc85e, i8, %S_e2c1bde2c1822eb967799e50470cc85e, i8 }
+&%EV_6645229dcfa47448fafa3bab9569bd84_0V%EV_6645229dcfa47448fafa3bab9569bd84_0 = type { %S_72810c7376683f857950d30767ecebe5 }
+&%EV_6645229dcfa47448fafa3bab9569bd84_1€%EV_6645229dcfa47448fafa3bab9569bd84_1 = type { %S_72810c7376683f857950d30767ecebe5, i64, %S_72810c7376683f857950d30767ecebe5 }
+&%EV_6645229dcfa47448fafa3bab9569bd84_2D%EV_6645229dcfa47448fafa3bab9569bd84_2 = type { { ptr, i64, i64 } }
+&%EV_a352f08d4e9f7cda86eaac981c13e95d_15%EV_a352f08d4e9f7cda86eaac981c13e95d_1 = type { i8 }
+&%EV_a352f08d4e9f7cda86eaac981c13e95d_29%EV_a352f08d4e9f7cda86eaac981c13e95d_2 = type { i8, i8 }
+&%EV_a352f08d4e9f7cda86eaac981c13e95d_3=%EV_a352f08d4e9f7cda86eaac981c13e95d_3 = type { i8, i8, i8 }
+&%EV_a352f08d4e9f7cda86eaac981c13e95d_49%EV_a352f08d4e9f7cda86eaac981c13e95d_4 = type { i8, i8 }
+&%EV_a352f08d4e9f7cda86eaac981c13e95d_5=%EV_a352f08d4e9f7cda86eaac981c13e95d_5 = type { i8, i8, i8 }
+&%EV_a352f08d4e9f7cda86eaac981c13e95d_69%EV_a352f08d4e9f7cda86eaac981c13e95d_6 = type { i8, i8 }
+&%EV_c82dd7bbdd50ca87e192737a85c938ed_0;%EV_c82dd7bbdd50ca87e192737a85c938ed_0 = type { i64, i32 }
+&%EV_c82dd7bbdd50ca87e192737a85c938ed_1;%EV_c82dd7bbdd50ca87e192737a85c938ed_1 = type { i32, i32 }
+'%EV_c82dd7bbdd50ca87e192737a85c938ed_10;%EV_c82dd7bbdd50ca87e192737a85c938ed_10 = type { i8, i32 }
+'%EV_c82dd7bbdd50ca87e192737a85c938ed_11<%EV_c82dd7bbdd50ca87e192737a85c938ed_11 = type { i32, i32 }
+'%EV_c82dd7bbdd50ca87e192737a85c938ed_12A%EV_c82dd7bbdd50ca87e192737a85c938ed_12 = type { i32, i32, i32 }
+'%EV_c82dd7bbdd50ca87e192737a85c938ed_13<%EV_c82dd7bbdd50ca87e192737a85c938ed_13 = type { i16, i32 }
+'%EV_c82dd7bbdd50ca87e192737a85c938ed_14\%EV_c82dd7bbdd50ca87e192737a85c938ed_14 = type { %E_aed6f95a20648b4ca2d3a80bac73ca14, i32 }
+&%EV_c82dd7bbdd50ca87e192737a85c938ed_2;%EV_c82dd7bbdd50ca87e192737a85c938ed_2 = type { i32, i32 }
+&%EV_c82dd7bbdd50ca87e192737a85c938ed_3?%EV_c82dd7bbdd50ca87e192737a85c938ed_3 = type { i64, i8, i32 }
+&%EV_c82dd7bbdd50ca87e192737a85c938ed_4?%EV_c82dd7bbdd50ca87e192737a85c938ed_4 = type { i32, i8, i32 }
+&%EV_c82dd7bbdd50ca87e192737a85c938ed_5C%EV_c82dd7bbdd50ca87e192737a85c938ed_5 = type { i64, i8, i8, i32 }
+&%EV_c82dd7bbdd50ca87e192737a85c938ed_6>%EV_c82dd7bbdd50ca87e192737a85c938ed_6 = type { i8, i8, i32 }
+&%EV_c82dd7bbdd50ca87e192737a85c938ed_7?%EV_c82dd7bbdd50ca87e192737a85c938ed_7 = type { i64, i8, i32 }
+&%EV_c82dd7bbdd50ca87e192737a85c938ed_8?%EV_c82dd7bbdd50ca87e192737a85c938ed_8 = type { i64, i8, i32 }
+&%EV_c82dd7bbdd50ca87e192737a85c938ed_9:%EV_c82dd7bbdd50ca87e192737a85c938ed_9 = type { i8, i32 }
+&%EV_d25fa06622c702ff5344cb415c91025f_1V%EV_d25fa06622c702ff5344cb415c91025f_1 = type { %S_178a4d96f191eb8882dea4bff217ad47 }
+&%EV_e5519b06a461a760a00b36e8e216ffd8_05%EV_e5519b06a461a760a00b36e8e216ffd8_0 = type { {} }
+&%EV_e5519b06a461a760a00b36e8e216ffd8_1V%EV_e5519b06a461a760a00b36e8e216ffd8_1 = type { %S_1b16bd63072f29725a5cdee50f9d2382 }
+&%EV_fb2133338b229f0e4b31a6ab11635dc5_1G%EV_fb2133338b229f0e4b31a6ab11635dc5_1 = type { i8, i64, i8, i64, i8 }
+&%EV_fb2133338b229f0e4b31a6ab11635dc5_2T%EV_fb2133338b229f0e4b31a6ab11635dc5_2 = type { i8, i64, i8, i8, i64, i8, i8, i64 }
+&%EV_fb2133338b229f0e4b31a6ab11635dc5_3=%EV_fb2133338b229f0e4b31a6ab11635dc5_3 = type { i8, i8, i8 }
+#%E_07e66657ef97620656441279aff06f1c?%E_07e66657ef97620656441279aff06f1c = type { i8, [244 x i64] }
+#%E_1c493d35165291f4150132cce24d76d6>%E_1c493d35165291f4150132cce24d76d6 = type { i8, [18 x i64] }
+#%E_45ba08e4b82f0f6de97715e17979e006>%E_45ba08e4b82f0f6de97715e17979e006 = type { i8, [27 x i64] }
+#%E_488bec86e3ff53b5b40de3de60e040c9>%E_488bec86e3ff53b5b40de3de60e040c9 = type { i8, [23 x i64] }
+#%E_6645229dcfa47448fafa3bab9569bd84>%E_6645229dcfa47448fafa3bab9569bd84 = type { i8, [19 x i64] }
+#%E_a352f08d4e9f7cda86eaac981c13e95d<%E_a352f08d4e9f7cda86eaac981c13e95d = type { i8, [3 x i8] }
+#%E_aed6f95a20648b4ca2d3a80bac73ca14<%E_aed6f95a20648b4ca2d3a80bac73ca14 = type { i8, [1 x i8] }
+#%E_c82dd7bbdd50ca87e192737a85c938ed=%E_c82dd7bbdd50ca87e192737a85c938ed = type { i8, [2 x i64] }
+#%E_c9d77b5c0dc71ad17a4b70f5f158e685=%E_c9d77b5c0dc71ad17a4b70f5f158e685 = type { i8, [1 x i32] }
+#%E_d25fa06622c702ff5344cb415c91025f>%E_d25fa06622c702ff5344cb415c91025f = type { i8, [26 x i64] }
+#%E_d3bd1c0e2e7fdbef5a36250bb69cb01a<%E_d3bd1c0e2e7fdbef5a36250bb69cb01a = type { i8, [1 x i8] }
+#%E_e5519b06a461a760a00b36e8e216ffd8=%E_e5519b06a461a760a00b36e8e216ffd8 = type { i8, [4 x i64] }
+#%E_fb2133338b229f0e4b31a6ab11635dc5=%E_fb2133338b229f0e4b31a6ab11635dc5 = type { i8, [6 x i64] }
+#%S_0749c9815f8f704654673069d87c04f1¥%S_0749c9815f8f704654673069d87c04f1 = type { { ptr, i64, i64 }, %S_abe62c0d9e8192e05c94672bb5252bdd, %S_f1d9ef0c113a8f760899e3bcae98e7e4, i64, i64, double, i8, i8 }
+#%S_0ac42e13801f648b60f2ea9bd7c65c3aì%S_0ac42e13801f648b60f2ea9bd7c65c3a = type { { ptr, i64, i64 }, { ptr, i64, i64 }, { ptr, i64, i64 }, { ptr, i64, i64 }, { ptr, i64, i64 }, i64, %S_abe5d67e0a6db482cdb7639976f687fc, %S_abe5d67e0a6db482cdb7639976f687fc, [328 x i8], i8 }
+#%S_178a4d96f191eb8882dea4bff217ad47‹%S_178a4d96f191eb8882dea4bff217ad47 = type { %E_6645229dcfa47448fafa3bab9569bd84, %S_de7c3bc7aba519de8499f527b9cf4427, i64, i64, i16, i8 }
+#%S_1b16bd63072f29725a5cdee50f9d2382f%S_1b16bd63072f29725a5cdee50f9d2382 = type { { ptr, i64, i64 }, %E_c9d77b5c0dc71ad17a4b70f5f158e685 }
+#%S_1c78ad3a9440da2759416098beb72decX%S_1c78ad3a9440da2759416098beb72dec = type { %S_a7a50eabf7feeab72d977b6364e4faab, i64 }
+#%S_1ea62756adf5fd4c164cd36a0e0563f3Ê%S_1ea62756adf5fd4c164cd36a0e0563f3 = type { %S_9d3025d7a502f36de2988afb16820a3a, { ptr, i64, i64 }, { ptr, i64, i64 }, { ptr, i64, i64 }, { ptr, i64, i64 }, i64, i64, [257 x i32], [256 x i8], i8, i8 }
+#%S_25e76324a0948c6293932e3ad68c191bS%S_25e76324a0948c6293932e3ad68c191b = type { %S_3cf0388fc28d5586816bb811cf88d562 }
+#%S_3cf0388fc28d5586816bb811cf88d562F%S_3cf0388fc28d5586816bb811cf88d562 = type { { ptr, i64, i64 }, i64 }
+#%S_3f24a8c417900b3239f2b5be50ae4693±%S_3f24a8c417900b3239f2b5be50ae4693 = type { %S_a43623d2adba4ebb443e414226b82dd4, %E_07e66657ef97620656441279aff06f1c, %E_45ba08e4b82f0f6de97715e17979e006, %E_488bec86e3ff53b5b40de3de60e040c9, %S_8169f545d222296c90204beb9b0b46b3, %E_1c493d35165291f4150132cce24d76d6, %S_5036b4545ebf0fdd413ac9677d7387f2, %S_5036b4545ebf0fdd413ac9677d7387f2, %E_fb2133338b229f0e4b31a6ab11635dc5, { ptr, i64, i64 }, { ptr, i64, i64 }, { ptr, i64, i64 }, i64, i64, i64, %E_a352f08d4e9f7cda86eaac981c13e95d, %E_d3bd1c0e2e7fdbef5a36250bb69cb01a, i8, i8, i8, i8, i8, i8, i8, i8, i8 }
+#%S_5036b4545ebf0fdd413ac9677d7387f2~%S_5036b4545ebf0fdd413ac9677d7387f2 = type { { ptr, i64, i64 }, { ptr, i64, i64 }, { ptr, i64, i64 }, { ptr, i64, i64 }, i8 }
+#%S_6e6d27cd4364f7953e0ac1c5fb66dc0e<%S_6e6d27cd4364f7953e0ac1c5fb66dc0e = type { i32, i32, i8 }
+#%S_72810c7376683f857950d30767ecebe5_%S_72810c7376683f857950d30767ecebe5 = type { [4 x i64], [16 x i8], [16 x i8], i8, i8, i8, i8 }
+#%S_779b1159c4e82d00d399806ff5ee7ad6H%S_779b1159c4e82d00d399806ff5ee7ad6 = type { i16, i16, i8, i8, i8, i8 }
+#%S_8169f545d222296c90204beb9b0b46b3d%S_8169f545d222296c90204beb9b0b46b3 = type { { ptr, i64, i64 }, { ptr, i64, i64 }, [128 x i8], i8 }
+#%S_83b0c4f7160cb83e9b09c8ad1393d70bB%S_83b0c4f7160cb83e9b09c8ad1393d70b = type { i64, i64, i64, i64 }
+#%S_853dc2536dcc07886c089f08b37b9d1d=%S_853dc2536dcc07886c089f08b37b9d1d = type { i32, i32, i32 }
+#%S_9d3025d7a502f36de2988afb16820a3a‚%S_9d3025d7a502f36de2988afb16820a3a = type { i64, i64, i64, i64, [32 x i8], [32 x i8], [32 x i8], [32 x i8], [32 x i8], [32 x i8], [32 x i8], [32 x i8], [32 x i8], [32 x i8], [32 x i8], [32 x i8], [32 x i8], [32 x i8], [32 x i8], [32 x i8], i8, i8, i8, i8 }
+#%S_a43623d2adba4ebb443e414226b82dd4—%S_a43623d2adba4ebb443e414226b82dd4 = type { %E_07e66657ef97620656441279aff06f1c, %E_d25fa06622c702ff5344cb415c91025f, %E_488bec86e3ff53b5b40de3de60e040c9, %E_fb2133338b229f0e4b31a6ab11635dc5, { ptr, i64, i64 }, { ptr, i64, i64 }, { ptr, i64, i64 }, { ptr, i64, i64 }, { ptr, i64, i64 }, i64, i64, i64, i64, i32, i32, [16 x i8], %E_a352f08d4e9f7cda86eaac981c13e95d, i8, i8, i8, i8, i8, i8, i8, i8, i8, i8 }
+#%S_a7a50eabf7feeab72d977b6364e4faab8%S_a7a50eabf7feeab72d977b6364e4faab = type { i64, i64 }
+#%S_abe5d67e0a6db482cdb7639976f687fce%S_abe5d67e0a6db482cdb7639976f687fc = type { [16 x i32], [1024 x i16], [288 x i16], [17 x i16], i8 }
+#%S_abe62c0d9e8192e05c94672bb5252bddA%S_abe62c0d9e8192e05c94672bb5252bdd = type { { ptr, i64, i64 } }
+#%S_b559834803c3a7e620438893e708245dB%S_b559834803c3a7e620438893e708245d = type { i32, i32, i32, i32 }
+#%S_c7c1e8684c826ccb591817090e1d08593%S_c7c1e8684c826ccb591817090e1d0859 = type { i64 }
+#%S_d3c942831f8d0fec175625369a27d351f%S_d3c942831f8d0fec175625369a27d351 = type { %S_0749c9815f8f704654673069d87c04f1, { ptr, i64, i64 } }
+#%S_de7c3bc7aba519de8499f527b9cf4427A%S_de7c3bc7aba519de8499f527b9cf4427 = type { { ptr, i64, i64 } }
+#%S_e2c1bde2c1822eb967799e50470cc85e<%S_e2c1bde2c1822eb967799e50470cc85e = type { i64, i64, i8 }
+#%S_e8619456fe3b980b898b12e62f75b7d4A%S_e8619456fe3b980b898b12e62f75b7d4 = type { { ptr, i64, i64 } }
+#%S_f1d9ef0c113a8f760899e3bcae98e7e4A%S_f1d9ef0c113a8f760899e3bcae98e7e4 = type { { ptr, i64, i64 } }
+#%S_ff34891b09d483d592cfc27a30996080Ù%S_ff34891b09d483d592cfc27a30996080 = type { { ptr, i64, i64 }, { ptr, i64, i64 }, { ptr, i64, i64 }, { ptr, i64, i64 }, { ptr, i64, i64 }, { ptr, i64, i64 }, { ptr, i64, i64 }, i64, [32 x i8], [3 x i8], i8, i8, i8 }
+!0,!0 = !{!"branch_weights", i32 1, i32 10000}
+!1,!1 = !{!"branch_weights", i32 10000, i32 1}
+attributes #0attributes #0 = { nounwind "frame-pointer"="non-leaf" "less-precise-fpmad"="false" "no-infs-fp-math"="false" "no-nans-fp-math"="false" "unsafe-fp-math"="false" "probe-stack"="inline-asm" "stack-probe-size"="4096" "warn-stack-size"="16777216" "target-cpu"="x86-64-v3" }
+attributes #1+attributes #1 = { cold noreturn nounwind }
+W>@__blood_dispose_t_Buf_JField_70fb69690b757dda26df9af2c0849d8dmdeclare hidden void @__blood_dispose_t_Buf_JField_70fb69690b757dda26df9af2c0849d8d(ptr nonnull nocapture) #0
+<@__blood_dispose_t_Buf_JVal_61c63de4c60340a4660989f81025f4dfkdeclare hidden void @__blood_dispose_t_Buf_JVal_61c63de4c60340a4660989f81025f4df(ptr nonnull nocapture) #0
+<@__blood_drop_t_AhoCorasick_13c98221d28e5d706eee6f5d2271813ftdeclare hidden void @__blood_drop_t_AhoCorasick_13c98221d28e5d706eee6f5d2271813f(ptr nonnull nocapture) noinline #0
+9@__blood_drop_t_Alphabet_19ee521fb338056289367bd1f8cd774aqdeclare hidden void @__blood_drop_t_Alphabet_19ee521fb338056289367bd1f8cd774a(ptr nonnull nocapture) noinline #0
+;@__blood_drop_t_Buf_AcEdge_5cf42c558389e850735bc4575c7e1d86wdeclare hidden void @__blood_drop_t_Buf_AcEdge_5cf42c558389e850735bc4575c7e1d86(ptr nonnull nocapture) alwaysinline #0
+;@__blood_drop_t_Buf_AcNode_a5ccd98c492cf13ee63fafd62225fad5wdeclare hidden void @__blood_drop_t_Buf_AcNode_a5ccd98c492cf13ee63fafd62225fad5(ptr nonnull nocapture) alwaysinline #0
+:@__blood_drop_t_Buf_AcOut_e52e9a5f5748cd2fb7acffb243a60798vdeclare hidden void @__blood_drop_t_Buf_AcOut_e52e9a5f5748cd2fb7acffb243a60798(ptr nonnull nocapture) alwaysinline #0
+>@__blood_drop_t_Buf_BitWriter_14bc418ce617b77b3fe50cc4b921c21ezdeclare hidden void @__blood_drop_t_Buf_BitWriter_14bc418ce617b77b3fe50cc4b921c21e(ptr nonnull nocapture) alwaysinline #0
+@@__blood_drop_t_Buf_ByteMask256_ff4cefa218b6c831d67bf83c321bc4f9|declare hidden void @__blood_drop_t_Buf_ByteMask256_ff4cefa218b6c831d67bf83c321bc4f9(ptr nonnull nocapture) alwaysinline #0
+;@__blood_drop_t_Buf_JField_70fb69690b757dda26df9af2c0849d8dsdeclare hidden void @__blood_drop_t_Buf_JField_70fb69690b757dda26df9af2c0849d8d(ptr nonnull nocapture) noinline #0
+9@__blood_drop_t_Buf_JVal_61c63de4c60340a4660989f81025f4dfqdeclare hidden void @__blood_drop_t_Buf_JVal_61c63de4c60340a4660989f81025f4df(ptr nonnull nocapture) noinline #0
+;@__blood_drop_t_Buf_PikeOp_a89a21934f5a3e8e1ab338a42465fab2wdeclare hidden void @__blood_drop_t_Buf_PikeOp_a89a21934f5a3e8e1ab338a42465fab2(ptr nonnull nocapture) alwaysinline #0
+<@__blood_drop_t_Buf_RunSave_278ce51f5bae3b4d3493e9cd065f9b1dxdeclare hidden void @__blood_drop_t_Buf_RunSave_278ce51f5bae3b4d3493e9cd065f9b1d(ptr nonnull nocapture) alwaysinline #0
+8@__blood_drop_t_Buf_Set_84fd00f382e41538fd5995501fe22593pdeclare hidden void @__blood_drop_t_Buf_Set_84fd00f382e41538fd5995501fe22593(ptr nonnull nocapture) noinline #0
+9@__blood_drop_t_Buf_Step_4f3443de12533759aced458e72ca7c74udeclare hidden void @__blood_drop_t_Buf_Step_4f3443de12533759aced458e72ca7c74(ptr nonnull nocapture) alwaysinline #0
+8@__blood_drop_t_Buf_Str_d0da85a0f3415bd9d81404b16c19dbdfpdeclare hidden void @__blood_drop_t_Buf_Str_d0da85a0f3415bd9d81404b16c19dbdf(ptr nonnull nocapture) noinline #0
+8@__blood_drop_t_Buf_u16_18c523e7645822a97a90aaff3667b22atdeclare hidden void @__blood_drop_t_Buf_u16_18c523e7645822a97a90aaff3667b22a(ptr nonnull nocapture) alwaysinline #0
+8@__blood_drop_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3tdeclare hidden void @__blood_drop_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3(ptr nonnull nocapture) alwaysinline #0
+8@__blood_drop_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05ftdeclare hidden void @__blood_drop_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05f(ptr nonnull nocapture) alwaysinline #0
+7@__blood_drop_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739sdeclare hidden void @__blood_drop_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739(ptr nonnull nocapture) alwaysinline #0
+6@__blood_drop_t_Bytes_131a88284eaa7567715e900ef284ab40rdeclare hidden void @__blood_drop_t_Bytes_131a88284eaa7567715e900ef284ab40(ptr nonnull nocapture) alwaysinline #0
+;@__blood_drop_t_CountedRun_6acf65787ff8337d4de54eff44e24933sdeclare hidden void @__blood_drop_t_CountedRun_6acf65787ff8337d4de54eff44e24933(ptr nonnull nocapture) noinline #0
+4@__blood_drop_t_Dfa_566101d5b61392d1b854ab4eacaa1e2bldeclare hidden void @__blood_drop_t_Dfa_566101d5b61392d1b854ab4eacaa1e2b(ptr nonnull nocapture) noinline #0
+8@__blood_drop_t_IoError_15aba5179e981c717f93dfd9b93798eftdeclare hidden void @__blood_drop_t_IoError_15aba5179e981c717f93dfd9b93798ef(ptr nonnull nocapture) alwaysinline #0
+7@__blood_drop_t_JField_311c1072e8051f2d52859dd5990f8d89odeclare hidden void @__blood_drop_t_JField_311c1072e8051f2d52859dd5990f8d89(ptr nonnull nocapture) noinline #0
+5@__blood_drop_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c6mdeclare hidden void @__blood_drop_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c6(ptr nonnull nocapture) noinline #0
+C@__blood_drop_t_Option_AhoCorasick_37bcc189dc9f546735fc581d3c0003e4{declare hidden void @__blood_drop_t_Option_AhoCorasick_37bcc189dc9f546735fc581d3c0003e4(ptr nonnull nocapture) noinline #0
+B@__blood_drop_t_Option_CountedRun_4c81f6de395f9206fcf0c365d69f5765zdeclare hidden void @__blood_drop_t_Option_CountedRun_4c81f6de395f9206fcf0c365d69f5765(ptr nonnull nocapture) noinline #0
+=@__blood_drop_t_Option_Teddy_b07f36712eba40fe459d2a593bb3df4eudeclare hidden void @__blood_drop_t_Option_Teddy_b07f36712eba40fe459d2a593bb3df4e(ptr nonnull nocapture) noinline #0
+9@__blood_drop_t_PikeProg_b73d640566024db931c41bab71bffae5qdeclare hidden void @__blood_drop_t_PikeProg_b73d640566024db931c41bab71bffae5(ptr nonnull nocapture) noinline #0
+8@__blood_drop_t_RunAtom_6e1cf233fb35592f3e4402da00cc496bpdeclare hidden void @__blood_drop_t_RunAtom_6e1cf233fb35592f3e4402da00cc496b(ptr nonnull nocapture) noinline #0
+:@__blood_drop_t_RunGroups_48eccc9696285e661befa9e8ac7777d5rdeclare hidden void @__blood_drop_t_RunGroups_48eccc9696285e661befa9e8ac7777d5(ptr nonnull nocapture) noinline #0
+4@__blood_drop_t_Set_061ccd3d01edbbf0d76c25f0a7de3afdpdeclare hidden void @__blood_drop_t_Set_061ccd3d01edbbf0d76c25f0a7de3afd(ptr nonnull nocapture) alwaysinline #0
+4@__blood_drop_t_Str_ba7992b8bbece8fbe2a98561824a235apdeclare hidden void @__blood_drop_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull nocapture) alwaysinline #0
+6@__blood_drop_t_Teddy_726879a97abcab5b03f3c61e9574537andeclare hidden void @__blood_drop_t_Teddy_726879a97abcab5b03f3c61e9574537a(ptr nonnull nocapture) noinline #0
+;@__blood_drop_t_Vec_JField_847514f6ae9e73710200ecd627670a76sdeclare hidden void @__blood_drop_t_Vec_JField_847514f6ae9e73710200ecd627670a76(ptr nonnull nocapture) noinline #0
+9@__blood_drop_t_Vec_JVal_4887d9880f3be656c523d4973c66d06dqdeclare hidden void @__blood_drop_t_Vec_JVal_4887d9880f3be656c523d4973c66d06d(ptr nonnull nocapture) noinline #0
+<@__blood_drop_t_Vec_RunSave_7547445ec5d48f5cc9592f70aeded3c9xdeclare hidden void @__blood_drop_t_Vec_RunSave_7547445ec5d48f5cc9592f70aeded3c9(ptr nonnull nocapture) alwaysinline #0
+=@__blood_rehome_t_CountedRun_6acf65787ff8337d4de54eff44e24933xdeclare hidden void @__blood_rehome_t_CountedRun_6acf65787ff8337d4de54eff44e24933(ptr nonnull, ptr nonnull) noinline #0
+:@__blood_rehome_t_IoError_15aba5179e981c717f93dfd9b93798efudeclare hidden void @__blood_rehome_t_IoError_15aba5179e981c717f93dfd9b93798ef(ptr nonnull, ptr nonnull) noinline #0
+7@__blood_rehome_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c6rdeclare hidden void @__blood_rehome_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c6(ptr nonnull, ptr nonnull) noinline #0
+D@__blood_rehome_t_Option_CountedRun_4c81f6de395f9206fcf0c365d69f5765declare hidden void @__blood_rehome_t_Option_CountedRun_4c81f6de395f9206fcf0c365d69f5765(ptr nonnull, ptr nonnull) noinline #0
+;@__blood_rehome_t_PikeProg_b73d640566024db931c41bab71bffae5vdeclare hidden void @__blood_rehome_t_PikeProg_b73d640566024db931c41bab71bffae5(ptr nonnull, ptr nonnull) noinline #0
+:@__blood_rehome_t_RunAtom_6e1cf233fb35592f3e4402da00cc496budeclare hidden void @__blood_rehome_t_RunAtom_6e1cf233fb35592f3e4402da00cc496b(ptr nonnull, ptr nonnull) noinline #0
+6@__blood_rehome_t_Str_ba7992b8bbece8fbe2a98561824a235audeclare hidden void @__blood_rehome_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull, ptr nonnull) alwaysinline #0
+>@__blood_retain_t_AhoCorasick_13c98221d28e5d706eee6f5d2271813fvdeclare hidden void @__blood_retain_t_AhoCorasick_13c98221d28e5d706eee6f5d2271813f(ptr nonnull nocapture) noinline #0
+;@__blood_retain_t_Alphabet_19ee521fb338056289367bd1f8cd774asdeclare hidden void @__blood_retain_t_Alphabet_19ee521fb338056289367bd1f8cd774a(ptr nonnull nocapture) noinline #0
+=@__blood_retain_t_Buf_AcEdge_5cf42c558389e850735bc4575c7e1d86ydeclare hidden void @__blood_retain_t_Buf_AcEdge_5cf42c558389e850735bc4575c7e1d86(ptr nonnull nocapture) alwaysinline #0
+=@__blood_retain_t_Buf_AcNode_a5ccd98c492cf13ee63fafd62225fad5ydeclare hidden void @__blood_retain_t_Buf_AcNode_a5ccd98c492cf13ee63fafd62225fad5(ptr nonnull nocapture) alwaysinline #0
+<@__blood_retain_t_Buf_AcOut_e52e9a5f5748cd2fb7acffb243a60798xdeclare hidden void @__blood_retain_t_Buf_AcOut_e52e9a5f5748cd2fb7acffb243a60798(ptr nonnull nocapture) alwaysinline #0
+@@__blood_retain_t_Buf_BitWriter_14bc418ce617b77b3fe50cc4b921c21e|declare hidden void @__blood_retain_t_Buf_BitWriter_14bc418ce617b77b3fe50cc4b921c21e(ptr nonnull nocapture) alwaysinline #0
+B@__blood_retain_t_Buf_ByteMask256_ff4cefa218b6c831d67bf83c321bc4f9~declare hidden void @__blood_retain_t_Buf_ByteMask256_ff4cefa218b6c831d67bf83c321bc4f9(ptr nonnull nocapture) alwaysinline #0
+=@__blood_retain_t_Buf_JField_70fb69690b757dda26df9af2c0849d8dudeclare hidden void @__blood_retain_t_Buf_JField_70fb69690b757dda26df9af2c0849d8d(ptr nonnull nocapture) noinline #0
+;@__blood_retain_t_Buf_JVal_61c63de4c60340a4660989f81025f4dfsdeclare hidden void @__blood_retain_t_Buf_JVal_61c63de4c60340a4660989f81025f4df(ptr nonnull nocapture) noinline #0
+=@__blood_retain_t_Buf_PikeOp_a89a21934f5a3e8e1ab338a42465fab2ydeclare hidden void @__blood_retain_t_Buf_PikeOp_a89a21934f5a3e8e1ab338a42465fab2(ptr nonnull nocapture) alwaysinline #0
+>@__blood_retain_t_Buf_RunSave_278ce51f5bae3b4d3493e9cd065f9b1dzdeclare hidden void @__blood_retain_t_Buf_RunSave_278ce51f5bae3b4d3493e9cd065f9b1d(ptr nonnull nocapture) alwaysinline #0
+:@__blood_retain_t_Buf_Set_84fd00f382e41538fd5995501fe22593rdeclare hidden void @__blood_retain_t_Buf_Set_84fd00f382e41538fd5995501fe22593(ptr nonnull nocapture) noinline #0
+;@__blood_retain_t_Buf_Step_4f3443de12533759aced458e72ca7c74wdeclare hidden void @__blood_retain_t_Buf_Step_4f3443de12533759aced458e72ca7c74(ptr nonnull nocapture) alwaysinline #0
+:@__blood_retain_t_Buf_Str_d0da85a0f3415bd9d81404b16c19dbdfrdeclare hidden void @__blood_retain_t_Buf_Str_d0da85a0f3415bd9d81404b16c19dbdf(ptr nonnull nocapture) noinline #0
+:@__blood_retain_t_Buf_u16_18c523e7645822a97a90aaff3667b22avdeclare hidden void @__blood_retain_t_Buf_u16_18c523e7645822a97a90aaff3667b22a(ptr nonnull nocapture) alwaysinline #0
+:@__blood_retain_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3vdeclare hidden void @__blood_retain_t_Buf_u32_c121bdf43c350f4cd874d453a72134a3(ptr nonnull nocapture) alwaysinline #0
+:@__blood_retain_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05fvdeclare hidden void @__blood_retain_t_Buf_u64_53c25bd8c5cd568543afb1cfbb68d05f(ptr nonnull nocapture) alwaysinline #0
+9@__blood_retain_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739udeclare hidden void @__blood_retain_t_Buf_u8_b7cb056e25b4444f47a3fa38f7535739(ptr nonnull nocapture) alwaysinline #0
+8@__blood_retain_t_Bytes_131a88284eaa7567715e900ef284ab40tdeclare hidden void @__blood_retain_t_Bytes_131a88284eaa7567715e900ef284ab40(ptr nonnull nocapture) alwaysinline #0
+=@__blood_retain_t_CountedRun_6acf65787ff8337d4de54eff44e24933udeclare hidden void @__blood_retain_t_CountedRun_6acf65787ff8337d4de54eff44e24933(ptr nonnull nocapture) noinline #0
+6@__blood_retain_t_Dfa_566101d5b61392d1b854ab4eacaa1e2bndeclare hidden void @__blood_retain_t_Dfa_566101d5b61392d1b854ab4eacaa1e2b(ptr nonnull nocapture) noinline #0
+:@__blood_retain_t_IoError_15aba5179e981c717f93dfd9b93798efvdeclare hidden void @__blood_retain_t_IoError_15aba5179e981c717f93dfd9b93798ef(ptr nonnull nocapture) alwaysinline #0
+9@__blood_retain_t_JField_311c1072e8051f2d52859dd5990f8d89qdeclare hidden void @__blood_retain_t_JField_311c1072e8051f2d52859dd5990f8d89(ptr nonnull nocapture) noinline #0
+7@__blood_retain_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c6odeclare hidden void @__blood_retain_t_JVal_c7a26fdf3ccbc3a83992d578c94b99c6(ptr nonnull nocapture) noinline #0
+E@__blood_retain_t_Option_AhoCorasick_37bcc189dc9f546735fc581d3c0003e4}declare hidden void @__blood_retain_t_Option_AhoCorasick_37bcc189dc9f546735fc581d3c0003e4(ptr nonnull nocapture) noinline #0
+D@__blood_retain_t_Option_CountedRun_4c81f6de395f9206fcf0c365d69f5765|declare hidden void @__blood_retain_t_Option_CountedRun_4c81f6de395f9206fcf0c365d69f5765(ptr nonnull nocapture) noinline #0
+?@__blood_retain_t_Option_Teddy_b07f36712eba40fe459d2a593bb3df4ewdeclare hidden void @__blood_retain_t_Option_Teddy_b07f36712eba40fe459d2a593bb3df4e(ptr nonnull nocapture) noinline #0
+;@__blood_retain_t_PikeProg_b73d640566024db931c41bab71bffae5sdeclare hidden void @__blood_retain_t_PikeProg_b73d640566024db931c41bab71bffae5(ptr nonnull nocapture) noinline #0
+:@__blood_retain_t_RunAtom_6e1cf233fb35592f3e4402da00cc496brdeclare hidden void @__blood_retain_t_RunAtom_6e1cf233fb35592f3e4402da00cc496b(ptr nonnull nocapture) noinline #0
+<@__blood_retain_t_RunGroups_48eccc9696285e661befa9e8ac7777d5tdeclare hidden void @__blood_retain_t_RunGroups_48eccc9696285e661befa9e8ac7777d5(ptr nonnull nocapture) noinline #0
+6@__blood_retain_t_Set_061ccd3d01edbbf0d76c25f0a7de3afdrdeclare hidden void @__blood_retain_t_Set_061ccd3d01edbbf0d76c25f0a7de3afd(ptr nonnull nocapture) alwaysinline #0
+6@__blood_retain_t_Str_ba7992b8bbece8fbe2a98561824a235ardeclare hidden void @__blood_retain_t_Str_ba7992b8bbece8fbe2a98561824a235a(ptr nonnull nocapture) alwaysinline #0
+8@__blood_retain_t_Teddy_726879a97abcab5b03f3c61e9574537apdeclare hidden void @__blood_retain_t_Teddy_726879a97abcab5b03f3c61e9574537a(ptr nonnull nocapture) noinline #0
+=@__blood_retain_t_Vec_JField_847514f6ae9e73710200ecd627670a76udeclare hidden void @__blood_retain_t_Vec_JField_847514f6ae9e73710200ecd627670a76(ptr nonnull nocapture) noinline #0
+;@__blood_retain_t_Vec_JVal_4887d9880f3be656c523d4973c66d06dsdeclare hidden void @__blood_retain_t_Vec_JVal_4887d9880f3be656c523d4973c66d06d(ptr nonnull nocapture) noinline #0
+>@__blood_retain_t_Vec_RunSave_7547445ec5d48f5cc9592f70aeded3c9zdeclare hidden void @__blood_retain_t_Vec_RunSave_7547445ec5d48f5cc9592f70aeded3c9(ptr nonnull nocapture) alwaysinline #0
+@__blood_schedule_cloneXdeclare hidden void @__blood_schedule_clone(ptr nonnull, ptr nonnull) noinline nounwind
+@__blood_schedule_dropWdeclare hidden void @__blood_schedule_drop(ptr nonnull, ptr nonnull) noinline nounwind
+C@blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c½declare hidden fastcc { i64, i64, i64 } @blood$std.rt.buf_copy_val_aligned$7eece1b599e48ec6b73fc9fc5b2ebe2c(i64 noundef, i64 noundef, i64 noundef, i64 noundef, i64 noundef, i64 noundef) #0
+=@blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6declare hidden fastcc i8 @blood$std.rt.buf_free_sized$1203f36ed98341213441a5574d6ba7e6(i64 noundef, i64 noundef, i64 noundef) #0
+<@blood$std.rt.str_clone_val$8548db5de700d38fb14206914ccef549declare hidden fastcc { i64, i64, i64 } @blood$std.rt.str_clone_val$8548db5de700d38fb14206914ccef549(i64 noundef, i64 noundef, i64 noundef) #0
+;@blood$std.rt.str_free_val$a33ad74bf3df0b1d99e95b1e8d6d1070rdeclare hidden fastcc i8 @blood$std.rt.str_free_val$a33ad74bf3df0b1d99e95b1e8d6d1070(i64 noundef, i64 noundef) #0
