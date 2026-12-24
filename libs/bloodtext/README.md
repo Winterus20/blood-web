@@ -1,4 +1,4 @@
-# blood-textcompat
+# bloodtext
 
 Python-compatible text helpers for Blood: Unicode whitespace handling, HTML
 tag stripping and snippet clipping, Turkish-aware case folding, code-point
@@ -7,7 +7,7 @@ free library (namespace `bloodtext`) that reproduces the behavior of the
 Python string/regex/`hashlib` helpers used by the `blood-web` pipeline so
 cache keys, snippets and search folding match byte for byte.
 
-- Package: `blood-textcompat` (`package.blood` name, version `0.1.0`)
+- Package: `bloodtext` (`package.blood` name, version `0.1.0`)
 - Namespace: `bloodtext` (example namespace: `bloodtext.examples`)
 - Requirements: Blood 0.0.22, standard library only
 - Capabilities: none — every function is pure, deterministic and offline
@@ -65,12 +65,12 @@ Consume the package from this monorepo with a pinned Git tag and the package
 subdirectory path:
 
 ```sh
-blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/blood-textcompat
+blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/bloodtext
 ```
 
 The upstream repository is `github:Winterus20/blood-web`; replace the owner for your own fork. Keep the tag or revision pinned for reproducible builds.
 
-Local workspace use: `libs/blood-textcompat` is already a member of the root
+Local workspace use: `libs/bloodtext` is already a member of the root
 `workspace.blood`. A package inside this workspace declares its dependency in
 its manifest and calls the namespace directly:
 
@@ -79,7 +79,7 @@ its manifest and calls the namespace directly:
 Package {
     name: "my-app"
     deps: [
-        Dep { name: "blood-textcompat", source: .Path { path: "../../libs/blood-textcompat" } }
+        Dep { name: "bloodtext", source: .Path { path: "../../libs/bloodtext" } }
     ]
 }
 ```
@@ -89,7 +89,7 @@ let snippet = bloodtext.clip("<p>Hello <b>world</b></p>", 320u64)
 let key = bloodtext.md5_hex(bloodtext.fold_text("İstanbul"))
 ```
 
-For a project outside this repository, `blood pkg add ../blood-web/libs/blood-textcompat`
+For a project outside this repository, `blood pkg add ../blood-web/libs/bloodtext`
 adds the same local checkout path.
 
 ## Usage example
@@ -151,7 +151,7 @@ structs, enums or constants, and no function declares `needs` or `fails`.
 
 ## Tests
 
-- From the package directory: `cd libs/blood-textcompat && blood check`
+- From the package directory: `cd libs/bloodtext && blood check`
 - From the repository root: `blood check` and `blood test`
 - The package tests include generated Python-oracle vectors for every function
   (MD5, code-point length/truncation, HTML stripping, clipping, whitespace

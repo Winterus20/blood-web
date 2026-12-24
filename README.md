@@ -13,13 +13,13 @@ toolchain `0.0.22` with HTTP grants.
 
 | Package | Namespace(s) | Role |
 |---|---|---|
-| [`libs/blood-textcompat`](libs/blood-textcompat) | `bloodtext` | Python-compatible md5 keys, character lengths, truncation, strip/whitespace collapsing, HTML stripping and Turkish-aware text folding. |
-| [`libs/blood-pyjson`](libs/blood-pyjson) | `bloodjson` | Ordered JSON value model with Python-compatible parse/dump formatting, sorting, duplicate keys and NaN/Infinity handling. |
-| [`libs/blood-html`](libs/blood-html) | `bloodhtml`, `bloodhtml.links`, `bloodhtml.charset` | HTML tokenizer/tree builder, entities, CSS selector subset, link extraction and charset detection. |
-| [`libs/blood-extract`](libs/blood-extract) | `bloodextract` | Readability-style main-content extraction, metadata/JSON-LD recovery, boilerplate pruning and Markdown/text rendering. |
-| [`libs/blood-transport`](libs/blood-transport) | `bloodtransport` | Transport service types plus the live streaming HTTP transport used by fetch and search. |
-| [`libs/blood-preflight`](libs/blood-preflight) | `bloodpreflight` | URL scheme checks, private/link-local IP and DNS classification, and robots.txt evaluation. |
-| [`libs/blood-url`](libs/blood-url) | `bloodurl` | URL normalization, site filtering, search query helpers and result deduplication. |
+| [`libs/bloodtext`](libs/bloodtext) | `bloodtext` | Python-compatible md5 keys, character lengths, truncation, strip/whitespace collapsing, HTML stripping and Turkish-aware text folding. |
+| [`libs/bloodjson`](libs/bloodjson) | `bloodjson` | Ordered JSON value model with Python-compatible parse/dump formatting, sorting, duplicate keys and NaN/Infinity handling. |
+| [`libs/bloodhtml`](libs/bloodhtml) | `bloodhtml`, `bloodhtml.links`, `bloodhtml.charset` | HTML tokenizer/tree builder, entities, CSS selector subset, link extraction and charset detection. |
+| [`libs/bloodextract`](libs/bloodextract) | `bloodextract` | Readability-style main-content extraction, metadata/JSON-LD recovery, boilerplate pruning and Markdown/text rendering. |
+| [`libs/bloodtransport`](libs/bloodtransport) | `bloodtransport` | Transport service types plus the live streaming HTTP transport used by fetch and search. |
+| [`libs/bloodpreflight`](libs/bloodpreflight) | `bloodpreflight` | URL scheme checks, private/link-local IP and DNS classification, and robots.txt evaluation. |
+| [`libs/bloodurl`](libs/bloodurl) | `bloodurl` | URL normalization, site filtering, search query helpers and result deduplication. |
 | [`packages/bloodweb`](packages/bloodweb) | `bloodweb.*` | Application package: `bloodweb.main` entry point, CLI, cache, search/providers, fetch/remote/batch, PDF text and doctor. |
 
 ### Consuming individual libraries
@@ -27,7 +27,7 @@ toolchain `0.0.22` with HTTP grants.
 Each library can be added to another Blood project on its own:
 
 ```sh
-blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/blood-html
+blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/bloodhtml
 ```
 
 The upstream repository is `github:Winterus20/blood-web`; replace the owner for your own fork. Keep the tag or revision pinned for reproducible builds.
@@ -139,13 +139,13 @@ Each workspace member has a README with a complete API reference, a compiled
 usage example and test instructions. The workspace suite currently has 536
 passing tests (445 ported parity baseline + 91 package/example tests).
 
-- [`libs/blood-textcompat/README.md`](libs/blood-textcompat/README.md) — `bloodtext` text compatibility helpers.
-- [`libs/blood-pyjson/README.md`](libs/blood-pyjson/README.md) — `bloodjson` ordered JSON model and Python-compatible codec.
-- [`libs/blood-html/README.md`](libs/blood-html/README.md) — `bloodhtml`, `bloodhtml.links`, `bloodhtml.charset` HTML parsing, selectors, links and charset detection.
-- [`libs/blood-extract/README.md`](libs/blood-extract/README.md) — `bloodextract` main-content extraction and Markdown/text rendering.
-- [`libs/blood-transport/README.md`](libs/blood-transport/README.md) — `bloodtransport` transport service types and live HTTP client.
-- [`libs/blood-preflight/README.md`](libs/blood-preflight/README.md) — `bloodpreflight` URL safety preflight and robots.txt evaluation.
-- [`libs/blood-url/README.md`](libs/blood-url/README.md) — `bloodurl` URL normalization, site filtering, query helpers and deduplication.
+- [`libs/bloodtext/README.md`](libs/bloodtext/README.md) — `bloodtext` text compatibility helpers.
+- [`libs/bloodjson/README.md`](libs/bloodjson/README.md) — `bloodjson` ordered JSON model and Python-compatible codec.
+- [`libs/bloodhtml/README.md`](libs/bloodhtml/README.md) — `bloodhtml`, `bloodhtml.links`, `bloodhtml.charset` HTML parsing, selectors, links and charset detection.
+- [`libs/bloodextract/README.md`](libs/bloodextract/README.md) — `bloodextract` main-content extraction and Markdown/text rendering.
+- [`libs/bloodtransport/README.md`](libs/bloodtransport/README.md) — `bloodtransport` transport service types and live HTTP client.
+- [`libs/bloodpreflight/README.md`](libs/bloodpreflight/README.md) — `bloodpreflight` URL safety preflight and robots.txt evaluation.
+- [`libs/bloodurl/README.md`](libs/bloodurl/README.md) — `bloodurl` URL normalization, site filtering, query helpers and deduplication.
 - [`packages/bloodweb/README.md`](packages/bloodweb/README.md) — `bloodweb.*` CLI application, providers, cache, fetch/batch, PDF text and doctor.
 
 ## Known deviations

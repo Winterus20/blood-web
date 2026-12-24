@@ -39,6 +39,9 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-blood-0.0.22-
 
+      - name: Fetch packages
+        run: blood pkg fetch
+
       - name: Compat vectors up to date
         run: |
           python3 tools/gen_compat_vectors.py

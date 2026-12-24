@@ -1,10 +1,10 @@
-# blood-extract
+# bloodextract
 
-`blood-extract` turns an HTML document into readable article text plus lightweight
+`bloodextract` turns an HTML document into readable article text plus lightweight
 metadata. It is a pure-Blood library with no host I/O, network or capability
 requirements: give it the HTML string, the page URL and an optional CSS selector,
 and choose between a Markdown article rendering (non-raw) or newline-joined
-visible text (raw). The package is published as `blood-extract` and exports the
+visible text (raw). The package is published as `bloodextract` and exports the
 single public namespace `bloodextract`.
 
 ## Features
@@ -27,10 +27,10 @@ single public namespace `bloodextract`.
 
 | Package | Public namespace | Dependencies |
 |---|---|---|
-| `blood-extract` | `bloodextract` | `blood-html` (`bloodhtml`), `blood-pyjson` (`bloodjson`), `blood-textcompat` (`bloodtext`) |
+| `bloodextract` | `bloodextract` | `bloodhtml` (`bloodhtml`), `bloodjson` (`bloodjson`), `bloodtext` (`bloodtext`) |
 
 The dependencies are ordinary path dependencies in the workspace, and none of
-them declare capabilities. `blood-extract` itself declares no `needs`, `fails`
+them declare capabilities. `bloodextract` itself declares no `needs`, `fails`
 or `caps`; it never touches the filesystem, clock, environment or network.
 
 ## Installation and use
@@ -41,7 +41,7 @@ Add this library to another Blood project with the repository URL, a pinned tag
 and the package path:
 
 ```sh
-blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/blood-extract
+blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/bloodextract
 ```
 
 The upstream repository is `github:Winterus20/blood-web`; replace the owner for your own fork. Keep the tag or revision pinned for reproducible builds.
@@ -55,16 +55,16 @@ Package {
     name: "my-app"
     entry: "myapp.main"
     deps: [
-        Dep { name: "blood-extract" }
+        Dep { name: "bloodextract" }
     ]
 }
 ```
 
 For a package outside this workspace, point `source` at the checkout or add it
-with `blood pkg add ../blood-web/libs/blood-extract`:
+with `blood pkg add ../blood-web/libs/bloodextract`:
 
 ```blood
-Dep { name: "blood-extract", source: .Path { path: "../blood-web/libs/blood-extract" } }
+Dep { name: "bloodextract", source: .Path { path: "../blood-web/libs/bloodextract" } }
 ```
 
 ## API reference
@@ -85,7 +85,7 @@ pub struct Extracted {
 |---|---|---|
 | `title` | `str` | Page title. In non-raw, no-selector extraction with at least 200 characters of final text, this is the metadata title (truncated to 300 characters); otherwise it is the trimmed `<title>` text (or empty). |
 | `text` | `str` | Extracted body: normalized Markdown in non-raw mode, or newline-joined plain text in raw mode. Empty string when the root has no text. |
-| `meta` | `bloodjson.JVal` | Ordered JSON object from `blood-pyjson`. General metadata in non-raw, no-selector mode; `{"selector_found": bool}` whenever a selector is supplied (both raw and non-raw); `{}` in raw mode without a selector. |
+| `meta` | `bloodjson.JVal` | Ordered JSON object from `bloodjson`. General metadata in non-raw, no-selector mode; `{"selector_found": bool}` whenever a selector is supplied (both raw and non-raw); `{}` in raw mode without a selector. |
 
 ### `extract`
 
@@ -105,7 +105,7 @@ Extracts readable text and metadata from `html`. It is pure and infallible (no
 
 The returned `Extracted.meta` is a `bloodjson.JVal`; inspect it with
 `bloodjson.dump`, `bloodjson.get`, `bloodjson.has`, `bloodjson.str_or`,
-`bloodjson.bool_or` or the other helpers from `blood-pyjson`.
+`bloodjson.bool_or` or the other helpers from `bloodjson`.
 
 ## Behavior
 
@@ -144,7 +144,7 @@ chosen in this order:
 
 ### CSS selectors
 
-Selectors use the subset implemented by `blood-html`:
+Selectors use the subset implemented by `bloodhtml`:
 
 - comma-separated selector groups,
 - descendant (`A B`) and direct-child (`A > B`) combinators,
@@ -259,7 +259,7 @@ above.
   pages can differ in extracted length, heading structure and metadata choices.
 - **Raw mode.** Raw extraction mirrors the reference `get_text`-style pipeline
   and is intended to match it on tested pages; it is still implemented over the
-  local tokenizer/tree builder in `blood-html`.
+  local tokenizer/tree builder in `bloodhtml`.
 - **No readability scoring.** There is no paragraph-density or link-density
   scoring; root selection is the fixed fallback chain above, plus the explicit
   selector when provided.

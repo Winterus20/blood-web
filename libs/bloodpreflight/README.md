@@ -1,6 +1,6 @@
-# blood-preflight
+# bloodpreflight
 
-`blood-preflight` implements the pre-fetch safety checks used by `blood-web`:
+`bloodpreflight` implements the pre-fetch safety checks used by `blood-web`:
 URL scheme validation, private/link-local IP and DNS classification, the
 `--allow-private` / `WEBPY_ALLOW_PRIVATE` policy, a Python 3.12-compatible
 `robots.txt` parser, and the `robots_allowed` / `preflight_info` helpers that
@@ -8,7 +8,7 @@ combine them. The library is stateless and has no application context type:
 every function takes plain values and declares only the services it needs
 (`bloodtransport.Transport`, `std.sys.Env`, `std.sys.Dns`).
 
-- **Package name:** `blood-preflight` (version `0.1.0`)
+- **Package name:** `bloodpreflight` (version `0.1.0`)
 - **Public namespace:** `bloodpreflight`
 - **Example namespace:** `bloodpreflight.examples`
 
@@ -177,27 +177,27 @@ not fetch the target URL.
 Add the library to another Blood project with:
 
 ```sh
-blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/blood-preflight
+blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/bloodpreflight
 ```
 
 The upstream repository is `github:Winterus20/blood-web`; replace the owner for your own fork. Keep the tag or revision pinned for reproducible builds.
 
-`blood-preflight` imports two sibling libraries from this repository through
+`bloodpreflight` imports two sibling libraries from this repository through
 their relative paths, and declares this manifest:
 
 ```blood
 Package {
-    name: "blood-preflight"
+    name: "bloodpreflight"
     version: "0.1.0"
     deps: [
-        Dep { name: "blood-transport", source: .Path { path: "../blood-transport" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
-        Dep { name: "blood-pyjson", source: .Path { path: "../blood-pyjson" } }
+        Dep { name: "bloodtransport", source: .Path { path: "../bloodtransport" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "bloodjson", source: .Path { path: "../bloodjson" } }
     ]
 }
 ```
 
-Keep the `libs/blood-transport`, `libs/blood-preflight` and
-`libs/blood-pyjson` layout intact (or copy those directories together) when
+Keep the `libs/bloodtransport`, `libs/bloodpreflight` and
+`libs/bloodjson` layout intact (or copy those directories together) when
 consuming the library from a standalone checkout; in a workspace,
 `blood pkg add` prints the required capability grants.
 
@@ -209,23 +209,23 @@ names directly:
 
 ```blood
 deps: [
-    Dep { name: "blood-transport", source: .Path { path: "../../libs/blood-transport" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
-    Dep { name: "blood-preflight", source: .Path { path: "../../libs/blood-preflight" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
-    Dep { name: "blood-pyjson", source: .Path { path: "../../libs/blood-pyjson" } }
+    Dep { name: "bloodtransport", source: .Path { path: "../../libs/bloodtransport" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+    Dep { name: "bloodpreflight", source: .Path { path: "../../libs/bloodpreflight" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+    Dep { name: "bloodjson", source: .Path { path: "../../libs/bloodjson" } }
 ]
 ```
 
 The workspace grants required by the transitive `http`, `schedule`, `tls` and
 `tls.io` packages are the same as in the
-[blood-transport installation notes](../blood-transport/README.md#installation-and-use).
+[bloodtransport installation notes](../bloodtransport/README.md#installation-and-use).
 
 ### Services, capabilities and dependencies
 
-`blood-preflight` declares no `caps` ceiling in its manifest; its `needs`
+`bloodpreflight` declares no `caps` ceiling in its manifest; its `needs`
 clauses are the authority it forwards, and the dependency edge in this
 workspace uses `[.Clock, .Fs, .Net, .Process, .Random, .Scheduler]`.
-`bloodtransport.Transport` comes from the sibling `blood-transport` package and
-`bloodjson.JVal` from `blood-pyjson`.
+`bloodtransport.Transport` comes from the sibling `bloodtransport` package and
+`bloodjson.JVal` from `bloodjson`.
 
 | API | `needs` |
 |---|---|
@@ -338,7 +338,7 @@ From the repository root:
 
 ```sh
 blood check
-blood test libs/blood-preflight
+blood test libs/bloodpreflight
 blood test
 ```
 

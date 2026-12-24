@@ -1,4 +1,4 @@
 Package {
-    name: "blood-textcompat"
+    name: "bloodjson"
     version: "0.1.0"
 }

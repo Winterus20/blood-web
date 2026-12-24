@@ -1,7 +1,0 @@
-Package {
-    name: "blood-html"
-    version: "0.1.0"
-    deps: [
-        Dep { name: "blood-textcompat", source: .Path { path: "../blood-textcompat" } }
-    ]
-}

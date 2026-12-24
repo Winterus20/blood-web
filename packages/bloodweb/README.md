@@ -48,17 +48,17 @@ depends on the seven reusable workspace libraries plus Blood's `http` and
 
 | Dependency | Source | Role in `bloodweb` |
 |---|---|---|
-| `blood-textcompat` | `../../libs/blood-textcompat` | MD5 cache keys, Unicode character lengths/truncation, whitespace and Turkish folding helpers. |
-| `blood-pyjson` | `../../libs/blood-pyjson` | Ordered JSON value model and Python-compatible parse/dump formatting. |
-| `blood-html` | `../../libs/blood-html` | HTML tokenizer/tree builder, entities, CSS selectors, link extraction and charset detection. |
-| `blood-extract` | `../../libs/blood-extract` | Readability-style main-content extraction, metadata/JSON-LD recovery and Markdown/text output. |
-| `blood-transport` | `../../libs/blood-transport` | Transport service interface and the live streaming HTTP client. |
-| `blood-preflight` | `../../libs/blood-preflight` | URL scheme checks, private-address/DNS classification and robots.txt evaluation. |
-| `blood-url` | `../../libs/blood-url` | URL normalization, site filtering, search validation and result deduplication helpers. |
+| `bloodtext` | `../../libs/bloodtext` | MD5 cache keys, Unicode character lengths/truncation, whitespace and Turkish folding helpers. |
+| `bloodjson` | `../../libs/bloodjson` | Ordered JSON value model and Python-compatible parse/dump formatting. |
+| `bloodhtml` | `../../libs/bloodhtml` | HTML tokenizer/tree builder, entities, CSS selectors, link extraction and charset detection. |
+| `bloodextract` | `../../libs/bloodextract` | Readability-style main-content extraction, metadata/JSON-LD recovery and Markdown/text output. |
+| `bloodtransport` | `../../libs/bloodtransport` | Transport service interface and the live streaming HTTP client. |
+| `bloodpreflight` | `../../libs/bloodpreflight` | URL scheme checks, private-address/DNS classification and robots.txt evaluation. |
+| `bloodurl` | `../../libs/bloodurl` | URL normalization, site filtering, search validation and result deduplication helpers. |
 | `http` | Blood package | HTTP client reactor/DNS/transport primitives used by the entry point. |
 | `pdf` | Blood package | PDF document parsing and per-page text extraction. |
 
-`http` and `blood-transport`/`blood-preflight` declare clock, filesystem, net,
+`http` and `bloodtransport`/`bloodpreflight` declare clock, filesystem, net,
 process, random and scheduler capabilities; `workspace.blood` grants those
 through the workspace toolchain `0.0.22`.
 
@@ -89,7 +89,7 @@ blood pkg add github:Winterus20/blood-web@v0.1.0 --path packages/bloodweb
 The upstream repository is `github:Winterus20/blood-web`; replace the owner for your own fork. Keep the tag or revision pinned for reproducible builds.
 
 For local development without a remote, add a library package by path, for
-example `blood pkg add ../blood-web/libs/blood-url`, or use the workspace
+example `blood pkg add ../blood-web/libs/bloodurl`, or use the workspace
 configuration directly as shown above. Each library has its own README with
 its complete API reference.
 
@@ -595,7 +595,7 @@ BLOODWEB_BROWSER_USE=python3 BLOODWEB_BROWSER_USE_SCRIPT=./browser_use.py \
 Signatures below are generated from the actual `pub` declarations. `needs`
 lists the required services/capabilities; `fails` lists declared error types.
 All APIs that accept `bloodjson.JVal` use the `bloodjson` value model from
-`blood-pyjson`.
+`bloodjson`.
 
 ### `bloodweb.cli`
 

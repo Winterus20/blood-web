@@ -2,8 +2,8 @@
 """Generate Python-compat test vectors for the split Blood workspace packages.
 
 Outputs (paths relative to the repository root):
-  libs/blood-pyjson/json_compat_tests.blood        namespace bloodjson.json_compat_tests
-  libs/blood-textcompat/textcompat_tests.blood    namespace bloodtext.tests
+  libs/bloodjson/json_compat_tests.blood        namespace bloodjson.json_compat_tests
+  libs/bloodtext/textcompat_tests.blood    namespace bloodtext.tests
   packages/bloodweb/core_app_tests.blood          namespace bloodweb.core_app_tests
 
 Each case is emitted as its own `test` block so mismatches are easy to isolate.
@@ -123,8 +123,8 @@ def json_value_to_blood(v) -> str:
     raise TypeError(v)
 
 
-CASES_JSON = []   # (name, body) -> libs/blood-pyjson/json_compat_tests.blood
-CASES_TEXT = []   # (name, body) -> libs/blood-textcompat/textcompat_tests.blood
+CASES_JSON = []   # (name, body) -> libs/bloodjson/json_compat_tests.blood
+CASES_TEXT = []   # (name, body) -> libs/bloodtext/textcompat_tests.blood
 CASES_APP = []    # (name, body) -> packages/bloodweb/core_app_tests.blood
 
 
@@ -544,9 +544,9 @@ END_LINE = END_MARK + '\n'
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUTPUTS = [
     # (path, namespace, cases, blank line between generated tests)
-    (os.path.join(ROOT, 'libs', 'blood-pyjson', 'json_compat_tests.blood'),
+    (os.path.join(ROOT, 'libs', 'bloodjson', 'json_compat_tests.blood'),
      'bloodjson.json_compat_tests', CASES_JSON, True),
-    (os.path.join(ROOT, 'libs', 'blood-textcompat', 'textcompat_tests.blood'),
+    (os.path.join(ROOT, 'libs', 'bloodtext', 'textcompat_tests.blood'),
      'bloodtext.tests', CASES_TEXT, False),
     (os.path.join(ROOT, 'packages', 'bloodweb', 'core_app_tests.blood'),
      'bloodweb.core_app_tests', CASES_APP, False),

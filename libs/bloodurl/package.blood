@@ -1,0 +1,9 @@
+Package {
+    name: "bloodurl"
+    version: "0.1.0"
+    deps: [
+        Dep { name: "bloodtext" }
+        Dep { name: "bloodjson" }
+        Dep { name: "regex", source: .Blood }
+    ]
+}

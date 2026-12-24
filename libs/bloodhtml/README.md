@@ -1,15 +1,15 @@
-# blood-html
+# bloodhtml
 
-`blood-html` is a small, dependency-light HTML toolkit written in pure Blood:
+`bloodhtml` is a small, dependency-light HTML toolkit written in pure Blood:
 a quote-aware tokenizer and tolerant tree builder, character-reference
 decoding, a CSS selector subset, plain-text and Markdown renderers, link
 extraction for HTML and Markdown, and charset-aware byte decoding. It is the
 HTML foundation used by `blood-web`'s browserless extraction pipeline, and it
 can also be used directly in scrapers, content-processing tools and tests.
 
-- **Package:** `blood-html` (`0.1.0`, workspace member `libs/blood-html`)
+- **Package:** `bloodhtml` (`0.1.0`, workspace member `libs/bloodhtml`)
 - **Namespaces:** `bloodhtml`, `bloodhtml.links`, `bloodhtml.charset`
-- **Workspace dependency:** `blood-textcompat` (`bloodtext`), used for
+- **Workspace dependency:** `bloodtext` (`bloodtext`), used for
   Python-compatible whitespace trimming and collapsing.
 
 ## Features at a glance
@@ -43,7 +43,7 @@ blood test
 Packages in the workspace depend on it with a path dependency:
 
 ```blood
-Dep { name: "blood-html", source: .Path { path: "../blood-html" } }
+Dep { name: "bloodhtml", source: .Path { path: "../bloodhtml" } }
 ```
 
 and import through its namespaces:
@@ -59,15 +59,15 @@ let text = bloodhtml.charset.decode_bytes(bytes, Option.Some("text/html; charset
 Add the package from the `blood-web` repository at a pinned tag or revision:
 
 ```sh
-blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/blood-html
+blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/bloodhtml
 ```
 
 The upstream repository is `github:Winterus20/blood-web`; replace the owner for your own fork. Keep the tag or revision pinned for reproducible builds.
 
-`package.blood` declares `blood-textcompat` as a sibling path dependency
-(`../blood-textcompat`). When consuming `blood-html` inside the repository
+`package.blood` declares `bloodtext` as a sibling path dependency
+(`../bloodtext`). When consuming `bloodhtml` inside the repository
 workspace the dependency resolves automatically. If you vendor the package
-outside this monorepo, also vendor `libs/blood-textcompat` next to it (or
+outside this monorepo, also vendor `libs/bloodtext` next to it (or
 update the `Dep` source in `package.blood` to point at where you placed it).
 
 ## Behavior and limits
@@ -514,15 +514,15 @@ From the repository root:
 blood check
 blood test
 # focus on this package's tests:
-blood test libs/blood-html/html_tests.blood libs/blood-html/links_tests.blood \
-           libs/blood-html/charset_tests.blood libs/blood-html/examples/walkthrough.blood
+blood test libs/bloodhtml/html_tests.blood libs/bloodhtml/links_tests.blood \
+           libs/bloodhtml/charset_tests.blood libs/bloodhtml/examples/walkthrough.blood
 ```
 
 Inside the package directory, type checking works against the workspace
 dependencies:
 
 ```sh
-cd libs/blood-html
+cd libs/bloodhtml
 blood check
 ```
 

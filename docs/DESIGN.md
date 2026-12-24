@@ -10,13 +10,13 @@ under `libs/` and the application package under `packages/bloodweb`. The root
 
 | Package | Namespace(s) | Responsibility |
 |---|---|---|
-| `libs/blood-textcompat` | `bloodtext` | Python-compatible md5 keys, character lengths, truncation, `strip`, whitespace collapsing, HTML stripping and Turkish-aware folding. |
-| `libs/blood-pyjson` | `bloodjson` | Ordered JSON value model with Python-compatible parse/dump, indentation, key sorting, float repr and NaN/Infinity handling. |
-| `libs/blood-html` | `bloodhtml`, `bloodhtml.links`, `bloodhtml.charset` | Quote-aware HTML tokenizer and tolerant tree builder, entity decoding, CSS selector subset, link extraction and charset detection. |
-| `libs/blood-extract` | `bloodextract` | Readability-style main-content extraction, metadata/JSON-LD recovery, boilerplate pruning and Markdown/text rendering. |
-| `libs/blood-transport` | `bloodtransport` | Transport service types and the live HTTP client used by fetch/search (streaming cap, redirects, headers, errors). |
-| `libs/blood-preflight` | `bloodpreflight` | URL scheme checks, private/link-local IP and DNS classification, and robots.txt evaluation with Python 3.12 semantics. |
-| `libs/blood-url` | `bloodurl` | URL normalization, site filtering, query helpers and search-result URL deduplication. |
+| `libs/bloodtext` | `bloodtext` | Python-compatible md5 keys, character lengths, truncation, `strip`, whitespace collapsing, HTML stripping and Turkish-aware folding. |
+| `libs/bloodjson` | `bloodjson` | Ordered JSON value model with Python-compatible parse/dump, indentation, key sorting, float repr and NaN/Infinity handling. |
+| `libs/bloodhtml` | `bloodhtml`, `bloodhtml.links`, `bloodhtml.charset` | Quote-aware HTML tokenizer and tolerant tree builder, entity decoding, CSS selector subset, link extraction and charset detection. |
+| `libs/bloodextract` | `bloodextract` | Readability-style main-content extraction, metadata/JSON-LD recovery, boilerplate pruning and Markdown/text rendering. |
+| `libs/bloodtransport` | `bloodtransport` | Transport service types and the live HTTP client used by fetch/search (streaming cap, redirects, headers, errors). |
+| `libs/bloodpreflight` | `bloodpreflight` | URL scheme checks, private/link-local IP and DNS classification, and robots.txt evaluation with Python 3.12 semantics. |
+| `libs/bloodurl` | `bloodurl` | URL normalization, site filtering, query helpers and search-result URL deduplication. |
 | `packages/bloodweb` | `bloodweb.*` | Application: `bloodweb.main` entry, CLI, cache, search/providers, fetch/remote/batch, PDF text and doctor. |
 
 Each library is independently consumable with

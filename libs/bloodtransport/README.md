@@ -1,13 +1,13 @@
-# blood-transport
+# bloodtransport
 
-`blood-transport` is the small, transport-agnostic HTTP exchange layer used by
+`bloodtransport` is the small, transport-agnostic HTTP exchange layer used by
 `blood-web`. It defines the `Transport` service, the `HttpRequest`/`HttpResponse`
 value types, pure helpers for headers, methods, charsets and error text, and a
 production `Transport.Live` layer over the `http` package's `http.Client`.
 Application code depends only on `bloodtransport.Transport`, so tests can swap
 the live network stack for an in-memory fake without changing call sites.
 
-- **Package name:** `blood-transport` (version `0.1.0`)
+- **Package name:** `bloodtransport` (version `0.1.0`)
 - **Public namespace:** `bloodtransport`
 - **Example namespace:** `bloodtransport.examples`
 
@@ -75,7 +75,7 @@ the live network stack for an in-memory fake without changing call sites.
   provide a different `Transport` (or `http.Client`) stack.
 - `HttpRequest.allow_private` is **not** consulted by `Transport.Live`. Private
   addresses are controlled by the provided `http.Client` policy
-  (`ClientReactorConfig.allow_private_ips`) and by `blood-preflight`'s SSRF
+  (`ClientReactorConfig.allow_private_ips`) and by `bloodpreflight`'s SSRF
   check; the live layer does not re-check redirect targets itself.
 - `HttpRequest.charset_hint` is not consumed by `Transport.Live`; the response
   `charset_hint` is derived only from the response `Content-Type`.
@@ -99,7 +99,7 @@ Add the library to another Blood project by pointing at its workspace path
 inside the `blood-web` repository:
 
 ```sh
-blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/blood-transport
+blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/bloodtransport
 ```
 
 The upstream repository is `github:Winterus20/blood-web`; replace the owner for your own fork. Keep the tag or revision pinned for reproducible builds.
@@ -108,7 +108,7 @@ This package itself declares a dependency on the Blood `http` package:
 
 ```blood
 Package {
-    name: "blood-transport"
+    name: "bloodtransport"
     version: "0.1.0"
     deps: [
         Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
@@ -116,16 +116,16 @@ Package {
 }
 ```
 
-When `blood-transport` is a **fetched** dependency, `http` is transitive and
+When `bloodtransport` is a **fetched** dependency, `http` is transitive and
 needs grants in the consumer's workspace manifest (use the `via` names printed
 by `blood pkg add`; they start at the dependency you added):
 
 ```blood
 grants: [
-    Grant { via: ["blood-transport", "http"], caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
-    Grant { via: ["blood-transport", "http", "schedule"], caps: [.Clock] }
-    Grant { via: ["blood-transport", "http", "tls"], caps: [.Fs] }
-    Grant { via: ["blood-transport", "http", "tls.io"], caps: [.Fs, .Net] }
+    Grant { via: ["bloodtransport", "http"], caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+    Grant { via: ["bloodtransport", "http", "schedule"], caps: [.Clock] }
+    Grant { via: ["bloodtransport", "http", "tls"], caps: [.Fs] }
+    Grant { via: ["bloodtransport", "http", "tls.io"], caps: [.Fs, .Net] }
 ]
 ```
 
@@ -142,7 +142,7 @@ The root `workspace.blood` lists `libs/*` as members and supplies the HTTP
 grants. A consumer package declares:
 
 ```blood
-Dep { name: "blood-transport", source: .Path { path: "../../libs/blood-transport" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+Dep { name: "bloodtransport", source: .Path { path: "../../libs/bloodtransport" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
 ```
 
 Its functions declare `needs { bloodtransport.Transport }` (and, when they set
@@ -401,7 +401,7 @@ From the repository root:
 
 ```sh
 blood check
-blood test libs/blood-transport
+blood test libs/bloodtransport
 blood test
 ```
 

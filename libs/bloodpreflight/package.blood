@@ -1,0 +1,8 @@
+Package {
+    name: "bloodpreflight"
+    version: "0.1.0"
+    deps: [
+        Dep { name: "bloodtransport", caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "bloodjson" }
+    ]
+}

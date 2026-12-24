@@ -1,4 +1,4 @@
-# blood-pyjson
+# bloodjson
 
 An ordered JSON value model with Python-compatible formatting for Blood.
 `bloodjson` provides a small `JVal` tree (ordered objects, arrays, signed and
@@ -8,7 +8,7 @@ preservation, `", "` / `": "` separators, `indent` layouts, `sort_keys=True`
 sorting, duplicate-key behavior, `repr(float)` formatting and the non-standard
 `NaN` / `Infinity` tokens.
 
-- Package: `blood-pyjson` (`package.blood` name, version `0.1.0`)
+- Package: `bloodjson` (`package.blood` name, version `0.1.0`)
 - Namespace: `bloodjson` (example namespace: `bloodjson.examples`)
 - Requirements: Blood 0.0.22, standard library only (`std.json`, `std.num`,
   `std.bytes`, `std.text`, `std.crypto` not needed)
@@ -100,12 +100,12 @@ Consume the package from this monorepo with a pinned Git tag and the package
 subdirectory path:
 
 ```sh
-blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/blood-pyjson
+blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/bloodjson
 ```
 
 The upstream repository is `github:Winterus20/blood-web`; replace the owner for your own fork. Keep the tag or revision pinned for reproducible builds.
 
-Local workspace use: `libs/blood-pyjson` is already a member of the root
+Local workspace use: `libs/bloodjson` is already a member of the root
 `workspace.blood`. A package inside this workspace declares its dependency in
 its manifest and calls the namespace directly:
 
@@ -114,7 +114,7 @@ its manifest and calls the namespace directly:
 Package {
     name: "my-app"
     deps: [
-        Dep { name: "blood-pyjson", source: .Path { path: "../../libs/blood-pyjson" } }
+        Dep { name: "bloodjson", source: .Path { path: "../../libs/bloodjson" } }
     ]
 }
 ```
@@ -126,7 +126,7 @@ let parsed = bloodjson.parse("{\"a\": 1}") ?? bloodjson.null()
 let text = bloodjson.dump_indent(o, 2u64)
 ```
 
-For a project outside this repository, `blood pkg add ../blood-web/libs/blood-pyjson`
+For a project outside this repository, `blood pkg add ../blood-web/libs/bloodjson`
 adds the same local checkout path.
 
 ## Usage example
@@ -283,7 +283,7 @@ pub struct JVal {
 
 ## Tests
 
-- From the package directory: `cd libs/blood-pyjson && blood check`
+- From the package directory: `cd libs/bloodjson && blood check`
 - From the repository root: `blood check` and `blood test`
 - `json_compat_tests.blood` holds Python-oracle compatibility vectors
   (dump/dump_indent/dump_sorted, float repr bit patterns, parse accept/reject,

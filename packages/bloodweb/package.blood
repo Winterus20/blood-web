@@ -5,12 +5,12 @@ Package {
     deps: [
         Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
         Dep { name: "pdf", source: .Blood }
-        Dep { name: "blood-textcompat", source: .Path { path: "../../libs/blood-textcompat" } }
-        Dep { name: "blood-pyjson", source: .Path { path: "../../libs/blood-pyjson" } }
-        Dep { name: "blood-html", source: .Path { path: "../../libs/blood-html" } }
-        Dep { name: "blood-extract", source: .Path { path: "../../libs/blood-extract" } }
-        Dep { name: "blood-transport", source: .Path { path: "../../libs/blood-transport" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
-        Dep { name: "blood-preflight", source: .Path { path: "../../libs/blood-preflight" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
-        Dep { name: "blood-url", source: .Path { path: "../../libs/blood-url" } }
+        Dep { name: "bloodtext" }
+        Dep { name: "bloodjson" }
+        Dep { name: "bloodhtml" }
+        Dep { name: "bloodextract" }
+        Dep { name: "bloodtransport", caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "bloodpreflight", caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "bloodurl" }
     ]
 }

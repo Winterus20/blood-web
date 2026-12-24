@@ -1,14 +1,14 @@
-# blood-url
+# bloodurl
 
-`blood-url` is a small, dependency-light library of URL and search-query
+`bloodurl` is a small, dependency-light library of URL and search-query
 helpers for Blood programs. It canonicalizes URLs into stable deduplication
 keys, normalizes and matches site/domain filters, extracts Turkish-aware search
 terms, validates search result relevance, and decodes Bing redirect URLs.
 
-- **Package:** `blood-url` (`0.1.0`)
+- **Package:** `bloodurl` (`0.1.0`)
 - **Public namespace:** `bloodurl`
 - **Source:** `urls.blood`
-- **Dependencies:** `blood-textcompat` (`bloodtext`), `blood-pyjson`
+- **Dependencies:** `bloodtext` (`bloodtext`), `bloodjson`
   (`bloodjson`), and the Blood `regex` package.
 - **Services / capabilities:** none. Every function is pure computation with no
   `needs` clause, no capability grant and no I/O.
@@ -151,7 +151,7 @@ is not percent-decoded and nested redirects are not followed.
 ### JSON result expectations (`bloodjson`)
 
 Functions that accept or return search results use `bloodjson.JVal` from the
-`blood-pyjson` package. Expected input is a JSON array of result objects; the
+`bloodjson` package. Expected input is a JSON array of result objects; the
 keys read are lowercase snake_case strings:
 
 - `"url"` — used by `filter_site` and `validate`; also included in validation
@@ -171,7 +171,7 @@ compact JSON), and missing keys or `null` fall back to `""`. Additional keys are
 Add the package to another Blood project with `blood pkg add`:
 
 ```sh
-blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/blood-url
+blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/bloodurl
 ```
 
 The upstream repository is `github:Winterus20/blood-web`; replace the owner for your own fork. Keep the tag or revision pinned for reproducible builds.
@@ -186,7 +186,7 @@ workspace or package, reference it by path:
 Package {
     name: "my-app"
     deps: [
-        Dep { name: "blood-url", source: .Path { path: "../blood-web/libs/blood-url" } }
+        Dep { name: "bloodurl", source: .Path { path: "../blood-web/libs/bloodurl" } }
     ]
 }
 ```
@@ -344,7 +344,7 @@ From the workspace root:
 
 ```sh
 blood check
-blood test libs/blood-url
+blood test libs/bloodurl
 blood test
 ```
 
