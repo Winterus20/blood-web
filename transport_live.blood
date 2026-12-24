@@ -1,8 +1,125 @@
 namespace bloodweb.transport
 
-/// Live transport over pkg/http. Implemented in the fetch phase.
-pub layer Transport.Live: Transport {
+/// Map a method string to the `http.Method` enum. Unknown/empty methods default to GET.
+priv fn method_from_str(s: str) -> http.Method {
+    let m = std.text.lower(s)
+    if m == "get" { http.Method.Get }
+    else if m == "post" { http.Method.Post }
+    else if m == "put" { http.Method.Put }
+    else if m == "delete" { http.Method.Delete }
+    else if m == "head" { http.Method.Head }
+    else if m == "patch" { http.Method.Patch }
+    else if m == "options" { http.Method.Options }
+    else if m == "connect" { http.Method.Connect }
+    else if m == "trace" { http.Method.Trace }
+    else { http.Method.Get }
+}
+
+/// Extract the `charset` parameter from a Content-Type header value, lowercased.
+priv fn parse_content_type_charset(ct: str) -> Option<str> {
+    let lower = std.text.lower(ct)
+    let idx = lower.find("charset=") ?? return Option.None
+    let rest = lower[idx + 8u64..].clone()
+    let end = rest.find(";") ?? rest.len()
+    let cs = rest[0..end].trim()
+    if cs.len() == 0u64 { Option.None } else { Option.Some(cs) }
+}
+
+/// Describe an `http.ClientError` and cap to 160 chars, mirroring Python `_short_err`.
+priv fn short_err(err: http.ClientError) -> str {
+    let d = http.ClientError.describe(err)
+    if d.len() <= 160u64 { d } else { d[0..160u64].clone() }
+}
+
+/// Convert `http.ClientHeaders` into our transport header representation.
+priv fn client_headers_to_vec(headers: http.ClientHeaders) -> Vec<(str, str)> {
+    let out = Vec.new<(str, str)>()
+    for h in http.ClientHeaders.entries(headers) {
+        let value = std.text.from_utf8_lossy(h.value)
+        out.push((h.name.clone(), value))
+    }
+    out
+}
+
+/// Live transport over `http.Client`. Streams the response body so oversized bodies are
+/// truncated at `max_bytes` with `size_capped = true` (Python httpx_fetch behaviour).
+/// Requires a Client that follows redirects and permits plain `http://` when needed
+/// (see NOTES_net.md for the production provide stack).
+pub layer Transport.Live: Transport needs { http.Client } {
     fn request(req: HttpRequest) -> HttpResponse {
-        HttpResponse { error: Option.Some("Transport.Live not implemented yet") }
+        let method = method_from_str(req.method)
+        let url = req.url.clone()
+        let hreq = http.ClientRequest.new(method, url)
+        let backup = hreq.clone()
+
+        let timeout_ms = if req.timeout_ms == 0u64 { 30000u64 } else { req.timeout_ms }
+        let timeout = http.ClientTimeout {
+            connect_ms: timeout_ms,
+            headers_ms: timeout_ms,
+            total_ms: timeout_ms,
+            idle_ms: timeout_ms,
+        }
+        let opts = http.RequestOptions {
+            headers: req.headers.clone(),
+            timeout: Option.Some(timeout),
+        }
+        let hreq = http.ClientRequest.with_options(move hreq, opts) ?? backup
+
+        if req.body.len() > 0u64 {
+            hreq = http.ClientRequest.with_bytes_body(move hreq, req.body.clone())
+        }
+
+        let opened: http.OpenedResponse = try { http.Client.open(hreq)? } catch { err => {
+            return HttpResponse { error: Option.Some(short_err(err)) }
+        }}
+        let (status_u16, headers, body) = http.OpenedResponse.into_parts(move opened)
+        defer http.Client.close_body_quiet(move body)
+
+        let status = status_u16.to_u64()
+        let final_url = req.url.clone()
+        let charset_option = http.ClientHeaders.get(headers, "content-type")
+        let charset_hint: Option<str> = match charset_option {
+            .Some(ct) => parse_content_type_charset(ct),
+            .None => Option.None,
+        }
+        let resp_headers = client_headers_to_vec(headers)
+
+        let effective_max: u64 = if req.max_bytes == 0u64 {
+            http.CLIENT_DEFAULT_MAX_RESPONSE_BYTES
+        } else {
+            req.max_bytes
+        }
+        let out = Vec.new<u8>()
+        let capped = false
+        let read_err: Option<http.ClientError> = Option.None
+        loop {
+            let want = effective_max - out.len() + 1u64
+            let chunk = try { http.Client.read_body(mut body, want)? } catch { err => {
+                read_err = Option.Some(err)
+                break
+            }}
+            out.push_bytes(chunk.data.view_of())
+            if out.len() > effective_max {
+                capped = true
+                break
+            }
+            if chunk.done { break }
+        }
+        if read_err is .Some(err) {
+            return HttpResponse { error: Option.Some(short_err(err)) }
+        }
+        if out.len() > effective_max {
+            out.truncate(effective_max)
+            capped = true
+        }
+        HttpResponse {
+            status: status,
+            headers: resp_headers,
+            body: out,
+            final_url: final_url,
+            size_capped: capped,
+            charset_hint: charset_hint,
+            error: Option.None,
+        }
     }
 }
