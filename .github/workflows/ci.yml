@@ -39,6 +39,11 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-blood-0.0.22-
 
+      - name: Compat vectors up to date
+        run: |
+          python3 tools/gen_compat_vectors.py
+          git diff --exit-code
+
       - name: Check
         run: blood check
 

@@ -3,10 +3,9 @@
 ## Result
 
 - `blood check`: clean.
-- `blood test`: the **445 ported tests after the split** all pass (ported
-  reference tests plus module, unit and compatibility-vector tests);
-  package-focused tests are being added alongside each library README, so the
-  final suite is larger than this parity baseline.
+- `blood test`: **536/536 tests pass** (445 ported parity baseline — reference
+  tests plus module, unit and compatibility-vector tests — plus 91
+  package/example tests added alongside the library READMEs).
 - `blood build bloodweb.main -o bloodweb`: native binary built in ~1.7 s
   (~4.2 MB); the entry point wires `std.sys.Host`, the HTTP reactor
   (`allow_http`, `allow_private_ips`) and the live transport.

@@ -71,7 +71,7 @@ the difference approaches network latency.
 | doctor | Python version + pip packages | "blood" + Blood capabilities (`ddgs:false`) | runtime/deps difference documented; provider/cache fields exact |
 | JSON | Python `json` | same dump/indent/sort, NaN/Inf, duplicate keys | integers beyond 64-bit fall back to f64 |
 | Batch parallelism | thread pool / asyncio | sequential; `--async` delegates to `run_batch` | result/order/cache same, wall-clock differs |
-| Tests | 92 reference tests (0.55 s, 1 failure in this environment) | 445 ported tests after the split (6–10 s, all passing) + 40/40 harness; package-focused tests are being added alongside each library README | Blood coverage is broader |
+| Tests | 92 reference tests (0.55 s, 1 failure in this environment) | 536 tests after the split (~17 s warm, all passing; 445 ported baseline + 91 package/example tests) + 40/40 harness | Blood coverage is broader |
 
 ## Notes
 

@@ -59,7 +59,7 @@ Run these from the workspace root:
 
 ```sh
 blood check
-blood test
+blood test                  # 536 tests
 blood build bloodweb.main -o bloodweb
 ./bloodweb doctor --json
 ```
@@ -141,8 +141,8 @@ and `--check`, `--python-only` or `--record`; see
 ### Library documentation
 
 Each workspace member has a README with a complete API reference, a compiled
-usage example and test instructions. Package-focused tests are being added
-alongside these READMEs.
+usage example and test instructions. The workspace suite currently has 536
+passing tests (445 ported parity baseline + 91 package/example tests).
 
 - [`libs/blood-textcompat/README.md`](libs/blood-textcompat/README.md) — `bloodtext` text compatibility helpers.
 - [`libs/blood-pyjson/README.md`](libs/blood-pyjson/README.md) — `bloodjson` ordered JSON model and Python-compatible codec.

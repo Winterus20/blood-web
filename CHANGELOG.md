@@ -35,9 +35,9 @@ First public release of the pure-Blood port of Python `web.py` v11.
 
 ### Verified
 
-- `blood check` is clean and the offline Blood test suite passes; the 445
-  ported tests after the split are the parity baseline, and package-focused
-  tests are added alongside each library README.
+- `blood check` is clean and the offline Blood test suite passes: **536/536**
+  tests (445 ported parity baseline + 91 package/example tests added alongside
+  the library READMEs).
 - Native `blood build bloodweb.main -o bloodweb` produces the CLI binary.
 - Differential harness: 40/40 golden cases pass against the Blood binary
   (`python3 harness/run_diff.py --golden-only --all --blood-bin ./bloodweb`).
