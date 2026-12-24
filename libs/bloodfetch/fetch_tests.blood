@@ -171,7 +171,7 @@ test "process_response extracts HTML text and metadata" {
     assert bloodjson.str_or(res.metadata.clone(), "image", "") == "https://example.test/i.png"
 }
 
-test "process_response HTML selector missing raw and title fallback" {
+test "process_response HTML selector missing raw and document title" {
     let html = r#"<html><head><title>Pick</title></head><body><div class="a">Alpha <span>one</span></div><div class="b">Beta two</div></body></html>"#
     let opts_raw = bloodfetch.FetchOptions { raw: true }
     let raw = bloodfetch.process_response("https://example.test/x", std.bytes.of_str(html), "text/html", 200u64, opts_raw)
@@ -196,7 +196,7 @@ test "process_response HTML selector missing raw and title fallback" {
 
     let og = r#"<html><head><meta property="og:title" content="OG Title"></head><body><p>Body text</p></body></html>"#
     let og_res = bloodfetch.process_response("https://example.test/og", std.bytes.of_str(og), "text/html", 200u64, bloodfetch.FetchOptions {})
-    assert og_res.title == "OG Title"
+    assert og_res.title == ""
     assert bloodjson.str_or(og_res.metadata.clone(), "title", "") == "OG Title"
 }
 

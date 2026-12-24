@@ -383,11 +383,7 @@ pub fn process_response(url: str, content: Vec<u8>, content_type: str, status: u
             max_chars: Option.None,
         }
         let ex = bloodextract.extract(html_text.clone(), url.clone(), ex_opts)
-        let title = if ex.title.len() > 0u64 {
-            ex.title.clone()
-        } else {
-            bloodjson.str_or(ex.metadata.clone(), "title", "")
-        }
+        let title = ex.title.clone()
         let links = if opts.links {
             html_links(html_text.clone(), url.clone())
         } else {

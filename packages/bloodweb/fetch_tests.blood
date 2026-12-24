@@ -447,6 +447,83 @@ test "build local result links flag and key order" {
     assert bloodjson.len(r2.3) == 0u64
 }
 
+test "legacy metadata order limits and title promotion" {
+    let pad = repeat_str("dolu metin ", 40u64)
+    let html = "<html lang=\"en\"><head><title>Doc</title><meta name=\"author\" content=\"Ada\"><meta name=\"date\" content=\"2024-01-02T03:04:05Z\"></head><body><article><h1>H1</h1><p>${pad}</p></article></body></html>"
+    let c = std.bytes.of_str(html.clone())
+    let r = bloodweb.fetch.build_local_result("https://x.test/post", c, html, "text/html", 200u64,
+        Option.None, false, false)
+    assert r.0 == "H1"
+    assert r.1.contains("dolu metin")
+    let meta = bloodjson.get(r.2.clone(), "meta") ?? bloodjson.obj()
+    assert bloodjson.dump(meta) == "{\"title\": \"H1\", \"author\": \"Ada\", \"published_date\": \"2024-01-02\", \"sitename\": \"x.test\", \"language\": \"en\"}"
+
+    let short_html = "<html><head><meta property=\"og:title\" content=\"OG Title\"></head><body><p>kisa</p></body></html>"
+    let c2 = std.bytes.of_str(short_html.clone())
+    let r2 = bloodweb.fetch.build_local_result("https://x.test/s", c2, short_html, "text/html", 200u64,
+        Option.None, false, false)
+    assert r2.0 == ""
+    let meta2 = bloodjson.get(r2.2.clone(), "meta") ?? bloodjson.obj()
+    assert bloodjson.get_str(meta2, "title") == Option.Some("OG Title")
+}
+
+test "legacy content branch edges map generic pipeline" {
+    let empty = Vec.new<u8>()
+    let j = bloodweb.fetch.build_local_result("https://x.test/api", empty.clone(), "",
+        "application/json", 200u64, Option.None, false, false)
+    assert j.1 == ""
+    assert bloodjson.get_bool(j.2.clone(), "json") == Option.Some(true)
+    assert bloodjson.get_bool(j.2.clone(), "tiny") == Option.Some(true)
+    assert bloodjson.get_u64(j.2.clone(), "text_len") == Option.Some(0u64)
+
+    let p = bloodweb.fetch.build_local_result("https://x.test/a.pdf", empty.clone(), "",
+        "text/html", 200u64, Option.None, false, false)
+    assert p.1 == ""
+    assert bloodjson.get_bool(p.2.clone(), "pdf") == Option.Some(true)
+    assert bloodjson.get_bool(p.2.clone(), "tiny") == Option.Some(true)
+
+    let t = bloodweb.fetch.build_local_result("https://x.test/a.txt", empty.clone(), "",
+        "text/plain", 200u64, Option.None, false, false)
+    assert t.1 == ""
+    assert bloodjson.get_bool(t.2.clone(), "tiny") == Option.Some(true)
+    assert bloodjson.has(t.2, "json") == false
+
+    let u = bloodweb.fetch.build_local_result("https://x.test/i.png", empty.clone(), "",
+        "image/png", 200u64, Option.None, false, false)
+    assert u.1 == ""
+    assert bloodjson.get_str(u.2.clone(), "unsupported") == Option.Some("image/png")
+    assert bloodjson.get_bool(u.2.clone(), "tiny") == Option.Some(true)
+
+    let eh = bloodweb.fetch.build_local_result("https://x.test/e", empty, "",
+        "text/html", 200u64, Option.Some("#missing"), false, false)
+    assert eh.0 == ""
+    assert eh.1 == ""
+    assert bloodjson.get_bool(eh.2.clone(), "selector_found") == Option.Some(false)
+    assert bloodjson.get_bool(eh.2.clone(), "tiny") == Option.Some(true)
+    assert bloodjson.has(eh.2, "meta") == false
+
+    let raw_json = "  {\"a\": 1}  \n"
+    let jb = std.bytes.of_str(raw_json)
+    let jp = bloodweb.fetch.build_local_result("https://x.test/api", jb, raw_json,
+        "application/json", 200u64, Option.None, false, false)
+    assert jp.1 == "{\n  \"a\": 1\n}"
+
+    let xhtml = "  <root>hi</root>  "
+    let xb = std.bytes.of_str(xhtml)
+    let xr = bloodweb.fetch.build_local_result("https://x.test/a.xhtml", xb, xhtml,
+        "application/xhtml+xml", 200u64, Option.None, false, false)
+    assert xr.1 == "<root>hi</root>"
+    assert bloodjson.has(xr.2, "unsupported") == false
+    assert bloodjson.has(xr.2, "json") == false
+
+    let css_page = "<html><body><p>${repeat_str("unknown tip metni ", 20u64)}</p></body></html>"
+    let cb = std.bytes.of_str(css_page.clone())
+    let cr = bloodweb.fetch.build_local_result("https://x.test/style.css", cb, css_page,
+        "text/css", 200u64, Option.None, false, false)
+    assert cr.1.contains("unknown tip metni")
+    assert bloodjson.has(cr.2, "unsupported") == false
+}
+
 // ---------------- fetch pipeline ----------------
 
 test "fetch fallback to cffi records attempts" {

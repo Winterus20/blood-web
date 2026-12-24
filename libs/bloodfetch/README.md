@@ -128,9 +128,9 @@ priv layer FakeTransport(move body: Vec<u8>): bloodtransport.Transport {
 3. **HTML.** `text/html`, `application/xhtml+xml` or an empty content type
    selects HTML extraction. `bloodextract.extract` runs with
    `ExtractOptions { selector, raw, include_metadata: true, max_chars: None }`.
-   `FetchResult.title` is the extracted `<title>` text and falls back to the
-   metadata `title` value when the document has no `<title>`. Metadata is the
-   ordered `bloodjson.JVal` object produced by `bloodextract`, with the keys
+   `FetchResult.title` is the document `<title>` text (empty when the document
+   has no `<title>`); derived metadata `title` values remain in `metadata`.
+   Metadata is the ordered `bloodjson.JVal` object produced by `bloodextract`, with the keys
    `title`, `author`, `published_date`, `sitename`, `language` and `image`
    when available. `selector_found` is `ex.selector_found`.
 4. **JSON.** `application/json`, `text/json` and `*+json` decode the bytes and
@@ -371,7 +371,7 @@ pub struct FetchResult {
 | `status` | HTTP status code (or `0` for a failed/preflight request). |
 | `content_type` | Normalized lowercase media type without parameters (for example `text/html`). |
 | `kind` | Content classification. |
-| `title` | Document `<title>` for HTML (fallback metadata title), empty otherwise. |
+| `title` | Document `<title>` for HTML (empty when missing), empty otherwise. |
 | `text` | Extracted/decoded/pretty-printed text, possibly truncated by `max_chars`. |
 | `metadata` | Ordered `bloodjson.JVal` object; HTML extraction metadata or `{}`. |
 | `links` | Resolved links when `opts.links` is true and content is HTML; otherwise empty. |
