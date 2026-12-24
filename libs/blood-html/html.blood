@@ -569,6 +569,7 @@ fn parse_selector(s: str) -> SelectorParts {
             cls.push(s[i + 1u64..j].clone())
             start = j
             i = j
+            continue
         } else if b == 35u8 { // #
             if !tag_set && i > start {
                 tag = Option.Some(std.text.lower(s[start..i].clone().trim()))
@@ -579,6 +580,7 @@ fn parse_selector(s: str) -> SelectorParts {
             id = s[i + 1u64..j].clone()
             start = j
             i = j
+            continue
         } else if b == 91u8 { // [
             if !tag_set && i > start {
                 tag = Option.Some(std.text.lower(s[start..i].clone().trim()))

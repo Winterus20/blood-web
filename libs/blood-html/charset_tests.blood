@@ -59,3 +59,64 @@ test "decode bytes lossy" {
     assert_eq("${std.text.char_count(dec)}", "2")?
     assert_contains(dec, "A")?
 }
+
+test "decode priority hint then content type then utf8" {
+    let bytes = Vec.new<u8>()
+    bytes.push(128u8)
+    let hinted = bloodhtml.charset.decode_bytes(bytes, Option.Some("text/html; charset=latin-1"), Option.Some("windows-1252"))
+    assert_eq(hinted, "€")?
+    let ct = bloodhtml.charset.decode_bytes(bytes, Option.Some("text/html; charset=windows-1252"), Option.Some("ebcdic"))
+    assert_eq(ct, "€")?
+}
+
+test "decode content type parsing variants" {
+    let bytes = Vec.new<u8>()
+    bytes.push(128u8)
+    let quoted = bloodhtml.charset.decode_bytes(bytes, Option.Some("TEXT/HTML; CHARSET=\"windows-1252\""), Option.None)
+    assert_eq(quoted, "€")?
+    let bare = bloodhtml.charset.decode_bytes(bytes, Option.Some("text/html; charset=windows-1252; boundary=x"), Option.None)
+    assert_eq(bare, "€")?
+    let none = bloodhtml.charset.decode_bytes(bytes, Option.Some("text/html"), Option.None)
+    // No charset parameter: byte 0x80 is invalid UTF-8, so it falls back to lossy UTF-8.
+    assert_eq("${std.text.char_count(none)}", "1")?
+}
+
+test "decode encoding aliases" {
+    let latin = Vec.new<u8>()
+    latin.push(233u8)
+    assert_eq(bloodhtml.charset.decode_bytes(latin, Option.None, Option.Some("ISO-8859-1")), "é")?
+    let latin2 = Vec.new<u8>()
+    latin2.push(233u8)
+    assert_eq(bloodhtml.charset.decode_bytes(latin2, Option.None, Option.Some("iso8859-1")), "é")?
+
+    let cp = Vec.new<u8>()
+    cp.push(128u8)
+    assert_eq(bloodhtml.charset.decode_bytes(cp, Option.None, Option.Some("cp1252")), "€")?
+
+    let plain = std.bytes.of_str("plain")
+    assert_eq(bloodhtml.charset.decode_bytes(plain, Option.None, Option.Some("ASCII")), "plain")?
+
+    let utf = std.bytes.of_str("héllo")
+    assert_eq(bloodhtml.charset.decode_bytes(utf, Option.None, Option.Some("UTF8")), "héllo")?
+}
+
+test "decode utf8 invalid hint falls back and bom preserved" {
+    let bad = Vec.new<u8>()
+    bad.push(252u8)
+    let dec = bloodhtml.charset.decode_bytes(bad, Option.Some("text/html; charset=latin-1"), Option.Some("utf-8"))
+    assert_eq(dec, "ü")?
+    let bom = Vec.new<u8>()
+    bom.push(239u8); bom.push(187u8); bom.push(191u8); bom.push(65u8)
+    let with_bom = bloodhtml.charset.decode_bytes(bom, Option.None, Option.Some("utf-8"))
+    assert_eq("${std.text.char_count(with_bom)}", "2")?
+    assert_eq(with_bom, "\u{FEFF}A")?
+}
+
+test "decode utf16 odd trailing byte" {
+    let le = Vec.new<u8>()
+    le.push(104u8); le.push(0u8); le.push(105u8); le.push(0u8); le.push(33u8)
+    assert_eq(bloodhtml.charset.decode_bytes(le, Option.None, Option.Some("utf-16-le")), "hi")?
+    let be = Vec.new<u8>()
+    be.push(0u8); be.push(104u8); be.push(0u8); be.push(105u8)
+    assert_eq(bloodhtml.charset.decode_bytes(be, Option.None, Option.Some("utf-16-be")), "hi")?
+}
