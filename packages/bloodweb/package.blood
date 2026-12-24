@@ -12,5 +12,10 @@ Package {
         Dep { name: "bloodtransport", caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
         Dep { name: "bloodpreflight", caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
         Dep { name: "bloodurl" }
+        Dep { name: "regex", source: .Blood }
+        Dep { name: "bloodcache", caps: [.Clock, .Fs] }
+        Dep { name: "bloodbatch" }
+        Dep { name: "bloodpdftext" }
+        Dep { name: "bloodfetch", caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
     ]
 }

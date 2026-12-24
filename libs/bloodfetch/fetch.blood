@@ -1,0 +1,6 @@
+namespace bloodfetch
+
+// Skeleton: implementation is filled in by the Iteration 1 fetch task.
+pub fn fetch_version() -> str {
+    "0.1.0"
+}
