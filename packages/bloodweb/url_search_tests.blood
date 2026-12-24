@@ -1,0 +1,297 @@
+namespace bloodweb.url_search_tests
+
+pub enum TestErr { Failed { msg: str } }
+
+priv fn assert_eq(a: str, b: str) fails { TestErr } {
+    if a != b { fail TestErr.Failed { msg: "expected ${b} got ${a}" } }
+}
+
+priv fn item(url: str, title: str, snippet: str) -> bloodjson.JVal {
+    let o = bloodjson.obj()
+    bloodjson.obj_push(mut o, "title", bloodjson.strv(title.clone()))
+    bloodjson.obj_push(mut o, "url", bloodjson.strv(url.clone()))
+    bloodjson.obj_push(mut o, "snippet", bloodjson.strv(snippet.clone()))
+    o
+}
+
+priv fn terms_text(q: str) -> str {
+    std.text.join(bloodweb.url_search.search_terms(q), ",")
+}
+
+// ---------------- filter_site ----------------
+
+test "filter_site keeps matching results in order" {
+    let res = Vec.new<bloodjson.JVal>()
+    res.push(item("https://docs.python.org/a", "A", "sa"))
+    res.push(item("https://evil.test/c", "C", "sc"))
+    res.push(item("https://sub.docs.python.org/b", "B", "sb"))
+    let out = bloodweb.url_search.filter_site(res, "https://DOCS.Python.org/3")
+    assert out.len() == 2u64
+    assert_eq(bloodjson.str_or(out[0], "title", ""), "A")?
+    assert_eq(bloodjson.str_or(out[0], "url", ""), "https://docs.python.org/a")?
+    assert_eq(bloodjson.str_or(out[1], "title", ""), "B")?
+    assert_eq(bloodjson.str_or(out[1], "snippet", ""), "sb")?
+}
+
+test "filter_site subdomain-only site and no matches" {
+    let res = Vec.new<bloodjson.JVal>()
+    res.push(item("https://docs.python.org/a", "A", "s"))
+    res.push(item("https://sub.docs.python.org/b", "B", "s"))
+    let sub = bloodweb.url_search.filter_site(res, "sub.docs.python.org")
+    assert sub.len() == 1u64
+    assert_eq(bloodjson.str_or(sub[0], "url", ""), "https://sub.docs.python.org/b")?
+    let res2 = Vec.new<bloodjson.JVal>()
+    res2.push(item("https://other.test/a", "A", "s"))
+    let none = bloodweb.url_search.filter_site(res2, "docs.python.org")
+    assert none.len() == 0u64
+}
+
+test "filter_site empty site passes everything and missing url is dropped" {
+    let res = Vec.new<bloodjson.JVal>()
+    res.push(item("https://a.test/x", "A", "s"))
+    res.push(item("https://b.test/y", "B", "s"))
+    let all = bloodweb.url_search.filter_site(res, "")
+    assert all.len() == 2u64
+    assert_eq(bloodjson.str_or(all[1], "url", ""), "https://b.test/y")?
+    let res2 = Vec.new<bloodjson.JVal>()
+    res2.push(item("https://a.test/x", "A", "s"))
+    let ws = bloodweb.url_search.filter_site(res2, "   *.  ")
+    assert ws.len() == 1u64
+    let res3 = Vec.new<bloodjson.JVal>()
+    let no_url = bloodjson.obj()
+    bloodjson.obj_push(mut no_url, "title", bloodjson.strv("No URL"))
+    res3.push(no_url)
+    let none = bloodweb.url_search.filter_site(res3, "docs.python.org")
+    assert none.len() == 0u64
+}
+
+test "filter_site preserves extra fields and coerces scalar urls" {
+    let res = Vec.new<bloodjson.JVal>()
+    let o = bloodjson.obj()
+    bloodjson.obj_push(mut o, "url", bloodjson.strv("https://docs.python.org/x"))
+    bloodjson.obj_push(mut o, "engine", bloodjson.strv("brave"))
+    res.push(o)
+    let kept = bloodweb.url_search.filter_site(res, "*.docs.python.org")
+    assert kept.len() == 1u64
+    assert_eq(bloodjson.str_or(kept[0], "engine", ""), "brave")?
+    let numres = Vec.new<bloodjson.JVal>()
+    let n = bloodjson.obj()
+    bloodjson.obj_push(mut n, "url", bloodjson.u64v(42u64))
+    numres.push(n)
+    assert bloodweb.url_search.filter_site(numres, "docs.python.org").len() == 0u64
+}
+
+// ---------------- search_terms ----------------
+
+test "search_terms folds lowercases and dedupes in order" {
+    assert_eq(terms_text("  Python   Asyncio  "), "python,asyncio")?
+    assert_eq(terms_text("foo foo bar foo baz bar"), "foo,bar,baz")?
+    assert_eq(terms_text("a ab abc abcd"), "abc,abcd")?
+    assert_eq(terms_text("hello-world 🎉 test"), "hello,world,test")?
+    assert_eq(terms_text(""), "")?
+    assert_eq(terms_text("a b _ _"), "")?
+}
+
+test "search_terms strips search operators case-insensitively" {
+    assert_eq(terms_text("site:Example.com intitle:foo inurl:bar filetype:pdf ext:docx python tutorial"), "python,tutorial")?
+    assert_eq(terms_text("SITE:example.com PYTHON"), "python")?
+    assert_eq(terms_text("site:\"example.com\" machine learning"), "machine,learning")?
+    assert_eq(terms_text("site:example.com"), "")?
+    assert_eq(terms_text("sitemap:guide"), "sitemap,guide")?
+}
+
+test "search_terms handles underscores quotes and digits" {
+    assert_eq(terms_text("foo_bar _hidden_ abc_1 x9"), "foo,bar,hidden,abc")?
+    assert_eq(terms_text("\"machine learning\" guide"), "machine,learning,guide")?
+    assert_eq(terms_text("2026 test123"), "2026,test123")?
+    assert_eq(terms_text("_abc_ __def__"), "abc,def")?
+}
+
+test "search_terms folds turkish characters and casefold" {
+    assert_eq(terms_text("İstanbul Şehri ĞÜNEŞ ÇÖL ÖDEV ÜNLÜ IŞIK"), "istanbul,sehri,gunes,col,odev,unlu,isik")?
+    assert_eq(terms_text("İIıŞşĞğÇçÖöÜü"), "iiissggccoouu")?
+    assert_eq(terms_text("Straße ﬁle café"), "strasse,file,café")?
+}
+
+test "search_terms requires operator names to end at the colon" {
+    assert_eq(terms_text("extension:txt filetype:pdf python"), "extension,txt,python")?
+    assert_eq(terms_text("ext:pdf site:docs.python.org asyncio timeout"), "asyncio,timeout")?
+    assert_eq(terms_text("intro:guide inurl:x"), "intro,guide")?
+}
+
+// ---------------- validate ----------------
+
+test "validate rejects empty results even for empty query" {
+    assert !bloodweb.url_search.validate("python", Vec.new<bloodjson.JVal>())
+    assert !bloodweb.url_search.validate("", Vec.new<bloodjson.JVal>())
+}
+
+test "validate returns true when no phrases or terms remain" {
+    let res = Vec.new<bloodjson.JVal>()
+    res.push(item("https://x.test/1", "x", ""))
+    assert bloodweb.url_search.validate("a b", res)
+    assert bloodweb.url_search.validate("!!!", res)
+    assert bloodweb.url_search.validate("", res)
+}
+
+test "validate terms threshold and fields" {
+    let one = Vec.new<bloodjson.JVal>()
+    one.push(item("https://x.test/1", "Alpha tutorial", "snippet"))
+    assert bloodweb.url_search.validate("alpha beta", one)
+    let bad = Vec.new<bloodjson.JVal>()
+    bad.push(item("https://x.test/1", "Gamma guide", "snippet"))
+    assert !bloodweb.url_search.validate("alpha beta", bad)
+    let four = Vec.new<bloodjson.JVal>()
+    four.push(item("https://x.test/gamma", "", "delta"))
+    assert bloodweb.url_search.validate("alpha beta gamma delta", four)
+    let one_hit = Vec.new<bloodjson.JVal>()
+    one_hit.push(item("https://x.test/gamma", "", "only"))
+    assert !bloodweb.url_search.validate("alpha beta gamma delta", one_hit)
+    let six = Vec.new<bloodjson.JVal>()
+    six.push(item("https://x.test/one", "two", "three four five six"))
+    assert bloodweb.url_search.validate("one two three four five six", six)
+    let seven_two = Vec.new<bloodjson.JVal>()
+    seven_two.push(item("https://x.test/one", "two", "other"))
+    assert !bloodweb.url_search.validate("one two three four five six seven", seven_two)
+    let seven_three = Vec.new<bloodjson.JVal>()
+    seven_three.push(item("https://x.test/one", "two three", "other"))
+    assert bloodweb.url_search.validate("one two three four five six seven", seven_three)
+}
+
+test "validate term matching folds turkish and coerces scalar fields" {
+    let res = Vec.new<bloodjson.JVal>()
+    res.push(item("https://x.test/a", "İstanbul ŞEHİR rehberi", ""))
+    assert bloodweb.url_search.validate("istanbul sehir rehberi", res)
+    let tr = Vec.new<bloodjson.JVal>()
+    tr.push(item("https://x.test/a", "En iyi TÜRK KAHVESİ markası", ""))
+    assert bloodweb.url_search.validate("ekşi turk kahvesi markasi", tr)
+    let num = Vec.new<bloodjson.JVal>()
+    let o = bloodjson.obj()
+    bloodjson.obj_push(mut o, "title", bloodjson.u64v(2026u64))
+    num.push(o)
+    assert bloodweb.url_search.validate("2026", num)
+    let empty_obj = Vec.new<bloodjson.JVal>()
+    empty_obj.push(bloodjson.obj())
+    assert !bloodweb.url_search.validate("python", empty_obj)
+}
+
+test "validate quotes require a phrase and accept any listed phrase" {
+    let good = Vec.new<bloodjson.JVal>()
+    good.push(item("https://a.test", "Machine Learning tutorial", "guide"))
+    assert bloodweb.url_search.validate("\"machine learning\" tutorial", good)
+    let bad = Vec.new<bloodjson.JVal>()
+    bad.push(item("https://a.test", "cooking tutorial", "guide recipes"))
+    assert !bloodweb.url_search.validate("\"machine learning\" tutorial", bad)
+    let any = Vec.new<bloodjson.JVal>()
+    any.push(item("https://a.test", "Guide to Machine Learning", "basics"))
+    assert bloodweb.url_search.validate("\"deep learning\" \"machine learning\" guide", any)
+    let single = Vec.new<bloodjson.JVal>()
+    single.push(item("https://a.test", "\"a\" python", "python"))
+    assert bloodweb.url_search.validate("\"a\" python", single)
+}
+
+test "validate site operator needs two hits among first four" {
+    let one = Vec.new<bloodjson.JVal>()
+    one.push(item("https://docs.python.org/a", "t", "s"))
+    assert bloodweb.url_search.validate("site:Docs.Python.org/ asyncio", one)
+    let one_of_two = Vec.new<bloodjson.JVal>()
+    one_of_two.push(item("https://docs.python.org/a", "t", "s"))
+    one_of_two.push(item("https://example.com/b", "t", "s"))
+    assert !bloodweb.url_search.validate("site:docs.python.org asyncio", one_of_two)
+    let two_of_two = Vec.new<bloodjson.JVal>()
+    two_of_two.push(item("https://docs.python.org/a", "unrelated", "text"))
+    two_of_two.push(item("https://docs.python.org/b", "unrelated", "text"))
+    assert bloodweb.url_search.validate("site:docs.python.org kubernetes helm", two_of_two)
+}
+
+test "validate site operator only checks first four results and matches substring" {
+    let res = Vec.new<bloodjson.JVal>()
+    res.push(item("https://bad0.test/a", "t", "s"))
+    res.push(item("https://bad1.test/a", "t", "s"))
+    res.push(item("https://bad2.test/a", "t", "s"))
+    res.push(item("https://bad3.test/a", "t", "s"))
+    res.push(item("https://docs.python.org/a", "t", "s"))
+    res.push(item("https://docs.python.org/b", "t", "s"))
+    assert !bloodweb.url_search.validate("site:docs.python.org python", res)
+    let substring = Vec.new<bloodjson.JVal>()
+    substring.push(item("https://evil.test/docs.python.org/page", "t", "s"))
+    substring.push(item("https://other.test/docs.python.org/x", "t", "s"))
+    assert bloodweb.url_search.validate("site:docs.python.org python", substring)
+}
+
+test "validate site operator combines multiple domains" {
+    let good = Vec.new<bloodjson.JVal>()
+    good.push(item("https://alpha.test/a", "t", "s"))
+    good.push(item("https://beta.test/b", "t", "s"))
+    assert bloodweb.url_search.validate("site:alpha.test site:beta.test python", good)
+    let bad = Vec.new<bloodjson.JVal>()
+    bad.push(item("https://alpha.test/a", "t", "s"))
+    bad.push(item("https://gamma.test/b", "t", "s"))
+    assert !bloodweb.url_search.validate("site:alpha.test site:beta.test python", bad)
+}
+
+test "validate term matching also checks only first four results" {
+    let res = Vec.new<bloodjson.JVal>()
+    res.push(item("https://bad0.test/a", "t", "s"))
+    res.push(item("https://bad1.test/a", "t", "s"))
+    res.push(item("https://bad2.test/a", "t", "s"))
+    res.push(item("https://bad3.test/a", "t", "s"))
+    res.push(item("https://x.test/a", "python", "s"))
+    assert !bloodweb.url_search.validate("python", res)
+}
+
+test "validate phrase-only queries and mixed quoted operators" {
+    let res = Vec.new<bloodjson.JVal>()
+    res.push(item("https://a.test", "alpha beta", ""))
+    assert bloodweb.url_search.validate("\"alpha beta\"", res)
+    assert !bloodweb.url_search.validate("\"gamma delta\"", res)
+    assert bloodweb.url_search.validate("\"gamma delta\" \"alpha beta\"", res)
+    assert bloodweb.url_search.validate("site:a.test \"gamma delta\"", res)
+}
+
+// ---------------- bing_decode ----------------
+
+test "bing_decode decodes redirect without padding" {
+    let target = "https://example.com/bir?x=1&y=2#frag"
+    let enc = std.enc.base64_str(std.bytes.of_str(target), std.enc.Base64.UrlNoPad)
+    assert_eq(bloodweb.url_search.bing_decode("https://www.bing.com/ck/a?!&&u=a1${enc}&ntb=1"), target)?
+    assert_eq(bloodweb.url_search.bing_decode("https://bing.com/ck/a?u=a1${enc}"), target)?
+}
+
+test "bing_decode decodes padded redirect and url-safe alphabet" {
+    let target = "https://example.com/şehir?q=1"
+    let enc = std.enc.base64_str(std.bytes.of_str(target), std.enc.Base64.Url)
+    assert_eq(bloodweb.url_search.bing_decode("https://www.bing.com/ck/a?u=a1${enc}&ntb=1"), target)?
+    let dash = "https://example.com/a?x=>>>"
+    let dash_enc = std.enc.base64_str(std.bytes.of_str(dash), std.enc.Base64.UrlNoPad)
+    assert dash_enc.contains("-")
+    assert_eq(bloodweb.url_search.bing_decode("https://www.bing.com/ck/a?u=a1${dash_enc}&ntb=1"), dash)?
+    let under = "https://example.com/ü?q=~"
+    let under_enc = std.enc.base64_str(std.bytes.of_str(under), std.enc.Base64.UrlNoPad)
+    assert under_enc.contains("_")
+    assert_eq(bloodweb.url_search.bing_decode("https://www.bing.com/ck/a?u=a1${under_enc}&ntb=1"), under)?
+}
+
+test "bing_decode minimal payload and malformed redirects" {
+    assert_eq(bloodweb.url_search.bing_decode("https://www.bing.com/ck/a?u=a1aGk&ntb=1"), "hi")?
+    assert_eq(bloodweb.url_search.bing_decode("https://example.com/x"), "https://example.com/x")?
+    assert_eq(bloodweb.url_search.bing_decode(""), "")?
+    let no_param = "https://www.bing.com/ck/a?ntb=1"
+    assert_eq(bloodweb.url_search.bing_decode(no_param), no_param)?
+    let empty_payload = "https://www.bing.com/ck/a?u=a1"
+    assert_eq(bloodweb.url_search.bing_decode(empty_payload), empty_payload)?
+    let malformed = "https://www.bing.com/ck/a?u=a1a"
+    assert_eq(bloodweb.url_search.bing_decode(malformed), malformed)?
+    let not_base64 = "https://www.bing.com/ck/a?u=a1!!!&ntb=1"
+    assert_eq(bloodweb.url_search.bing_decode(not_base64), not_base64)?
+    let upper_host = "https://WWW.BING.COM/ck/a?u=a1aGk&ntb=1"
+    assert_eq(bloodweb.url_search.bing_decode(upper_host), upper_host)?
+}
+
+test "bing_decode finds u parameter after other parameters and rejects non-a1 payloads" {
+    assert_eq(bloodweb.url_search.bing_decode("https://www.bing.com/ck/a?foo=1&u=a1aGk&ntb=2"), "hi")?
+    let other = "https://www.bing.com/ck/a?u=abc&ntb=1"
+    assert_eq(bloodweb.url_search.bing_decode(other), other)?
+    let bare = "https://www.bing.com/ck/a?u=a1&ntb=1"
+    assert_eq(bloodweb.url_search.bing_decode(bare), bare)?
+}

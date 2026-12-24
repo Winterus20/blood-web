@@ -1,0 +1,143 @@
+namespace bloodweb.url_search
+
+/// Extract search terms from a query (fold, strip operators, dedupe 3+ word chars).
+pub fn search_terms(q: str) -> Vec<str> {
+    let operator_re = try { regex.Matcher.compile("(?i)\\b(?:site|intitle|inurl|filetype|ext):\\S+", regex.CompileOptions {})? } catch { regex.Refused { .. } => return Vec.new<str>() }
+    let cleaned = regex_replace_all(operator_re, q, " ")
+    let folded = bloodtext.fold_text(cleaned)
+    let term_re = try { regex.Matcher.compile("[^\\W_]{3,}", regex.CompileOptions {})? } catch { regex.Refused { .. } => return Vec.new<str>() }
+    let toks = Vec.new<str>()
+    let spans = regex.find_all(term_re, folded)
+    for i in 0..spans.len() {
+        let span = spans[i]
+        let t = folded[span.lo..span.hi].clone()
+        if !toks.contains(t) { toks.push(t) }
+    }
+    toks
+}
+
+/// Validate result relevance against a query.
+pub fn validate(q: str, res: Vec<bloodjson.JVal>) -> bool {
+    if res.len() == 0u64 { return false }
+    let sites = capture_all(q, "(?i)site:([^\\s]+)")
+    if sites.len() > 0u64 {
+        let pool = first_n(res, 4u64)
+        let doms = Vec.new<str>()
+        for s in sites { doms.push(std.text.trim_matches(std.text.lower(s), "/")) }
+        let hits: u64 = 0u64
+        for r in pool {
+            let url = bloodjson.str_or(r, "url", "")
+            let url_l = std.text.lower(url)
+            for d in doms {
+                if url_l.contains(d) { hits += 1u64; break }
+            }
+        }
+        return hits >= std.num.min(2u64, pool.len())
+    }
+    let phrases = capture_all_quoted(q)
+    let terms = search_terms(q)
+    if phrases.len() == 0u64 && terms.len() == 0u64 { return true }
+    let pool = first_n(res, 4u64)
+    let txt = std.bytes.Bytes.new()
+    for r in pool {
+        let t = bloodjson.str_or(r, "title", "")
+        let snip = bloodjson.str_or(r, "snippet", "")
+        let u = bloodjson.str_or(r, "url", "")
+        txt.push_str(bloodtext.fold_text("${t} ${snip} ${u}"))
+        txt.push_str(" ")
+    }
+    let text = txt.to_str() ?? ""
+    if phrases.len() > 0u64 {
+        let any = for p in phrases { if text.contains(p) { break true } } else { false }
+        if !any { return false }
+    }
+    if terms.len() == 0u64 { return true }
+    let hits: u64 = 0u64
+    for t in terms { if text.contains(t) { hits += 1u64 } }
+    let need = std.num.max(1u64, (terms.len() + 2u64) / 3u64)
+    hits >= need
+}
+
+/// Filter results by site.
+pub fn filter_site(move res: Vec<bloodjson.JVal>, site: str) -> Vec<bloodjson.JVal> {
+    let s = bloodurl.normalize_site(site)
+    if s.len() == 0u64 { return res }
+    let out = Vec.new<bloodjson.JVal>()
+    for r in res {
+        let url = bloodjson.str_or(r, "url", "")
+        if bloodurl.url_matches_site(url, s) {
+            out.push(r.clone())
+        }
+    }
+    out
+}
+
+/// Decode a Bing redirect URL.
+pub fn bing_decode(u: str) -> str {
+    if !u.contains("bing.com/ck/a") { return u.clone() }
+    let m = try { regex.Matcher.compile("[?&]u=a1([^&]+)", regex.CompileOptions {})? } catch { regex.Refused { .. } => return u.clone() }
+    let cap = regex.Matcher.captures(m, u)
+    let .Some(c) = cap else { return u.clone() }
+    let g = regex.Captures.group(c, 1u64)
+    let .Some(p) = g else { return u.clone() }
+    let encoded = u[p.0..p.1].clone()
+    let padded = pad_base64(encoded)
+    let decoded = try { std.enc.base64_decode_vec(std.bytes.of_str(padded), std.enc.Base64.Url)? } catch { std.Malformed { .. } => return u.clone() }
+    std.text.from_utf8_lossy(decoded)
+}
+
+priv fn regex_replace_all(m: regex.Matcher, s: str, repl: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let pos: u64 = 0u64
+    let spans = regex.find_all(m, s)
+    for i in 0..spans.len() {
+        let span = spans[i]
+        if span.lo >= pos && span.lo <= s.len() {
+            out.push_str(s[pos..span.lo])
+            out.push_str(repl)
+            pos = span.hi
+        }
+    }
+    if pos <= s.len() { out.push_str(s[pos..]) }
+    out.to_str() ?? ""
+}
+
+priv fn capture_all(s: str, pattern: str) -> Vec<str> {
+    let m = try { regex.Matcher.compile(pattern, regex.CompileOptions {})? } catch { regex.Refused { .. } => return Vec.new<str>() }
+    let out = Vec.new<str>()
+    let caps = regex.Matcher.captures_all(m, s)
+    for c in caps {
+        let sp = regex.Captures.group(c, 1u64)
+        let .Some(p) = sp else { continue }
+        out.push(s[p.0..p.1].clone())
+    }
+    out
+}
+
+priv fn capture_all_quoted(q: str) -> Vec<str> {
+    let m = try { regex.Matcher.compile("\"([^\"]{2,})\"", regex.CompileOptions {})? } catch { regex.Refused { .. } => return Vec.new<str>() }
+    let out = Vec.new<str>()
+    let caps = regex.Matcher.captures_all(m, q)
+    for c in caps {
+        let sp = regex.Captures.group(c, 1u64)
+        let .Some(p) = sp else { continue }
+        out.push(bloodtext.fold_text(q[p.0..p.1].clone()))
+    }
+    out
+}
+
+priv fn first_n(v: Vec<bloodjson.JVal>, n: u64) -> Vec<bloodjson.JVal> {
+    let out = Vec.new<bloodjson.JVal>()
+    let limit = std.num.min(n, v.len())
+    for i in 0..limit { out.push(v[i].clone()) }
+    out
+}
+
+priv fn pad_base64(s: str) -> str {
+    let rem = s.len() % 4u64
+    if rem == 0u64 { return s.clone() }
+    let pad = 4u64 - rem
+    let out = s.clone()
+    for _ in 0..pad { std.text.push(mut out, "=") }
+    out
+}
