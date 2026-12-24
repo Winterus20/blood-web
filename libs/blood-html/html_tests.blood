@@ -83,3 +83,217 @@ test "html self closing void" {
     let text = bloodhtml.text_content(node, "")
     assert_eq(text, "abc")?
 }
+
+test "decode entities numeric and malformed" {
+    assert_eq(bloodhtml.decode_entities("&#65;&#x42;&#x1F600;"), "AB${std.text.from_scalar(0x1F600u32)}")?
+    assert_eq(bloodhtml.decode_entities("&bogus; &amp &#0; &#x110000;"), "&bogus; &amp &#0; &#x110000;")?
+    assert_eq(bloodhtml.decode_entities("a &amp b"), "a &amp b")?
+    assert_eq(bloodhtml.decode_entities("&nbsp;"), "\u{00A0}")?
+}
+
+test "html tokenizer raw blocks and doctype" {
+    let html = "<!DOCTYPE html><script>if (a < b && c > d) { x('</div>'); }</script><style>p { color: red }</style><p>ok &amp; fine</p>"
+    let doc = bloodhtml.parse(html)
+    let scripts = bloodhtml.select_all(doc.clone(), "script")
+    assert_eq("${scripts.len()}", "1")?
+    assert_eq(bloodhtml.text_content(scripts[0u64], ""), "if (a < b && c > d) { x('</div>'); }")?
+    let styles = bloodhtml.select_all(doc.clone(), "style")
+    assert_eq(bloodhtml.text_content(styles[0u64], ""), "p { color: red }")?
+    let p = bloodhtml.select_one(doc.clone(), "p")
+    if p is .Some(n) {
+        assert_eq(bloodhtml.text_content(n, ""), "ok & fine")?
+    } else {
+        fail TestErr.Failed { msg: "expected p element" }
+    }
+    // The doctype declaration is skipped; script, style and p are root children.
+    assert_eq("${bloodhtml.children_of(doc).len()}", "3")?
+}
+
+test "html tokenize tokens" {
+    let tokens = bloodhtml.tokenize("<p class='a'>x &amp; y</p><!-- c -->")
+    assert_eq("${tokens.len()}", "4")?
+    match tokens[0u64] {
+        .TagStart { name, attrs, self_closing } => {
+            assert_eq(name, "p")?
+            assert_eq("${attrs.len()}", "1")?
+            assert_eq(attrs[0u64].0, "class")?
+            assert_eq(attrs[0u64].1, "a")?
+            if self_closing { fail TestErr.Failed { msg: "p should not be self closing" } }
+        }
+        _ => { fail TestErr.Failed { msg: "expected TagStart" } }
+    }
+    match tokens[1u64] {
+        .Text { text } => { assert_eq(text, "x & y")? }
+        _ => { fail TestErr.Failed { msg: "expected Text" } }
+    }
+    match tokens[2u64] {
+        .TagEnd { name } => { assert_eq(name, "p")? }
+        _ => { fail TestErr.Failed { msg: "expected TagEnd" } }
+    }
+    match tokens[3u64] {
+        .Comment { data } => { assert_eq(data, " c ") ? }
+        _ => { fail TestErr.Failed { msg: "expected Comment" } }
+    }
+    let doctype = bloodhtml.tokenize("<!DOCTYPE html><p>x</p>")
+    // Declarations are skipped by the tokenizer; no Doctype token is emitted.
+    assert_eq("${doctype.len()}", "3")?
+}
+
+test "html parser implicit close and unclosed tags" {
+    let doc = bloodhtml.parse("<div id='outer'><p id='one'>A<p id='two'>B</div><span>tail")
+    let one = bloodhtml.select_one(doc.clone(), "#one")
+    if one is .Some(n) {
+        assert_eq(bloodhtml.text_content(n.clone(), ""), "AB")?
+        assert_eq("${bloodhtml.children_of(n).len()}", "2")?
+    } else {
+        fail TestErr.Failed { msg: "expected #one" }
+    }
+    let two = bloodhtml.select_one(doc.clone(), "#two")
+    if two is .Some(n) {
+        assert_eq(bloodhtml.text_content(n, ""), "B")?
+    } else {
+        fail TestErr.Failed { msg: "expected #two" }
+    }
+    let span = bloodhtml.select_one(doc.clone(), "span")
+    if span is .Some(n) {
+        assert_eq(bloodhtml.text_content(n, ""), "tail")?
+    } else {
+        fail TestErr.Failed { msg: "expected span" }
+    }
+    let outer = bloodhtml.select_one(doc, "#outer")
+    if outer is .Some(n) {
+        assert_eq("${bloodhtml.children_of(n).len()}", "1")?
+    } else {
+        fail TestErr.Failed { msg: "expected #outer" }
+    }
+}
+
+test "html parser mismatched end tag recovers" {
+    let doc = bloodhtml.parse("<div><span>x</em><b>y</b></div>")
+    assert_eq("${bloodhtml.select_all(doc.clone(), "div").len()}", "1")?
+    assert_eq("${bloodhtml.select_all(doc.clone(), "span").len()}", "1")?
+    assert_eq("${bloodhtml.select_all(doc.clone(), "b").len()}", "1")?
+    let span = bloodhtml.select_one(doc.clone(), "span")
+    if span is .Some(n) {
+        assert_eq(bloodhtml.text_content(n, ""), "x")?
+    } else {
+        fail TestErr.Failed { msg: "expected span" }
+    }
+    let b = bloodhtml.select_one(doc, "b")
+    if b is .Some(n) {
+        assert_eq(bloodhtml.text_content(n, ""), "y")?
+    } else {
+        fail TestErr.Failed { msg: "expected b" }
+    }
+}
+
+test "html dom helpers" {
+    let doc = bloodhtml.parse("<div class='a b' id='root-id'><span>x</span>y</div>")
+    assert_eq(bloodhtml.tag_name(doc.clone()) ?? "", "#root")?
+    let div = bloodhtml.select_one(doc.clone(), "div")
+    if div is .Some(n) {
+        assert_eq(bloodhtml.tag_name(n.clone()) ?? "", "div")?
+        assert_eq(bloodhtml.attr(n.clone(), "id") ?? "", "root-id")?
+        assert_eq(bloodhtml.attr(n.clone(), "missing") ?? "fallback", "fallback")?
+        if bloodhtml.attr(n.clone(), "missing") is .Some(_) {
+            fail TestErr.Failed { msg: "missing attr should be None" }
+        }
+        if bloodhtml.has_class(n.clone(), "a") && bloodhtml.has_class(n.clone(), "b") {
+            ()
+        } else {
+            fail TestErr.Failed { msg: "expected classes a and b" }
+        }
+        if bloodhtml.has_class(n.clone(), "ab") {
+            fail TestErr.Failed { msg: "ab is not a class token" }
+        }
+        let kids = bloodhtml.children_of(n.clone())
+        assert_eq("${kids.len()}", "2")?
+        let first = bloodhtml.first_child(n.clone())
+        if first is .Some(c) {
+            assert_eq(bloodhtml.tag_name(c) ?? "", "span")?
+        } else {
+            fail TestErr.Failed { msg: "expected first child" }
+        }
+    } else {
+        fail TestErr.Failed { msg: "expected div" }
+    }
+    let text = bloodhtml.text_node(" hi ")
+    assert_eq(bloodhtml.tag_name(text.clone()) ?? "none", "none")?
+    if bloodhtml.first_child(text.clone()) is .Some(_) {
+        fail TestErr.Failed { msg: "text node should have no child" }
+    }
+    if bloodhtml.attr(text, "id") is .Some(_) {
+        fail TestErr.Failed { msg: "text node should have no attrs" }
+    }
+    let attrs = Vec.new<(str, str)>()
+    attrs.push(("data-k", "v"))
+    let el = bloodhtml.new_element_with_attrs("BR", attrs)
+    assert_eq(bloodhtml.tag_name(el) ?? "", "BR")?
+    assert_eq(bloodhtml.attr(bloodhtml.new_element("section"), "id") ?? "none", "none")?
+    assert_eq("${bloodhtml.children_of(bloodhtml.new_element("x")).len()}", "0")?
+}
+
+test "html text content separator" {
+    let doc = bloodhtml.parse("<div> a <span>b</span> <em>c</em><!-- x --> d </div>")
+    let div = bloodhtml.select_one(doc, "div")
+    if div is .Some(n) {
+        assert_eq(bloodhtml.text_content(n.clone(), "|"), "a|b|c|d")?
+        assert_eq(bloodhtml.text_content(n, ""), "abcd")?
+    } else {
+        fail TestErr.Failed { msg: "expected div" }
+    }
+}
+
+test "html selector groups and edge cases" {
+    let html = "<section id='s'><div class='card featured' data-kind='x'><span class='label'>A</span></div><div class='card'><p><span class='label'>B</span></p></div></section><div class='card'>C</div>"
+    let doc = bloodhtml.parse(html)
+    assert_eq("${bloodhtml.select_all(doc.clone(), "div.card").len()}", "3")?
+    assert_eq("${bloodhtml.select_all(doc.clone(), "DIV.card").len()}", "3")?
+    assert_eq("${bloodhtml.select_all(doc.clone(), "#s .card").len()}", "2")?
+    assert_eq("${bloodhtml.select_all(doc.clone(), "#s > .card").len()}", "2")?
+    assert_eq("${bloodhtml.select_all(doc.clone(), "div.card > span.label").len()}", "1")?
+    assert_eq("${bloodhtml.select_all(doc.clone(), ".card.featured").len()}", "1")?
+    assert_eq("${bloodhtml.select_all(doc.clone(), "[data-kind]").len()}", "1")?
+    assert_eq("${bloodhtml.select_all(doc.clone(), "[data-kind=x]").len()}", "1")?
+    assert_eq("${bloodhtml.select_all(doc.clone(), "[data-kind='x']").len()}", "1")?
+    if bloodhtml.select_one(doc.clone(), ".missing") is .Some(_) {
+        fail TestErr.Failed { msg: "missing selector should not match" }
+    }
+    assert_eq("${bloodhtml.select_all(doc, "table").len()}", "0")?
+
+    let order_doc = bloodhtml.parse("<p>1</p><div>2</div><p>3</p>")
+    let grouped = bloodhtml.select_all(order_doc, "div, p")
+    assert_eq("${grouped.len()}", "3")?
+    // Selector groups are emitted group-by-group, not in document order.
+    if grouped[0u64] is .Element { tag, .. } {
+        assert_eq(tag, "div")?
+    } else {
+        fail TestErr.Failed { msg: "first grouped match should be div" }
+    }
+}
+
+test "html markdown inline and blocks" {
+    let html = "<h2>Title</h2><h3>Sub</h3><p>Hello <strong>bold</strong> and <em>em</em> and <code>x &lt; y</code></p><p><a href='https://e.test/a'>Link</a> <a>plain</a></p><ol><li>first</li><li>second</li></ol><blockquote>quote</blockquote><pre>line1\nline2</pre><hr><p>end<br/>next</p>"
+    let md = bloodhtml.to_markdown(bloodhtml.parse(html))
+    assert_contains(md, "## Title")?
+    assert_contains(md, "### Sub")?
+    assert_contains(md, "**bold**")?
+    assert_contains(md, "*em*")?
+    assert_contains(md, "`x < y`")?
+    assert_contains(md, "[Link](https://e.test/a)")?
+    assert_contains(md, "plain")?
+    assert_contains(md, "1. first")?
+    assert_contains(md, "2. second")?
+    assert_contains(md, "> quote")?
+    assert_contains(md, "```\nline1\nline2\n```")?
+    assert_contains(md, "---")?
+    assert_contains(md, "end\nnext")?
+}
+
+test "html markdown table and nesting" {
+    let html = "<table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>"
+    let md = bloodhtml.to_markdown(bloodhtml.parse(html))
+    assert_contains(md, "| A | B |")?
+    assert_contains(md, "| 1 | 2 |")?
+    assert_contains(bloodhtml.to_markdown(bloodhtml.parse("<article><span>kept</span></article>")), "kept")?
+}
