@@ -40,10 +40,10 @@ blood check
 blood test
 ```
 
-Packages in the workspace depend on it with a path dependency:
+Packages in the workspace depend on it by workspace name:
 
 ```blood
-Dep { name: "bloodhtml", source: .Path { path: "../bloodhtml" } }
+Dep { name: "bloodhtml" }
 ```
 
 and import through its namespaces:
@@ -64,11 +64,11 @@ blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/bloodhtml
 
 The upstream repository is `github:Winterus20/blood-web`; replace the owner for your own fork. Keep the tag or revision pinned for reproducible builds.
 
-`package.blood` declares `bloodtext` as a sibling path dependency
-(`../bloodtext`). When consuming `bloodhtml` inside the repository
-workspace the dependency resolves automatically. If you vendor the package
-outside this monorepo, also vendor `libs/bloodtext` next to it (or
-update the `Dep` source in `package.blood` to point at where you placed it).
+`package.blood` declares `bloodtext` as a workspace dependency by name
+(`Dep { name: "bloodtext" }`). Inside this repository workspace the member
+resolves locally; when `bloodhtml` is fetched from the tagged Git repository,
+Blood resolves the matching workspace member at the same revision
+automatically.
 
 ## Behavior and limits
 

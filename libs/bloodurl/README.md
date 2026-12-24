@@ -179,17 +179,20 @@ The upstream repository is `github:Winterus20/blood-web`; replace the owner for 
 ### Local workspace use
 
 This repository's `workspace.blood` already lists `libs/*`, so the library is
-available immediately as `bloodurl`. To depend on a local checkout from another
-workspace or package, reference it by path:
+available immediately as `bloodurl`. Packages in the same workspace declare it
+by name:
 
 ```blood
 Package {
     name: "my-app"
     deps: [
-        Dep { name: "bloodurl", source: .Path { path: "../blood-web/libs/bloodurl" } }
+        Dep { name: "bloodurl" }
     ]
 }
 ```
+
+For a project outside this repository, use the tagged Git package command shown
+above; Blood resolves `bloodtext`, `bloodjson` and `regex` transitively.
 
 All items live in the `bloodurl` namespace and are called with their full name,
 for example `bloodurl.url_key(url)`; there is no import statement.

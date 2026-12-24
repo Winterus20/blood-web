@@ -182,24 +182,35 @@ blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/bloodpreflight
 
 The upstream repository is `github:Winterus20/blood-web`; replace the owner for your own fork. Keep the tag or revision pinned for reproducible builds.
 
-`bloodpreflight` imports two sibling libraries from this repository through
-their relative paths, and declares this manifest:
+`bloodpreflight` imports two sibling libraries from this repository by
+workspace name and declares this manifest:
 
 ```blood
 Package {
     name: "bloodpreflight"
     version: "0.1.0"
     deps: [
-        Dep { name: "bloodtransport", source: .Path { path: "../bloodtransport" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
-        Dep { name: "bloodjson", source: .Path { path: "../bloodjson" } }
+        Dep { name: "bloodtransport", caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "bloodjson" }
     ]
 }
 ```
 
-Keep the `libs/bloodtransport`, `libs/bloodpreflight` and
-`libs/bloodjson` layout intact (or copy those directories together) when
-consuming the library from a standalone checkout; in a workspace,
-`blood pkg add` prints the required capability grants.
+When adding `bloodpreflight` to another workspace, Blood requires authority
+approval and prints the grants to add to the consumer's `workspace.blood`:
+
+```blood
+grants: [
+    Grant { via: ["bloodpreflight", "bloodtransport"], caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+    Grant { via: ["bloodpreflight", "bloodtransport", "http"], caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+    Grant { via: ["bloodpreflight", "bloodtransport", "http", "schedule"], caps: [.Clock] }
+    Grant { via: ["bloodpreflight", "bloodtransport", "http", "tls"], caps: [.Fs] }
+    Grant { via: ["bloodpreflight", "bloodtransport", "http", "tls.io"], caps: [.Fs, .Net] }
+]
+```
+
+`blood pkg add` fetches `bloodtransport` and `bloodjson` transitively from the
+same repository revision.
 
 ### Using the library inside this repository
 
@@ -209,9 +220,9 @@ names directly:
 
 ```blood
 deps: [
-    Dep { name: "bloodtransport", source: .Path { path: "../../libs/bloodtransport" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
-    Dep { name: "bloodpreflight", source: .Path { path: "../../libs/bloodpreflight" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
-    Dep { name: "bloodjson", source: .Path { path: "../../libs/bloodjson" } }
+    Dep { name: "bloodtransport", caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+    Dep { name: "bloodpreflight", caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+    Dep { name: "bloodjson" }
 ]
 ```
 

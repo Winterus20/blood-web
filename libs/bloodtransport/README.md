@@ -142,8 +142,12 @@ The root `workspace.blood` lists `libs/*` as members and supplies the HTTP
 grants. A consumer package declares:
 
 ```blood
-Dep { name: "bloodtransport", source: .Path { path: "../../libs/bloodtransport" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+Dep { name: "bloodtransport", caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
 ```
+
+The dependency is declared by workspace name; when fetched from Git, Blood
+resolves it from the same repository revision. Add the HTTP grants shown above
+to the consumer's `workspace.blood` so the transitive `http` stack is allowed.
 
 Its functions declare `needs { bloodtransport.Transport }` (and, when they set
 up the live client themselves, `needs { http.Client }`). Tests provide a fake

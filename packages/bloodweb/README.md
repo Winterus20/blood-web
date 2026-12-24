@@ -77,21 +77,26 @@ blood build bloodweb.main -o bloodweb
 ./bloodweb doctor --json
 ```
 
-### Consuming from another project
+### Consuming the CLI or libraries from another project
 
-The repository is not published to a central registry. Add the application
-package from a tagged checkout/remote using Blood's Git package syntax:
+The repository is not published to a central registry. The recommended way to
+use the CLI is to clone the repository and build from the workspace root as
+shown above (or use a binary built from that checkout). The reusable library
+packages can be added individually to other Blood projects, for example:
 
 ```sh
-blood pkg add github:Winterus20/blood-web@v0.1.0 --path packages/bloodweb
+blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/bloodhtml
 ```
 
 The upstream repository is `github:Winterus20/blood-web`; replace the owner for your own fork. Keep the tag or revision pinned for reproducible builds.
-
-For local development without a remote, add a library package by path, for
-example `blood pkg add ../blood-web/libs/bloodurl`, or use the workspace
-configuration directly as shown above. Each library has its own README with
-its complete API reference.
+`blood pkg add` fetches the library's transitive workspace members
+(`bloodtext`, `bloodjson`, etc.) from the same repository revision. HTTP
+libraries (`bloodtransport`, `bloodpreflight`) require capability grants in the
+consumer workspace, as printed by `blood pkg add` and documented in their
+READMEs. The `packages/bloodweb` application package itself is intended to be
+built from this workspace: it composes all libraries plus `http`/`pdf` and
+relies on the workspace-level grants in `workspace.blood`. Each library has
+its own README with its complete API reference.
 
 ## Build, test and verify
 

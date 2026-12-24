@@ -110,11 +110,11 @@ Local workspace use: `libs/bloodjson` is already a member of the root
 its manifest and calls the namespace directly:
 
 ```blood
-// package.blood (adjust the relative path to the consumer package)
+// package.blood inside this workspace
 Package {
     name: "my-app"
     deps: [
-        Dep { name: "bloodjson", source: .Path { path: "../../libs/bloodjson" } }
+        Dep { name: "bloodjson" }
     ]
 }
 ```
@@ -126,8 +126,8 @@ let parsed = bloodjson.parse("{\"a\": 1}") ?? bloodjson.null()
 let text = bloodjson.dump_indent(o, 2u64)
 ```
 
-For a project outside this repository, `blood pkg add ../blood-web/libs/bloodjson`
-adds the same local checkout path.
+For a project outside this repository, use the tagged Git package command
+shown above; Blood fetches the package and its transitive workspace members.
 
 ## Usage example
 

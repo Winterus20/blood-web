@@ -60,12 +60,10 @@ Package {
 }
 ```
 
-For a package outside this workspace, point `source` at the checkout or add it
-with `blood pkg add ../blood-web/libs/bloodextract`:
-
-```blood
-Dep { name: "bloodextract", source: .Path { path: "../blood-web/libs/bloodextract" } }
-```
+For a package outside this workspace, use the tagged Git package command
+shown above; `blood pkg add` records a `.Git` dependency and Blood fetches the
+transitive workspace members (`bloodhtml`, `bloodjson`, `bloodtext`) from the
+same repository revision.
 
 ## API reference
 

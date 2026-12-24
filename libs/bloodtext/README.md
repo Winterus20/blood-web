@@ -75,11 +75,11 @@ Local workspace use: `libs/bloodtext` is already a member of the root
 its manifest and calls the namespace directly:
 
 ```blood
-// package.blood (adjust the relative path to the consumer package)
+// package.blood inside this workspace
 Package {
     name: "my-app"
     deps: [
-        Dep { name: "bloodtext", source: .Path { path: "../../libs/bloodtext" } }
+        Dep { name: "bloodtext" }
     ]
 }
 ```
@@ -89,8 +89,8 @@ let snippet = bloodtext.clip("<p>Hello <b>world</b></p>", 320u64)
 let key = bloodtext.md5_hex(bloodtext.fold_text("İstanbul"))
 ```
 
-For a project outside this repository, `blood pkg add ../blood-web/libs/bloodtext`
-adds the same local checkout path.
+For a project outside this repository, use the tagged Git package command
+shown above; Blood fetches the package and its transitive workspace members.
 
 ## Usage example
 
