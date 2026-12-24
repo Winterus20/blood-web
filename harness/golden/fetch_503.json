@@ -1,0 +1,33 @@
+{
+  "base_url": "http://127.0.0.1:39575",
+  "steps": [
+    {
+      "exit_code": 2,
+      "files": {},
+      "request_log": [
+        {
+          "body": "",
+          "headers": {
+            "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+            "accept-language": "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "method": "GET",
+          "path": "/unavailable"
+        },
+        {
+          "body": "",
+          "headers": {
+            "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+            "accept-language": "en-US,en;q=0.9",
+            "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36"
+          },
+          "method": "GET",
+          "path": "/unavailable"
+        }
+      ],
+      "stderr_b64": "d2ViLnB5OiAxLzEgVVJMIGJhc2FyaXNpeiAoZXhpdCAyKQo=",
+      "stdout_b64": "eyJ1cmwiOiAiaHR0cDovLzEyNy4wLjAuMTozOTU3NS91bmF2YWlsYWJsZSIsICJ0aXRsZSI6ICIiLCAidGV4dCI6ICJ1bmF2YWlsYWJsZSIsICJlbmdpbmUiOiAiaHR0cHgiLCAiaW5mbyI6IHsic3RhdHVzIjogNTAzLCAiaHRtbF9sZW4iOiAxMSwgInRleHRfbGVuIjogMTEsICJibG9ja2VkIjogZmFsc2UsICJ0aW55IjogZmFsc2UsICJ1cmwiOiAiaHR0cDovLzEyNy4wLjAuMTozOTU3NS91bmF2YWlsYWJsZSIsICJmaW5hbF91cmwiOiAiaHR0cDovLzEyNy4wLjAuMTozOTU3NS91bmF2YWlsYWJsZSIsICJjb250ZW50X3R5cGUiOiAidGV4dC9wbGFpbiIsICJuZWVkc19icm93c2VyIjogdHJ1ZX0sICJhcGkiOiBbXSwgImxpbmtzIjogW10sICJhdHRlbXB0cyI6IFt7ImVuZ2luZSI6ICJodHRweCIsICJvayI6IGZhbHNlLCAibXMiOiAxMDUsICJzdGF0dXMiOiA1MDMsICJjaGFycyI6IDExLCAicmVhc29uIjogInN0YXR1cyA1MDMifSwgeyJlbmdpbmUiOiAiY3VybF9jZmZpIiwgIm9rIjogZmFsc2UsICJtcyI6IDEwNCwgInN0YXR1cyI6IDUwMywgImNoYXJzIjogMTEsICJyZWFzb24iOiAic3RhdHVzIDUwMyJ9LCB7ImVuZ2luZSI6ICJyZW1vdGUiLCAib2siOiBmYWxzZSwgIm1zIjogMCwgInJlYXNvbiI6ICJmaXJlY3Jhd2wvdGF2aWx5L2V4YSBiYXNhcmlzaXogdmV5YSA8ODAwIGtyIn1dLCAiY2hhcnMiOiAxMSwgInRydW5jYXRlZCI6IGZhbHNlLCAib2siOiBmYWxzZX0K"
+    }
+  ]
+}

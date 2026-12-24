@@ -1,0 +1,12 @@
+{
+  "base_url": null,
+  "steps": [
+    {
+      "exit_code": 0,
+      "files": {},
+      "request_log": [],
+      "stderr_b64": "",
+      "stdout_b64": "eyJzZWFyY2giOiAwLCAiZmV0Y2giOiAwLCAiYnJvd3NlIjogMCwgInByb3ZpZGVycyI6IDB9Cg=="
+    }
+  ]
+}

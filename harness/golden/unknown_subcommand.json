@@ -1,0 +1,12 @@
+{
+  "base_url": null,
+  "steps": [
+    {
+      "exit_code": 2,
+      "files": {},
+      "request_log": [],
+      "stderr_b64": "dXNhZ2U6IHdlYiBbLWhdIHtzZWFyY2gsZmV0Y2gscmVuZGVyLGRvY3RvcixjYWNoZX0gLi4uCndlYjogZXJyb3I6IGFyZ3VtZW50IGNtZDogaW52YWxpZCBjaG9pY2U6ICdib2d1cycgKGNob29zZSBmcm9tICdzZWFyY2gnLCAnZmV0Y2gnLCAncmVuZGVyJywgJ2RvY3RvcicsICdjYWNoZScpCg==",
+      "stdout_b64": ""
+    }
+  ]
+}

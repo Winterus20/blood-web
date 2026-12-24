@@ -1,0 +1,23 @@
+{
+  "base_url": "http://127.0.0.1:38145",
+  "steps": [
+    {
+      "exit_code": 0,
+      "files": {},
+      "request_log": [
+        {
+          "body": "",
+          "headers": {
+            "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+            "accept-language": "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "method": "GET",
+          "path": "/xml"
+        }
+      ],
+      "stderr_b64": "",
+      "stdout_b64": "eyJ1cmwiOiAiaHR0cDovLzEyNy4wLjAuMTozODE0NS94bWwiLCAidGl0bGUiOiAiIiwgInRleHQiOiAiPD94bWwgdmVyc2lvbj0nMS4wJz8+PHJvb3Q+PGl0ZW0+dmFsdWU8L2l0ZW0+PC9yb290PiIsICJlbmdpbmUiOiAiaHR0cHgiLCAiaW5mbyI6IHsic3RhdHVzIjogMjAwLCAiaHRtbF9sZW4iOiA1MiwgInRleHRfbGVuIjogNTIsICJibG9ja2VkIjogZmFsc2UsICJ0aW55IjogZmFsc2UsICJ1cmwiOiAiaHR0cDovLzEyNy4wLjAuMTozODE0NS94bWwiLCAiZmluYWxfdXJsIjogImh0dHA6Ly8xMjcuMC4wLjE6MzgxNDUveG1sIiwgImNvbnRlbnRfdHlwZSI6ICJhcHBsaWNhdGlvbi94bWwifSwgImFwaSI6IFtdLCAibGlua3MiOiBbXSwgImF0dGVtcHRzIjogW3siZW5naW5lIjogImh0dHB4IiwgIm9rIjogdHJ1ZSwgIm1zIjogMTA5LCAic3RhdHVzIjogMjAwLCAiY2hhcnMiOiA1Mn1dLCAiY2hhcnMiOiA1MiwgInRydW5jYXRlZCI6IGZhbHNlLCAib2siOiB0cnVlfQo="
+    }
+  ]
+}

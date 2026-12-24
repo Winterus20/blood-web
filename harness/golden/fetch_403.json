@@ -1,0 +1,33 @@
+{
+  "base_url": "http://127.0.0.1:36181",
+  "steps": [
+    {
+      "exit_code": 2,
+      "files": {},
+      "request_log": [
+        {
+          "body": "",
+          "headers": {
+            "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+            "accept-language": "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "method": "GET",
+          "path": "/forbidden"
+        },
+        {
+          "body": "",
+          "headers": {
+            "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+            "accept-language": "en-US,en;q=0.9",
+            "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36"
+          },
+          "method": "GET",
+          "path": "/forbidden"
+        }
+      ],
+      "stderr_b64": "d2ViLnB5OiAxLzEgVVJMIGJhc2FyaXNpeiAoZXhpdCAyKQo=",
+      "stdout_b64": "eyJ1cmwiOiAiaHR0cDovLzEyNy4wLjAuMTozNjE4MS9mb3JiaWRkZW4iLCAidGl0bGUiOiAiIiwgInRleHQiOiAiZm9yYmlkZGVuIiwgImVuZ2luZSI6ICJodHRweCIsICJpbmZvIjogeyJzdGF0dXMiOiA0MDMsICJodG1sX2xlbiI6IDksICJ0ZXh0X2xlbiI6IDksICJibG9ja2VkIjogZmFsc2UsICJ0aW55IjogZmFsc2UsICJ1cmwiOiAiaHR0cDovLzEyNy4wLjAuMTozNjE4MS9mb3JiaWRkZW4iLCAiZmluYWxfdXJsIjogImh0dHA6Ly8xMjcuMC4wLjE6MzYxODEvZm9yYmlkZGVuIiwgImNvbnRlbnRfdHlwZSI6ICJ0ZXh0L3BsYWluIiwgIm5lZWRzX2Jyb3dzZXIiOiB0cnVlfSwgImFwaSI6IFtdLCAibGlua3MiOiBbXSwgImF0dGVtcHRzIjogW3siZW5naW5lIjogImh0dHB4IiwgIm9rIjogZmFsc2UsICJtcyI6IDExNywgInN0YXR1cyI6IDQwMywgImNoYXJzIjogOSwgInJlYXNvbiI6ICJzdGF0dXMgNDAzIn0sIHsiZW5naW5lIjogImN1cmxfY2ZmaSIsICJvayI6IGZhbHNlLCAibXMiOiAyMDIsICJzdGF0dXMiOiA0MDMsICJjaGFycyI6IDksICJyZWFzb24iOiAic3RhdHVzIDQwMyJ9LCB7ImVuZ2luZSI6ICJyZW1vdGUiLCAib2siOiBmYWxzZSwgIm1zIjogMCwgInJlYXNvbiI6ICJmaXJlY3Jhd2wvdGF2aWx5L2V4YSBiYXNhcmlzaXogdmV5YSA8ODAwIGtyIn1dLCAiY2hhcnMiOiA5LCAidHJ1bmNhdGVkIjogZmFsc2UsICJvayI6IGZhbHNlfQo="
+    }
+  ]
+}

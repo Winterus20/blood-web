@@ -1,0 +1,12 @@
+{
+  "base_url": null,
+  "steps": [
+    {
+      "exit_code": 2,
+      "files": {},
+      "request_log": [],
+      "stderr_b64": "d2ViLnB5OiAxLzEgVVJMIGJhc2FyaXNpeiAoZXhpdCAyKQo=",
+      "stdout_b64": "eyJ1cmwiOiAiZmlsZTovLy9ldGMvcGFzc3dkIiwgInRpdGxlIjogIiIsICJ0ZXh0IjogIiIsICJlbmdpbmUiOiAicHJlZmxpZ2h0IiwgImluZm8iOiB7ImVycm9yIjogImRlc3Rla2xlbm1leWVuIFVSTCBzZW1hc2k6IGZpbGUiLCAiZGVmaW5pdGl2ZSI6IHRydWUsICJ0aW55IjogdHJ1ZSwgImJsb2NrZWQiOiBmYWxzZSwgInNraXBfcmVhc29uIjogImdlY2Vyc2l6IFVSTCJ9LCAiYXBpIjogW10sICJsaW5rcyI6IFtdLCAiYXR0ZW1wdHMiOiBbeyJlbmdpbmUiOiAicHJlZmxpZ2h0IiwgIm9rIjogZmFsc2UsICJtcyI6IDAsICJjaGFycyI6IDAsICJyZWFzb24iOiAiZGVzdGVrbGVubWV5ZW4gVVJMIHNlbWFzaTogZmlsZSJ9XSwgImNoYXJzIjogMCwgInRydW5jYXRlZCI6IGZhbHNlLCAib2siOiBmYWxzZX0K"
+    }
+  ]
+}

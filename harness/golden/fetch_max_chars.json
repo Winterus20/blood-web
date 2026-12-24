@@ -1,0 +1,23 @@
+{
+  "base_url": "http://127.0.0.1:44673",
+  "steps": [
+    {
+      "exit_code": 0,
+      "files": {},
+      "request_log": [
+        {
+          "body": "",
+          "headers": {
+            "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+            "accept-language": "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+          },
+          "method": "GET",
+          "path": "/article"
+        }
+      ],
+      "stderr_b64": "L3Jvb3QvLmZyZWVoYW5kL3Rvb2xzLy52ZW52L2xpYi9weXRob24zLjEyL3NpdGUtcGFja2FnZXMvdXJsbGliMy9jb250cmliL3NvY2tzLnB5OjUwOiBEZXBlbmRlbmN5V2FybmluZzogU09DS1Mgc3VwcG9ydCBpbiB1cmxsaWIzIHJlcXVpcmVzIHRoZSBpbnN0YWxsYXRpb24gb2Ygb3B0aW9uYWwgZGVwZW5kZW5jaWVzOiBzcGVjaWZpY2FsbHksIFB5U29ja3MuICBGb3IgbW9yZSBpbmZvcm1hdGlvbiwgc2VlIGh0dHBzOi8vdXJsbGliMy5yZWFkdGhlZG9jcy5pby9lbi9sYXRlc3QvYWR2YW5jZWQtdXNhZ2UuaHRtbCNzb2Nrcy1wcm94aWVzCiAgd2FybmluZ3Mud2FybigK",
+      "stdout_b64": "eyJ1cmwiOiAiaHR0cDovLzEyNy4wLjAuMTo0NDY3My9hcnRpY2xlIiwgInRpdGxlIjogIkxvbmcgQXJ0aWNsZSBUaXRsZSIsICJ0ZXh0IjogIiMgTG9uZyBBcnRpY2xlIEhlYWRsaW5lXG5cblRoaXMgaXMgdGhlIGZpcnN0IHBhcmFncmEiLCAiZW5naW5lIjogImh0dHB4IiwgImluZm8iOiB7InN0YXR1cyI6IDIwMCwgImh0bWxfbGVuIjogMTA0OCwgInRleHRfbGVuIjogNDQ1LCAiYmxvY2tlZCI6IGZhbHNlLCAidGlueSI6IGZhbHNlLCAidXJsIjogImh0dHA6Ly8xMjcuMC4wLjE6NDQ2NzMvYXJ0aWNsZSIsICJmaW5hbF91cmwiOiAiaHR0cDovLzEyNy4wLjAuMTo0NDY3My9hcnRpY2xlIiwgImNvbnRlbnRfdHlwZSI6ICJ0ZXh0L2h0bWwifSwgImFwaSI6IFtdLCAibGlua3MiOiBbXSwgIm1ldGEiOiB7InRpdGxlIjogIkxvbmcgQXJ0aWNsZSBUaXRsZSIsICJhdXRob3IiOiAiQWxpIFZlbGkiLCAicHVibGlzaGVkX2RhdGUiOiAiMjAyNi0wMS0xNSIsICJzaXRlbmFtZSI6ICJUZXN0IFNpdGUiLCAibGFuZ3VhZ2UiOiAidHIifSwgImF0dGVtcHRzIjogW3siZW5naW5lIjogImh0dHB4IiwgIm9rIjogdHJ1ZSwgIm1zIjogMjcxLCAic3RhdHVzIjogMjAwLCAiY2hhcnMiOiA0NDV9XSwgImNoYXJzIjogNDQ1LCAidHJ1bmNhdGVkIjogdHJ1ZSwgIm9rIjogdHJ1ZX0K"
+    }
+  ]
+}
