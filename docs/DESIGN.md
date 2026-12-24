@@ -1,7 +1,7 @@
 # Design
 
 `blood-web` is a pure-Blood 0.0.22 port of the Python `web.py` v11 search and
-browserless-fetch CLI. The code is a Blood workspace: seven reusable libraries
+browserless-fetch CLI. The code is a Blood workspace: eleven reusable libraries
 under `libs/` and the application package under `packages/bloodweb`. The root
 `workspace.blood` declares `packages/*` and `libs/*` members, pins toolchain
 `0.0.22`, and grants the HTTP capability used by the live transport.

@@ -12,11 +12,12 @@ these libraries. Application-side compatibility adapters preserve historical
 CLI output, JSON key order, Turkish messages, cache keys, provider fallbacks
 and the 40-case golden harness.
 
-The `bloodfetch` universal core is present in the current merged tree and is
-declared as a `bloodweb` dependency. The application's `bloodweb.fetch`
-module still runs its historical fetch pipeline in this tree; mapping that
-module onto `bloodfetch` is not yet wired here. Everything else listed below
-is already wired through the adapters.
+All eleven universal libraries are wired into the `bloodweb` application
+through the compatibility adapters described below. In particular,
+`bloodweb.fetch` delegates content dispatch, charset decoding,
+PDF/JSON/XML/text/HTML extraction, links and truncation to
+`bloodfetch.process_response` while retaining historical result JSON,
+attempts, remote stages, challenge/tiny flags and cache policy.
 
 ## Packages and dependencies
 
@@ -363,11 +364,13 @@ Behavior:
   `allow_stale` is true, and storage of fresh successful results. It does not
   prune or enforce `cfg.max_bytes` itself.
 
-In the current merged tree the universal `bloodfetch` core is implemented and
-declared by `packages/bloodweb/package.blood`, while `bloodweb.fetch` still
-retains the historical CLI fetch pipeline (attempts, remote fallback,
-challenge/tiny flags, historical cache eligibility). Mapping the application
-fetch result onto `bloodfetch` is not yet wired in this tree.
+`bloodweb.fetch` delegates its local content pipeline to
+`bloodfetch.process_response` (HTML/PDF/JSON/XML/text dispatch, charset,
+extraction, links and truncation) and maps the structured result back to the
+historical JSON shape, info flags, metadata order, challenge/tiny heuristics,
+attempts, remote fallback and historical cache eligibility. The generic
+`merge_headers` helper is case-insensitive; the app keeps its historical
+case-sensitive merge separately.
 
 ## Application compatibility adapters
 
@@ -379,14 +382,14 @@ fetch result onto `bloodfetch` is not yet wired in this tree.
 | `bloodweb.cache` | historical keys/paths, gzip fetch preference, legacy plain JSON fallback, fetch eligibility, stats/clear JSON; low-level wrappers over `bloodcache` |
 | `bloodweb.batch` | fetch pipeline, error shapes, cache integration, sequential/async API using `bloodbatch` planning |
 | `bloodweb.pdftext` | `pdf_text` alias/wrapper delegating to `bloodpdftext.extract_text` |
-| `bloodweb.fetch` | CLI fetch JSON result, attempts, remote fallback, challenge/tiny/truncation flags and historical fetch pipeline |
+| `bloodweb.fetch` | CLI fetch JSON result, info/metadata mapping, attempts, remote fallback, challenge/tiny/truncation flags; delegates content pipeline to `bloodfetch.process_response` |
 
 ## Verification invariants
 
 - Universal library sources contain no `bloodweb` references, `Ctx`,
   `WEBPY_*`, `web.py` parity text or Turkish diagnostics.
 - Application CLI behavior is unchanged: 40/40 golden harness cases pass.
-- The workspace test suite passes 635/635 tests, covering the universal
+- The workspace test suite passes 637/637 tests, covering the universal
   libraries, compatibility adapters and application package.
 - Every library has English README/API docs, a compiled example, and
   deterministic offline tests. Existing test coverage is preserved or moved to

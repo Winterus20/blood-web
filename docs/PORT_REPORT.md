@@ -3,7 +3,7 @@
 ## Result
 
 - `blood check`: clean.
-- `blood test`: **536/536 tests pass** (445 ported parity baseline — reference
+- `blood test`: **637/637 tests pass** (445 ported parity baseline — reference
   tests plus module, unit and compatibility-vector tests — plus 91
   package/example tests added alongside the library READMEs).
 - `blood build bloodweb.main -o bloodweb`: native binary built in ~1.7 s

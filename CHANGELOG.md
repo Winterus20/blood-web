@@ -24,14 +24,17 @@
   `bloodweb.batch` planning over `bloodbatch`, `bloodweb.pdftext.pdf_text` over
   `bloodpdftext.extract_text`, plus the `bloodweb.url_search`,
   `bloodweb.preflight_compat` and `bloodweb.extract_compat` adapters. The
-  universal `bloodfetch` core is merged and declared by the application
-  package; `bloodweb.fetch` retains the historical fetch pipeline in this tree
-  (app fetch mapping is not yet wired).
+  universal `bloodfetch` core is now wired into `bloodweb.fetch` content
+  processing: dispatch, charset decoding, PDF/JSON/XML/text/HTML extraction,
+  links and truncation delegate to `bloodfetch.process_response`, while legacy
+  result JSON, attempts, remote stages, challenge/tiny flags and cache policy
+  remain in the application adapter.
 - Documentation: `docs/UNIVERSAL_LIBRARIES.md` with the library boundary and
   actual public APIs, per-library READMEs for the new universal libraries, and
   updated workspace/application documentation.
-- Test expansion: the workspace suite grows from 536 to 635 tests, adding
-  universal-library tests and application compatibility adapter tests.
+- Test expansion: the workspace suite grows from 536 to 637 tests, adding
+  universal-library tests, application compatibility adapter tests and fetch
+  integration regression tests.
 
 ### Changed
 
@@ -39,14 +42,14 @@
   preflight, extraction and URL/search helpers to the universal libraries.
   Historical CLI output, JSON key order, cache layout, Turkish messages and
   provider behavior are preserved through the compatibility adapters; CLI
-  behavior is unchanged (40/40 golden harness).
+  behavior is unchanged (40/40 golden harness, golden-only and Python oracle).
 - Universal libraries are English, configuration-driven and independent of
   `bloodweb` application context, `WEBPY_*` environment variables and Turkish
   diagnostics.
 
 ### Verified
 
-- `blood check` is clean and the offline Blood test suite passes **635/635**
+- `blood check` is clean and the offline Blood test suite passes **637/637**
   tests.
 - The golden-only differential harness passes **40/40** cases against the
   Blood binary (`python3 harness/run_diff.py --golden-only --all --blood-bin ./bloodweb`),

@@ -81,7 +81,7 @@ Run these from the workspace root:
 
 ```sh
 blood check
-blood test                  # 635 tests
+blood test                  # 637 tests
 blood build bloodweb.main -o bloodweb
 ./bloodweb doctor --json
 python3 harness/run_diff.py --golden-only --all --blood-bin ./bloodweb
@@ -145,9 +145,11 @@ top of the universal libraries:
 | `bloodweb.pdftext` | Historical `pdf_text` wrapper around `bloodpdftext.extract_text`. |
 | `bloodweb.fetch` | Historical CLI fetch pipeline, attempts, remote fallback and challenge/tiny/truncation handling. |
 
-The universal `bloodfetch` core is merged and declared as a `bloodweb`
-dependency; `bloodweb.fetch` still runs the historical fetch pipeline in the
-current tree, so fetch-result mapping to `bloodfetch` is not yet wired here.
+The universal `bloodfetch` core is declared by `bloodweb`. `bloodweb.fetch`
+delegates content dispatch, charset decoding, PDF/JSON/XML/text/HTML
+extraction, links and truncation to `bloodfetch.process_response`, while keeping
+the historical result JSON, attempts, remote fallback, challenge/tiny flags and
+cache policy in the application adapter.
 
 ## Differential harness
 
@@ -185,7 +187,7 @@ a separate Python oracle copy and are documented in
 ### Library documentation
 
 Each workspace member has a README with a complete API reference, a compiled
-usage example and test instructions. The workspace suite currently has 635
+usage example and test instructions. The workspace suite currently has 637
 passing tests.
 
 - [`libs/bloodtext/README.md`](libs/bloodtext/README.md) — `bloodtext` text compatibility helpers.

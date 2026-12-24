@@ -64,7 +64,7 @@ and `regex` packages:
 | `bloodcache` | `../../libs/bloodcache` | TTL JSON/gzip file cache, quota eviction, pruning, stats and low-level helpers; `bloodweb.cache` keeps historical keys and eligibility. |
 | `bloodbatch` | `../../libs/bloodbatch` | Dedupe planning, worker/chunk helpers, stats and result expansion used by `bloodweb.batch`. |
 | `bloodpdftext` | `../../libs/bloodpdftext` | PDF byte-buffer text extraction; `bloodweb.pdftext.pdf_text` is a historical wrapper. |
-| `bloodfetch` | `../../libs/bloodfetch` | Universal single-URL fetch/extract/link/ETag-cache core. The library is merged and declared here; `bloodweb.fetch` still runs the historical pipeline in this tree (app fetch mapping not yet wired). |
+| `bloodfetch` | `../../libs/bloodfetch` | Universal single-URL fetch/extract/link/ETag-cache core; `bloodweb.fetch` delegates content dispatch/charset/extraction/links/truncation to `bloodfetch.process_response`. |
 | `http` | Blood package | HTTP client reactor/DNS/transport primitives used by the entry point and transport stack. |
 | `pdf` | Blood package | PDF document parsing used by `bloodpdftext`. |
 | `regex` | Blood package | Regular expressions for search-term extraction, validation and Bing URL decoding in `bloodweb.url_search`. |
@@ -524,7 +524,7 @@ Fetch behavior around the cache:
 | `search.blood` | Search cache lookup, provider chains (`auto`/`all`/explicit), site/query helpers, validation integration via `bloodweb.url_search` and RRF result merging. |
 | `providers.blood` | Seven keyed search API clients, time-range/parameter mappings, key/order resolution, breaker persistence and free SearXNG/DDG/Bing engines plus the `ddgs` stub; uses `bloodurl.url_key` and `bloodweb.url_search.bing_decode`. |
 | `remote.blood` | Firecrawl/Tavily/Exa remote article extraction (markdown/raw text, metadata, attempt and breaker bookkeeping). |
-| `fetch.blood` | Historical CLI fetch pipeline: preflight via `preflight_compat`, local HTTP/`curl_cffi` stages, content dispatch through `extract_compat`/`pdftext`, remote fallback, revalidation/stale fallback and finalization. `bloodfetch` is declared as a dependency, but app fetch mapping is not yet wired in this tree. |
+| `fetch.blood` | Historical CLI fetch pipeline: preflight via `preflight_compat`, local HTTP/`curl_cffi` stages, content dispatch delegated to `bloodfetch.process_response` with legacy info/metadata/challenge/tiny mapping, remote fallback, revalidation/stale fallback and finalization. |
 | `batch.blood` | Batch fetch pipeline using `bloodbatch.plan_dedupe`/`expand_indices`/`expand_results`/`effective_workers` for order-preserving dedupe, cache hits/stale handoff, sequential worker loop and `*_async` alias. |
 | `url_search.blood` | Historical search parity adapter: search-term extraction, result validation, site result filtering and Bing redirect decoding over `bloodurl` helpers. |
 | `preflight_compat.blood` | Historical preflight adapter: `WEBPY_ALLOW_PRIVATE`, Turkish/ordered JSON `preflight_info`, browser robots headers and `web.py` robots user agent. |
@@ -948,11 +948,12 @@ Functions:
 
 `bloodweb.fetch` is the historical CLI fetch pipeline: it retains the exact
 result JSON shape, attempts, remote provider stages, challenge/tiny heuristics,
-cache eligibility and stale-cache behavior. Content extraction delegates to
-`bloodweb.extract_compat` and `bloodweb.pdftext`; preflight delegates to
-`bloodweb.preflight_compat`. The universal `bloodfetch` core is merged and
-declared as a package dependency, but app fetch-result mapping to it is not
-yet wired in this tree.
+cache eligibility and stale-cache behavior. Preflight delegates to
+`bloodweb.preflight_compat`; content dispatch, charset decoding, PDF/JSON/XML/
+text/HTML extraction, links and truncation delegate to
+`bloodfetch.process_response` with legacy metadata/info mapping retained in the
+adapter. `merge_headers` remains app-side because the historical merge is
+case-sensitive while the generic helper is case-insensitive.
 
 - `pub fn short_err_msg(err: str) -> str` — collapses whitespace, trims and
   truncates an error string to 160 characters.
