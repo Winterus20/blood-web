@@ -1,208 +1,393 @@
 # Universal libraries and the bloodweb application
 
-This document defines the boundary between the reusable, general-purpose Blood
-libraries and the `bloodweb` CLI application. The universal libraries are intended
-for any Blood project: they expose configuration structs, structured results and
-English diagnostics, and do not depend on `bloodweb`, its `Ctx`, `web.py` parity
-formats, Turkish diagnostics or `WEBPY_*` environment variables.
+This document defines the boundary between the eleven reusable,
+general-purpose Blood libraries under `libs/` and the `bloodweb` CLI
+application under `packages/bloodweb`. The universal libraries expose
+configuration structs, structured results and English diagnostics; they are
+configuration-driven and do not depend on `bloodweb`, its `Ctx`, `web.py`
+parity formats, Turkish diagnostics or `WEBPY_*` environment variables.
 
-The `bloodweb` application remains the reference product built on top of these
-libraries. Application-side compatibility adapters preserve all historical CLI
-output, JSON key order, Turkish messages, provider fallbacks and the 40-case
-golden harness.
+The `bloodweb` application remains the reference CLI product built on top of
+these libraries. Application-side compatibility adapters preserve historical
+CLI output, JSON key order, Turkish messages, cache keys, provider fallbacks
+and the 40-case golden harness.
 
-## Packages
+The `bloodfetch` universal core is present in the current merged tree and is
+declared as a `bloodweb` dependency. The application's `bloodweb.fetch`
+module still runs its historical fetch pipeline in this tree; mapping that
+module onto `bloodfetch` is not yet wired here. Everything else listed below
+is already wired through the adapters.
+
+## Packages and dependencies
 
 | Package | Responsibility | Dependencies |
 |---|---|---|
-| `bloodtext` | text compatibility helpers | — |
-| `bloodjson` | ordered JSON model/codec | — |
+| `bloodtext` | text compatibility helpers | — (stdlib only) |
+| `bloodjson` | ordered JSON model/codec | — (stdlib only) |
 | `bloodhtml` | HTML parser/selectors/links/charset | `bloodtext` |
-| `bloodurl` | URL canonicalization, site matching, query normalization | — |
+| `bloodurl` | URL canonicalization, query/site normalization, host matching | — (stdlib only) |
 | `bloodextract` | general HTML content extraction | `bloodhtml`, `bloodjson`, `bloodtext` |
 | `bloodtransport` | transport request/response types and HTTP service | `http` |
 | `bloodpreflight` | URL safety and robots.txt policy | `bloodtransport` |
-| `bloodcache` | TTL file cache with gzip/JSON, quota, prune and stats | `bloodjson` |
-| `bloodbatch` | ordered dedupe/planning/chunking/worker/result helpers | — (optional `bloodjson`) |
+| `bloodcache` | TTL file cache with gzip/JSON, quota, prune, stats and path helpers | `bloodjson` |
+| `bloodbatch` | ordered dedupe/planning/chunking/worker/stats/result helpers | — (stdlib only) |
 | `bloodpdftext` | PDF bytes to plain text | `pdf` |
-| `bloodfetch` | reusable single-URL fetch/extract/link/ETag cache core | `bloodtransport`, `bloodpreflight`, `bloodextract`, `bloodpdftext`, `bloodcache`, `bloodhtml`, `bloodjson`, `bloodtext` |
-| `bloodweb` (application) | CLI, search/providers/remote/doctor, challenge handling, compat adapters | all libraries + `regex`, `http`, `pdf` |
+| `bloodfetch` | reusable single-URL fetch/extract/link/ETag cache core | `bloodtransport`, `bloodpreflight`, `bloodcache`, `bloodextract`, `bloodpdftext`, `bloodhtml`, `bloodjson`, `bloodtext` |
+| `bloodweb` (application) | CLI, search/providers/remote/doctor, historical fetch pipeline, compat adapters | all 11 libraries + `regex`, `http`, `pdf` |
 
-## Universal API contracts (v0.1.0)
+## Public APIs
+
+Signatures below match the actual `pub` declarations in `libs/*/*.blood`.
 
 ### bloodurl
 
-General URL utilities only. Search-engine result filtering moves to the
-application's `bloodweb.url_search` adapter.
+Pure URL utilities with no dependencies, services or failures.
 
-```text
-url_key(url: str) -> str                       # canonical dedupe key
-normalize_site(site: str) -> str               # lowercased host/domain
-url_matches_site(url: str, site: str) -> bool  # host or subdomain match
-normalize_query(q: str) -> str                 # stable query normalization
-url_host(url: str) -> str                      # lowercased hostname
+```blood
+pub fn url_key(url: str) -> str
+pub fn normalize_query(q: str) -> str
+pub fn normalize_site(site: str) -> str
+pub fn url_host(url: str) -> str
+pub fn url_matches_site(url: str, site: str) -> bool
 ```
 
-`bloodurl` must not depend on JSON or regex; `search_terms`, `validate`,
-`filter_site`, `bing_decode` are application-specific.
+- `url_key` builds a canonical dedupe key: lowercase scheme/authority, fragment
+  dropped, trailing path slashes trimmed, tracking query parameters
+  (`utm_*`, `fbclid`, `gclid`, `msclkid`, `mc_cid`, `mc_eid`) removed and the
+  remaining query form-encoded in original order. Query parameter order is not
+  sorted.
+- `normalize_query` normalizes a query substring (no leading `?`).
+- `normalize_site` lowercases a domain/URL authority and strips wildcard
+  prefixes; `url_host` extracts a lowercase host; `url_matches_site` matches a
+  host or subdomain (empty sites match everything).
+
+`bloodurl` intentionally contains no JSON or regex code. Application-specific
+search validation, site result filtering, search-term extraction and Bing URL
+decoding live in `bloodweb.url_search`.
 
 ### bloodpreflight
 
-```text
-PreflightConfig {
-    allow_private: bool = false
-    check_robots: bool = false
-    user_agent: str = "bloodpreflight/0.1"
-    robots_timeout_ms: u64 = 5000
-    robots_headers: Vec<(str, str)> = []
-}
-PreflightDenial { InvalidUrl, UnsupportedScheme, PrivateAddress, RobotsDisallowed }
-PreflightResult { allowed: bool, denial: Option<PreflightDenial>, detail: str, host: str }
+Config-driven preflight policy. The library never reads environment variables.
 
-preflight(url: str, cfg: PreflightConfig) -> PreflightResult
-robots_permits(robots_text: str, url: str, ua: str) -> bool
-robots_allowed(url: str, cfg: PreflightConfig) -> bool
-host_is_private(host: str) -> bool
+```blood
+pub struct PreflightConfig {
+    pub allow_private: bool = false,
+    pub check_robots: bool = false,
+    pub user_agent: str = "bloodpreflight/0.1",
+    pub robots_timeout_ms: u64 = 5000u64,
+    pub robots_headers: Vec<(str, str)> = [],
+}
+
+pub enum PreflightDenial { InvalidUrl, UnsupportedScheme, PrivateAddress, RobotsDisallowed }
+
+pub struct PreflightResult {
+    pub allowed: bool,
+    pub denial: Option<PreflightDenial>,
+    pub detail: str,
+    pub host: str,
+}
+
+pub fn host_is_private(host: str) -> bool needs { std.sys.Dns }
+pub fn robots_permits(robots_text: str, url: str, ua: str) -> bool
+pub fn robots_allowed(url: str, cfg: PreflightConfig) -> bool needs { bloodtransport.Transport }
+pub fn preflight(url: str, cfg: PreflightConfig) -> PreflightResult
+    needs { bloodtransport.Transport, std.sys.Dns }
 ```
 
-`preflight` performs scheme, private-host and optional robots checks. Transport
-errors and non-200 robots statuses other than 401/403 allow fetching, matching
-the existing policy. The library never reads environment variables.
+`preflight` runs URL parse/scheme checks, private-host classification (unless
+`allow_private`) and optional robots evaluation (when `check_robots`) in that
+order. `robots_permits` implements CPython 3.12 `robotparser` semantics;
+`robots_allowed` fetches `<origin>/robots.txt` through
+`bloodtransport.Transport` using `cfg.robots_headers` when non-empty, otherwise
+a single `User-Agent` header from `cfg.user_agent`. Transport errors and
+robots statuses other than `200`/`401`/`403` allow fetching; `401`/`403` deny.
+`detail` is empty when allowed, otherwise an English reason such as
+`invalid URL`, `unsupported URL scheme: file`, `private address blocked` or
+`robots.txt disallowed`.
 
 ### bloodextract
 
-```text
-ExtractOptions {
-    selector: Option<str> = Option.None
-    raw: bool = false
-    include_metadata: bool = true
-    max_chars: Option<u64> = Option.None
-}
-Extracted {
-    title: str
-    text: str
-    metadata: bloodjson.JVal
-    selector_found: bool
+Pure, offline HTML extraction.
+
+```blood
+pub struct ExtractOptions {
+    pub selector: Option<str> = Option.None,
+    pub raw: bool = false,
+    pub include_metadata: bool = true,
+    pub max_chars: Option<u64> = Option.None,
 }
 
-extract(html: str, url: str, options: ExtractOptions) -> Extracted
+pub struct Extracted {
+    pub title: str,
+    pub text: str,
+    pub metadata: bloodjson.JVal,
+    pub selector_found: bool,
+}
+
+pub fn extract(html: str, url: str, options: ExtractOptions) -> Extracted
 ```
 
-The library extracts a clean document title, raw or Markdown text, structured
-metadata and optional char truncation. Historical `web.py`/trafilatura parity
-(metadata key order, title promotion at 200 chars, selector metadata shape) is
-reconstructed by the application adapter `bloodweb.extract_compat`.
+`extract` returns the `<title>` text (never promoted from metadata), Markdown
+or raw plain text, an ordered metadata object with `title`, `author`,
+`published_date`, `sitename`, `language` and `image` keys when available, and
+a `selector_found` flag. `include_metadata` and `max_chars` are optional;
+`selector` scopes extraction with a fallback root when nothing matches.
+Historical `web.py`/trafilatura parity (metadata key order and truncation,
+title promotion when extracted text is at least 200 characters, selector
+metadata shape and the legacy `{title, text, meta}` result) is reconstructed
+by the application adapter `bloodweb.extract_compat`.
 
 ### bloodcache
 
-```text
-CacheConfig {
-    dir: str = ""
-    ttl_secs: u64 = 3600
-    max_bytes: u64 = 0            # 0 means unlimited
-    compress: bool = false
-}
-CacheStats {
-    files: u64, bytes: u64, fresh: u64, expired: u64, empty: u64
-    oldest_age_s: Option<u64>, newest_age_s: Option<u64>
+File-backed JSON cache with MD5 filenames, optional gzip, TTL-by-mtime,
+oldest-first quota eviction, age pruning and directory statistics.
+
+```blood
+pub struct CacheConfig {
+    pub dir: str = "",
+    pub ttl_secs: u64 = 3600u64,
+    pub max_bytes: u64 = 0u64,
+    pub compress: bool = false,
 }
 
-get(cfg, key, allow_expired=false) -> Option<JVal>
-put(cfg, key, value) -> bool
-remove(cfg, key) -> bool
-touch(cfg, key) -> bool
-list(cfg) -> Vec<str>
-stats(cfg) -> CacheStats
-prune(cfg) -> u64
-enforce_quota(cfg) -> u64
-clear(cfg) -> u64
+pub struct CacheStats {
+    pub files: u64 = 0u64,
+    pub bytes: u64 = 0u64,
+    pub fresh: u64 = 0u64,
+    pub expired: u64 = 0u64,
+    pub empty: u64 = 0u64,
+    pub oldest_age_s: Option<u64> = Option.None,
+    pub newest_age_s: Option<u64> = Option.None,
+}
 ```
 
-Low-level path helpers (`read_entry`, `write_entry`, `is_fresh`,
-`list_entry_names`, `prune_dir`, `enforce_dir_quota`, `dir_stats`,
-`remove_dir_entries`) support adapters that keep their own key/path policy.
-Entries are JSON (`*.json`) or gzip JSON (`*.json.gz`). The application adapter
-keeps historical cache keys, gzip preference, legacy plain fallback and
-fetch-result eligibility rules.
+Key API:
+
+```blood
+pub fn md5_hex(s: str) -> str
+pub fn key_path(cfg: CacheConfig, key: str) -> str
+pub fn get(cfg: CacheConfig, key: str, allow_expired: bool) -> Option<bloodjson.JVal>
+    needs { std.sys.Fs, std.sys.Clock }
+pub fn put(cfg: CacheConfig, key: str, move value: bloodjson.JVal) -> bool
+    needs { std.sys.Fs }
+pub fn remove(cfg: CacheConfig, key: str) -> bool needs { std.sys.Fs }
+pub fn touch(cfg: CacheConfig, key: str) -> bool needs { std.sys.Fs }
+pub fn list(cfg: CacheConfig) -> Vec<str> needs { std.sys.Fs }
+pub fn stats(cfg: CacheConfig) -> CacheStats needs { std.sys.Fs, std.sys.Clock }
+pub fn prune(cfg: CacheConfig) -> u64 needs { std.sys.Fs, std.sys.Clock }
+pub fn enforce_quota(cfg: CacheConfig) -> u64 needs { std.sys.Fs }
+pub fn clear(cfg: CacheConfig) -> u64 needs { std.sys.Fs }
+```
+
+`get` takes an explicit `allow_expired` boolean: pass `false` for fresh-only
+reads, `true` to return expired entries. `put` does not enforce quota
+implicitly; callers invoke `enforce_quota`. `CacheConfig.compress` selects
+`.json.gz` versus `.json` key paths; low-level helpers select gzip by a `.gz`
+path suffix.
+
+Low-level path helpers for adapters with their own key/path policy:
+
+```blood
+pub fn read_json(path: str) -> Option<bloodjson.JVal> needs { std.sys.Fs }
+pub fn write_json(path: str, move v: bloodjson.JVal) -> bool needs { std.sys.Fs }
+pub fn read_entry(path: str) -> Option<bloodjson.JVal> needs { std.sys.Fs }
+pub fn write_entry(path: str, move v: bloodjson.JVal) -> bool needs { std.sys.Fs }
+pub fn is_fresh(path: str, ttl_secs: u64) -> bool needs { std.sys.Fs, std.sys.Clock }
+pub fn list_entry_names(dir: str) -> Vec<str> needs { std.sys.Fs }
+pub fn prune_dir(dir: str, cutoff_secs: f64) -> u64 needs { std.sys.Fs }
+pub fn enforce_dir_quota(dir: str, max_bytes: u64) -> u64 needs { std.sys.Fs }
+pub fn dir_stats(dir: str, ttl_secs: u64) -> CacheStats needs { std.sys.Fs, std.sys.Clock }
+pub fn remove_dir_entries(dir: str, expired_only: bool, ttl_secs: u64) -> u64
+    needs { std.sys.Fs, std.sys.Clock }
+```
+
+Entries are plain `*.json` or gzip `*.json.gz` (64 MiB decompression cap).
+The application adapter `bloodweb.cache` keeps historical cache keys
+(`[url, opts, "v11"]` MD5), gzip fetch preference, legacy plain-JSON fallback,
+fetch-result eligibility rules and stats/clear JSON while delegating storage
+operations to `bloodcache`.
 
 ### bloodbatch
 
-Fetcher-independent planning helpers: preserve input order while deduplicating,
-report duplicate occurrences, compute effective worker counts within a cap,
-chunk ranges, merge per-unique results back into the original order, and compute
-batch statistics (`total`, `unique`, `duplicates`, `processed`, `failed`).
-No fetch, cache, network or `Ctx` knowledge.
+Pure, fetcher-independent batch planning helpers. The package does not depend
+on `bloodjson` or any I/O service.
+
+```blood
+pub struct DedupePlan {
+    pub unique: Vec<str> = [],
+    pub groups: Vec<Vec<u64>> = [],
+    pub duplicate_count: u64 = 0u64,
+}
+
+pub struct BatchConfig {
+    pub workers: u64 = 1u64,
+    pub max_workers: u64 = 16u64,
+}
+
+pub struct BatchStats {
+    pub total: u64 = 0u64,
+    pub unique: u64 = 0u64,
+    pub duplicates: u64 = 0u64,
+    pub processed: u64 = 0u64,
+    pub failed: u64 = 0u64,
+}
+
+pub fn plan_dedupe(items: Vec<str>) -> DedupePlan
+pub fn effective_workers(requested: u64, unique_items: u64, max_workers: u64) -> u64
+pub fn chunk_ranges(total: u64, chunk_size: u64) -> Vec<(u64, u64)>
+pub fn plan_stats(total: u64, plan: DedupePlan, processed: u64, failed: u64) -> BatchStats
+pub fn expand_indices(plan: DedupePlan, total: u64) -> Vec<Option<u64>>
+pub fn expand_results<T: std.Clone>(plan: DedupePlan, unique_results: Vec<Option<T>>) -> Vec<Option<T>>
+```
+
+`plan_dedupe` preserves first-seen order in `unique` and records every
+original input index in `groups`; `duplicate_count` is
+`items.len() - unique.len()`. `effective_workers` treats a zero request as `1`,
+caps at `max_workers` (zero cap treated as `1`) and clamps to `unique_items`
+(returning `0` for an empty batch). `chunk_ranges` yields half-open
+`(start, end)` ranges covering `0..total`; `chunk_size == 0` is treated as `1`.
+`expand_indices` maps original slots to unique indices; `expand_results` clones
+each unique result back into all of its original slots. There is no fetch,
+cache, network, worker scheduling or `Ctx` knowledge in the library.
+`bloodweb.batch` uses these planners while keeping the application fetch
+pipeline, error shapes and cache integration.
 
 ### bloodpdftext
 
-```text
-extract_text(data: Vec<u8>) -> str
+Pure, deterministic PDF byte extraction built on Blood `pdf`.
+
+```blood
+pub fn extract_text(data: Vec<u8>) -> str
 ```
 
-Extracts each page independently and joins page text with `\n\n`; invalid input
-returns an empty string. The application wrapper keeps the historical name
+`extract_text` parses the document, extracts each page independently, joins
+page texts with `\n\n` and trims the result. Invalid, empty, encrypted or
+corrupt input returns `""`; the function does not declare `fails`. The
+application wrapper keeps the historical name
 `bloodweb.pdftext.pdf_text`.
 
 ### bloodfetch
 
-General single-URL fetch core. It must not know `Ctx`, `web.py`, challenge/tiny
-shell classification, remote provider fallback, Turkish messages or application
-cache keys.
+Universal single-URL fetch core. It does not know `Ctx`, `web.py`, challenge
+or tiny-shell classification, remote provider fallback, Turkish messages or
+application cache keys.
 
-Core types (names may be refined, but the capabilities are required):
+Options and result types:
 
-```text
-FetchOptions {
-    selector: Option<str>, raw: bool, links: bool
-    max_chars: u64, max_bytes: u64, timeout_ms: u64
-    allow_private: bool, check_robots: bool
-    user_agent: str, headers: Vec<(str, str)>
-    charset_hint: Option<str>, follow_redirects: bool
+```blood
+pub struct FetchOptions {
+    pub selector: Option<str> = Option.None,
+    pub raw: bool = false,
+    pub links: bool = false,
+    pub max_chars: u64 = 0u64,
+    pub max_bytes: u64 = 0u64,
+    pub timeout_ms: u64 = 30000u64,
+    pub allow_private: bool = false,
+    pub check_robots: bool = false,
+    pub user_agent: str = "bloodfetch/0.1",
+    pub headers: Vec<(str, str)> = [],
+    pub charset_hint: Option<str> = Option.None,
+    pub follow_redirects: bool = true,
 }
-Link { text: str, url: str }
-FetchError { kind: FetchErrorKind, message: str, status: u64 }
-FetchResult {
-    url, final_url, status, content_type, title, text
-    metadata: JVal, links: Vec<Link>, selector_found: bool
-    etag: Option<str>, last_modified: Option<str>
-    error: Option<FetchError>, from_cache: bool, revalidated: bool
+
+pub enum ContentKind { Html, Pdf, Json, Text, Xml, Unsupported, Empty }
+pub enum FetchErrorKind { Network, Status, Preflight, Unsupported }
+
+pub struct Link { pub text: str = "", pub url: str = "" }
+
+pub struct FetchError {
+    pub kind: FetchErrorKind = .Network,
+    pub message: str = "",
+    pub status: u64 = 0u64,
+}
+
+pub struct FetchResult {
+    pub url: str,
+    pub final_url: str,
+    pub status: u64,
+    pub content_type: str,
+    pub kind: ContentKind,
+    pub title: str,
+    pub text: str,
+    pub metadata: bloodjson.JVal,
+    pub links: Vec<Link>,
+    pub selector_found: bool,
+    pub etag: Option<str>,
+    pub last_modified: Option<str>,
+    pub error: Option<FetchError>,
+    pub from_cache: bool,
+    pub revalidated: bool,
+    pub truncated: bool,
 }
 ```
 
-Required capabilities:
+Functions:
 
-- preflight check (optional) and transport request with configured headers,
-  timeout, max bytes and redirect policy;
-- content-type/charset dispatch for HTML, PDF, JSON, plain text, XML and
-  unsupported binary types;
-- HTML extraction through `bloodextract`, PDF through `bloodpdftext`, JSON
-  pretty printing through `bloodjson`, links through `bloodhtml.links`;
-- optional max-char truncation and structured network/preflight/status errors;
-- ETag/Last-Modified conditional requests backed by `bloodcache`, including
-  304 revalidation and stale/expired handling.
+```blood
+pub fn merge_headers(base: Vec<(str, str)>, extra: Vec<(str, str)>) -> Vec<(str, str)>
+pub fn cache_key(url: str, opts: FetchOptions) -> str
+pub fn encode_result(res: FetchResult) -> bloodjson.JVal
+pub fn decode_result(v: bloodjson.JVal) -> Option<FetchResult>
+pub fn process_response(url: str, content: Vec<u8>, content_type: str, status: u64,
+                        opts: FetchOptions) -> FetchResult
+pub fn fetch_url(url: str, opts: FetchOptions) -> FetchResult
+    needs { bloodtransport.Transport, std.sys.Dns }
+pub fn fetch_cached(url: str, opts: FetchOptions, cfg: bloodcache.CacheConfig,
+                    allow_stale: bool) -> FetchResult
+    needs { bloodtransport.Transport, std.sys.Dns, std.sys.Fs, std.sys.Clock }
+```
 
-Application adapter `bloodweb.fetch` keeps the exact historical JSON shape,
-attempt list, remote provider stages, challenge/tiny heuristics, cache
-eligibility and stale-cache behavior.
+Behavior:
+
+- `merge_headers` merges headers case-insensitively, replacing matching base
+  names in place and appending new headers.
+- `process_response` is the pure content pipeline: empty bodies become
+  `ContentKind.Empty`; PDFs (content type, `.pdf` URL path or `%PDF` magic)
+  use `bloodpdftext.extract_text`; HTML/XHTML (and empty content type) decode
+  charset via `bloodhtml.charset`, extract via `bloodextract.extract`,
+  optionally collect links via `bloodhtml.links`; JSON is pretty-printed via
+  `bloodjson`; XML and other `text/*` are decoded; remaining types become
+  `Unsupported` with a structured error. `max_chars` (0 = unlimited) truncates
+  text and sets `truncated`.
+- `fetch_url` runs `bloodpreflight.preflight` with options mapped onto
+  `PreflightConfig`, performs one GET through `bloodtransport.Transport` with
+  merged headers, timeout, byte cap, private-host/redirect flags and charset
+  hint, and returns structured `FetchError` values for preflight, network and
+  non-2xx status failures. `304` returns an empty result with validators and no
+  error; `2xx` responses run `process_response` and record validators.
+- `cache_key` returns `"bloodfetch:v1:<md5>"` over a canonical option document
+  (timeout excluded). `encode_result`/`decode_result` round-trip `FetchResult`
+  through `bloodjson.JVal`; malformed entries decode to `None`.
+- `fetch_cached` uses `bloodcache` for fresh hits, expired conditional requests
+  (`If-None-Match`/`If-Modified-Since`), `304` cache touches, stale returns when
+  `allow_stale` is true, and storage of fresh successful results. It does not
+  prune or enforce `cfg.max_bytes` itself.
+
+In the current merged tree the universal `bloodfetch` core is implemented and
+declared by `packages/bloodweb/package.blood`, while `bloodweb.fetch` still
+retains the historical CLI fetch pipeline (attempts, remote fallback,
+challenge/tiny flags, historical cache eligibility). Mapping the application
+fetch result onto `bloodfetch` is not yet wired in this tree.
 
 ## Application compatibility adapters
 
 | Application module | Owns |
 |---|---|
-| `bloodweb.url_search` | `search_terms`, `validate`, `filter_site`, `bing_decode` |
-| `bloodweb.preflight_compat` | `WEBPY_ALLOW_PRIVATE`, exact Turkish/JSON `preflight_info`, browser robots headers |
-| `bloodweb.extract_compat` | metadata key order, title promotion, selector metadata, exact `Extracted` shape |
-| `bloodweb.cache` | historical keys/paths, legacy plain JSON fallback, fetch eligibility, stats/clear JSON |
-| `bloodweb.batch` | fetch pipeline, error shapes, cache integration, sequential/async API |
-| `bloodweb.pdftext` | `pdf_text` alias/wrapper |
-| `bloodweb.fetch` | CLI fetch JSON result, attempts, remote fallback, challenge/tiny/truncation flags |
+| `bloodweb.url_search` | `search_terms`, `validate`, `filter_site`, `bing_decode` over `bloodurl` helpers |
+| `bloodweb.preflight_compat` | `WEBPY_ALLOW_PRIVATE` flag, exact Turkish/ordered JSON `preflight_info`, browser robots headers and `web.py` robots user agent |
+| `bloodweb.extract_compat` | legacy metadata key order/truncation, title promotion at 200 chars, selector metadata shape and exact `{title, text, meta}` result |
+| `bloodweb.cache` | historical keys/paths, gzip fetch preference, legacy plain JSON fallback, fetch eligibility, stats/clear JSON; low-level wrappers over `bloodcache` |
+| `bloodweb.batch` | fetch pipeline, error shapes, cache integration, sequential/async API using `bloodbatch` planning |
+| `bloodweb.pdftext` | `pdf_text` alias/wrapper delegating to `bloodpdftext.extract_text` |
+| `bloodweb.fetch` | CLI fetch JSON result, attempts, remote fallback, challenge/tiny/truncation flags and historical fetch pipeline |
 
 ## Verification invariants
 
 - Universal library sources contain no `bloodweb` references, `Ctx`,
   `WEBPY_*`, `web.py` parity text or Turkish diagnostics.
-- Application CLI behaviour is unchanged: 40/40 golden harness cases pass in
-  golden-only and oracle modes.
+- Application CLI behavior is unchanged: 40/40 golden harness cases pass.
+- The workspace test suite passes 635/635 tests, covering the universal
+  libraries, compatibility adapters and application package.
 - Every library has English README/API docs, a compiled example, and
   deterministic offline tests. Existing test coverage is preserved or moved to
   the corresponding application compat test file, never silently dropped.

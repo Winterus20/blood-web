@@ -221,8 +221,8 @@ revision.
 ### Using the library inside this repository
 
 The root `workspace.blood` lists `libs/*` as members and grants the HTTP stack.
-A consumer package (for example `packages/bloodweb`) declares the library it
-names directly:
+A consumer package in the same workspace declares the library it names
+directly:
 
 ```blood
 deps: [
