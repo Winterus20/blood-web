@@ -1,6 +1,661 @@
 namespace bloodfetch
 
-// Skeleton: implementation is filled in by the Iteration 1 fetch task.
-pub fn fetch_version() -> str {
-    "0.1.0"
+/// Options controlling a single-URL fetch and its content pipeline.
+pub struct FetchOptions {
+    pub selector: Option<str> = Option.None,
+    pub raw: bool = false,
+    pub links: bool = false,
+    pub max_chars: u64 = 0u64,
+    pub max_bytes: u64 = 0u64,
+    pub timeout_ms: u64 = 30000u64,
+    pub allow_private: bool = false,
+    pub check_robots: bool = false,
+    pub user_agent: str = "bloodfetch/0.1",
+    pub headers: Vec<(str, str)> = [],
+    pub charset_hint: Option<str> = Option.None,
+    pub follow_redirects: bool = true,
+}
+
+/// Classified content kind of a processed response or cache entry.
+@derive(Copy, Eq, Show)
+pub enum ContentKind { Html, Pdf, Json, Text, Xml, Unsupported, Empty }
+
+/// Structured fetch failure category.
+@derive(Copy, Eq, Show)
+pub enum FetchErrorKind { Network, Status, Preflight, Unsupported }
+
+/// One link extracted from an HTML document.
+@derive(Eq, Show)
+pub struct Link {
+    pub text: str = "",
+    pub url: str = "",
+}
+
+/// Structured fetch error with an optional HTTP status code.
+@derive(Eq, Show)
+pub struct FetchError {
+    pub kind: FetchErrorKind = .Network,
+    pub message: str = "",
+    pub status: u64 = 0u64,
+}
+
+/// Complete result of one fetch or content-processing call. The `metadata`
+/// value is an ordered `bloodjson.JVal` object; HTML extraction fills the
+/// `title`, `author`, `published_date`, `sitename`, `language` and `image`
+/// keys when present.
+pub struct FetchResult {
+    pub url: str,
+    pub final_url: str,
+    pub status: u64,
+    pub content_type: str,
+    pub kind: ContentKind,
+    pub title: str,
+    pub text: str,
+    pub metadata: bloodjson.JVal,
+    pub links: Vec<Link>,
+    pub selector_found: bool,
+    pub etag: Option<str>,
+    pub last_modified: Option<str>,
+    pub error: Option<FetchError>,
+    pub from_cache: bool,
+    pub revalidated: bool,
+    pub truncated: bool,
+}
+
+// ---------------- generic helpers ----------------
+
+/// Merge request headers, replacing base entries with the same name
+/// case-insensitively and appending new extra headers in order.
+pub fn merge_headers(base: Vec<(str, str)>, extra: Vec<(str, str)>) -> Vec<(str, str)> {
+    let out = Vec.new<(str, str)>()
+    for h in base.clone() {
+        out.push((h.0.clone(), h.1.clone()))
+    }
+    for e in extra.clone() {
+        let want = std.text.lower(e.0.clone())
+        let found = false
+        for i in 0..out.len() {
+            if std.text.lower(out[i].0.clone()) == want {
+                out[i] = (e.0.clone(), e.1.clone())
+                found = true
+                break
+            }
+        }
+        if !found {
+            out.push((e.0.clone(), e.1.clone()))
+        }
+    }
+    out
+}
+
+/// Stable generic cache key for a URL and its content-affecting options.
+/// The returned key is prefixed with `bloodfetch:v1:` and contains an MD5
+/// digest of the canonical option document; it is independent of application
+/// cache layouts.
+pub fn cache_key(url: str, opts: FetchOptions) -> str {
+    let o = bloodjson.obj()
+    bloodjson.obj_push(mut o, "url", bloodjson.strv(url.clone()))
+    let sel = match opts.selector.clone() {
+        .Some(s) => bloodjson.strv(s.clone()),
+        .None => bloodjson.null(),
+    }
+    bloodjson.obj_push(mut o, "selector", sel)
+    bloodjson.obj_push(mut o, "raw", bloodjson.boolv(opts.raw))
+    bloodjson.obj_push(mut o, "links", bloodjson.boolv(opts.links))
+    bloodjson.obj_push(mut o, "max_chars", bloodjson.u64v(opts.max_chars))
+    bloodjson.obj_push(mut o, "max_bytes", bloodjson.u64v(opts.max_bytes))
+    let cs = match opts.charset_hint.clone() {
+        .Some(s) => bloodjson.strv(s.clone()),
+        .None => bloodjson.null(),
+    }
+    bloodjson.obj_push(mut o, "charset_hint", cs)
+    bloodjson.obj_push(mut o, "user_agent", bloodjson.strv(opts.user_agent.clone()))
+    let hdrs = bloodjson.arr()
+    for h in opts.headers.clone() {
+        let ho = bloodjson.obj()
+        bloodjson.obj_push(mut ho, "name", bloodjson.strv(h.0.clone()))
+        bloodjson.obj_push(mut ho, "value", bloodjson.strv(h.1.clone()))
+        bloodjson.arr_push(mut hdrs, ho)
+    }
+    bloodjson.obj_push(mut o, "headers", hdrs)
+    bloodjson.obj_push(mut o, "follow_redirects", bloodjson.boolv(opts.follow_redirects))
+    bloodjson.obj_push(mut o, "allow_private", bloodjson.boolv(opts.allow_private))
+    bloodjson.obj_push(mut o, "check_robots", bloodjson.boolv(opts.check_robots))
+    "bloodfetch:v1:${bloodcache.md5_hex(bloodjson.dump(o))}"
+}
+
+// ---------------- result serialization ----------------
+
+priv fn kind_name(kind: ContentKind) -> str {
+    match kind {
+        .Html => "html",
+        .Pdf => "pdf",
+        .Json => "json",
+        .Text => "text",
+        .Xml => "xml",
+        .Unsupported => "unsupported",
+        .Empty => "empty",
+    }
+}
+
+priv fn kind_from_name(name: str) -> Option<ContentKind> {
+    if name == "html" { return Option.Some(ContentKind.Html) }
+    if name == "pdf" { return Option.Some(ContentKind.Pdf) }
+    if name == "json" { return Option.Some(ContentKind.Json) }
+    if name == "text" { return Option.Some(ContentKind.Text) }
+    if name == "xml" { return Option.Some(ContentKind.Xml) }
+    if name == "unsupported" { return Option.Some(ContentKind.Unsupported) }
+    if name == "empty" { return Option.Some(ContentKind.Empty) }
+    Option.None
+}
+
+priv fn error_kind_name(kind: FetchErrorKind) -> str {
+    match kind {
+        .Network => "network",
+        .Status => "status",
+        .Preflight => "preflight",
+        .Unsupported => "unsupported",
+    }
+}
+
+priv fn error_kind_from_name(name: str) -> Option<FetchErrorKind> {
+    if name == "network" { return Option.Some(FetchErrorKind.Network) }
+    if name == "status" { return Option.Some(FetchErrorKind.Status) }
+    if name == "preflight" { return Option.Some(FetchErrorKind.Preflight) }
+    if name == "unsupported" { return Option.Some(FetchErrorKind.Unsupported) }
+    Option.None
+}
+
+/// Serialize a `FetchResult` into a JSON-ready `JVal` object for caching.
+pub fn encode_result(res: FetchResult) -> bloodjson.JVal {
+    let o = bloodjson.obj()
+    bloodjson.obj_push(mut o, "url", bloodjson.strv(res.url.clone()))
+    bloodjson.obj_push(mut o, "final_url", bloodjson.strv(res.final_url.clone()))
+    bloodjson.obj_push(mut o, "status", bloodjson.u64v(res.status))
+    bloodjson.obj_push(mut o, "content_type", bloodjson.strv(res.content_type.clone()))
+    bloodjson.obj_push(mut o, "kind", bloodjson.strv(kind_name(res.kind)))
+    bloodjson.obj_push(mut o, "title", bloodjson.strv(res.title.clone()))
+    bloodjson.obj_push(mut o, "text", bloodjson.strv(res.text.clone()))
+    bloodjson.obj_push(mut o, "metadata", res.metadata.clone())
+    let links = bloodjson.arr()
+    for l in res.links.clone() {
+        let item = bloodjson.obj()
+        bloodjson.obj_push(mut item, "text", bloodjson.strv(l.text.clone()))
+        bloodjson.obj_push(mut item, "url", bloodjson.strv(l.url.clone()))
+        bloodjson.arr_push(mut links, item)
+    }
+    bloodjson.obj_push(mut o, "links", links)
+    bloodjson.obj_push(mut o, "selector_found", bloodjson.boolv(res.selector_found))
+    if res.etag.clone() is .Some(et) {
+        if et.len() > 0u64 {
+            bloodjson.obj_push(mut o, "etag", bloodjson.strv(et.clone()))
+        }
+    }
+    if res.last_modified.clone() is .Some(lm) {
+        if lm.len() > 0u64 {
+            bloodjson.obj_push(mut o, "last_modified", bloodjson.strv(lm.clone()))
+        }
+    }
+    if res.error.clone() is .Some(err) {
+        let eo = bloodjson.obj()
+        bloodjson.obj_push(mut eo, "kind", bloodjson.strv(error_kind_name(err.kind)))
+        bloodjson.obj_push(mut eo, "message", bloodjson.strv(err.message.clone()))
+        bloodjson.obj_push(mut eo, "status", bloodjson.u64v(err.status))
+        bloodjson.obj_push(mut o, "error", eo)
+    }
+    bloodjson.obj_push(mut o, "from_cache", bloodjson.boolv(res.from_cache))
+    bloodjson.obj_push(mut o, "revalidated", bloodjson.boolv(res.revalidated))
+    bloodjson.obj_push(mut o, "truncated", bloodjson.boolv(res.truncated))
+    o
+}
+
+priv fn field_str(v: bloodjson.JVal, key: str) -> Option<str> {
+    let found = bloodjson.get(v, key)
+    if found is .Some(x) {
+        if x.kind == .Str {
+            return Option.Some(x.s.clone())
+        }
+    }
+    Option.None
+}
+
+priv fn field_opt_str(v: bloodjson.JVal, key: str) -> Option<str> {
+    let s = field_str(v, key)
+    if s is .Some(text) {
+        if text.len() > 0u64 { return Option.Some(text.clone()) }
+    }
+    Option.None
+}
+
+/// Decode a cached `JVal` object back into a `FetchResult`. Returns `None`
+/// for non-objects, missing or invalid required fields and unknown kinds.
+pub fn decode_result(v: bloodjson.JVal) -> Option<FetchResult> {
+    if v.kind != .Obj { return Option.None }
+    let url = field_str(v, "url") ?? return Option.None
+    let final_url = field_str(v, "final_url") ?? url.clone()
+    let status = bloodjson.get_u64(v, "status") ?? return Option.None
+    let content_type = field_str(v, "content_type") ?? ""
+    let kind_text = field_str(v, "kind") ?? return Option.None
+    let kind = kind_from_name(kind_text.clone()) ?? return Option.None
+    let title = field_str(v, "title") ?? ""
+    let text = field_str(v, "text") ?? return Option.None
+    let metadata = match bloodjson.get(v, "metadata") {
+        .Some(m) => if m.kind == .Obj { m } else { bloodjson.obj() },
+        .None => bloodjson.obj(),
+    }
+    let links = Vec.new<Link>()
+    for item in bloodjson.get_arr(v, "links") {
+        if item.kind == .Obj {
+            let ltext = field_str(item, "text") ?? ""
+            let lurl = field_str(item, "url") ?? ""
+            links.push(Link { text: ltext, url: lurl })
+        }
+    }
+    let selector_found = bloodjson.get_bool(v, "selector_found") ?? false
+    let etag = field_opt_str(v, "etag")
+    let last_modified = field_opt_str(v, "last_modified")
+    let error: Option<FetchError> = Option.None
+    if bloodjson.get(v, "error") is .Some(errv) {
+        if errv.kind == .Obj {
+            let ekind_text = field_str(errv, "kind") ?? ""
+            if error_kind_from_name(ekind_text) is .Some(ek) {
+                let emsg = field_str(errv, "message") ?? ""
+                let estatus = bloodjson.get_u64(errv, "status") ?? 0u64
+                error = Option.Some(FetchError { kind: ek, message: emsg, status: estatus })
+            }
+        }
+    }
+    let from_cache = bloodjson.get_bool(v, "from_cache") ?? false
+    let revalidated = bloodjson.get_bool(v, "revalidated") ?? false
+    let truncated = bloodjson.get_bool(v, "truncated") ?? false
+    Option.Some(FetchResult {
+        url: url,
+        final_url: final_url,
+        status: status,
+        content_type: content_type,
+        kind: kind,
+        title: title,
+        text: text,
+        metadata: metadata,
+        links: links,
+        selector_found: selector_found,
+        etag: etag,
+        last_modified: last_modified,
+        error: error,
+        from_cache: from_cache,
+        revalidated: revalidated,
+        truncated: truncated,
+    })
+}
+
+// ---------------- pure content pipeline ----------------
+
+priv fn ct_main(ct: str) -> str {
+    if ct.len() == 0u64 { return "" }
+    let semi = ct.find(";") ?? ct.len()
+    std.text.lower(ct[0..semi].trim())
+}
+
+priv fn url_path_lower(url: str) -> str {
+    let low = std.text.lower(url.clone())
+    let q = low.find("?") ?? low.len()
+    let h = low.find("#") ?? low.len()
+    let end = std.num.min(q, h)
+    low[0..end].clone()
+}
+
+priv fn non_empty(v: Option<str>) -> Option<str> {
+    if v is .Some(s) {
+        if s.len() > 0u64 { return Option.Some(s.clone()) }
+    }
+    Option.None
+}
+
+priv fn base_result(url: str, final_url: str, status: u64, content_type: str,
+                    kind: ContentKind, title: str, text: str, metadata: bloodjson.JVal,
+                    links: Vec<Link>, selector_found: bool) -> FetchResult {
+    FetchResult {
+        url: url.clone(),
+        final_url: final_url.clone(),
+        status: status,
+        content_type: content_type.clone(),
+        kind: kind,
+        title: title.clone(),
+        text: text.clone(),
+        metadata: metadata.clone(),
+        links: links.clone(),
+        selector_found: selector_found,
+        etag: Option.None,
+        last_modified: Option.None,
+        error: Option.None,
+        from_cache: false,
+        revalidated: false,
+        truncated: false,
+    }
+}
+
+priv fn html_links(html: str, base: str) -> Vec<Link> {
+    let out = Vec.new<Link>()
+    for item in bloodhtml.links.extract_links(html.clone(), base.clone()) {
+        out.push(Link { text: item.text.clone(), url: item.url.clone() })
+    }
+    out
+}
+
+priv fn truncate_result(res: FetchResult, max_chars: u64) -> FetchResult {
+    let out = res.clone()
+    if max_chars > 0u64 {
+        let count = bloodtext.char_len(out.text.clone())
+        if count > max_chars {
+            out.text = bloodtext.truncate_chars(out.text.clone(), max_chars)
+            out.truncated = true
+        }
+    }
+    out
+}
+
+/// Run the pure content pipeline over response bytes. Detects PDF by content
+/// type, URL path or `%PDF` magic, decodes charset through `bloodhtml.charset`,
+/// dispatches JSON/XML/text/HTML, extracts links when configured, and applies
+/// `max_chars` truncation with the `truncated` flag.
+pub fn process_response(url: str, content: Vec<u8>, content_type: str, status: u64,
+                        opts: FetchOptions) -> FetchResult {
+    let m = ct_main(content_type.clone())
+    let selector_found = opts.selector.is_none()
+    if content.len() == 0u64 {
+        let res = base_result(url, url, status, m.clone(), ContentKind.Empty, "", "", bloodjson.obj(), Vec.new<Link>(), selector_found)
+        return truncate_result(res, opts.max_chars)
+    }
+    let upath = url_path_lower(url.clone())
+    let pdf_magic = content.len() >= 4u64 && content[0] == 37u8 && content[1] == 80u8
+        && content[2] == 68u8 && content[3] == 70u8
+    if m.contains("pdf") || upath.ends_with(".pdf") || pdf_magic {
+        let txt = bloodpdftext.extract_text(content.clone())
+        let res = base_result(url, url, status, m.clone(), ContentKind.Pdf, "", txt, bloodjson.obj(), Vec.new<Link>(), selector_found)
+        return truncate_result(res, opts.max_chars)
+    }
+    if m == "text/html" || m == "application/xhtml+xml" || m.len() == 0u64 {
+        let html_text = bloodhtml.charset.decode_bytes(content.view_of(), Option.Some(content_type.clone()), opts.charset_hint.clone())
+        let ex_opts = bloodextract.ExtractOptions {
+            selector: opts.selector.clone(),
+            raw: opts.raw,
+            include_metadata: true,
+            max_chars: Option.None,
+        }
+        let ex = bloodextract.extract(html_text.clone(), url.clone(), ex_opts)
+        let title = if ex.title.len() > 0u64 {
+            ex.title.clone()
+        } else {
+            bloodjson.str_or(ex.metadata.clone(), "title", "")
+        }
+        let links = if opts.links {
+            html_links(html_text.clone(), url.clone())
+        } else {
+            Vec.new<Link>()
+        }
+        let res = base_result(url, url, status, m.clone(), ContentKind.Html, title, ex.text.clone(), ex.metadata.clone(), links, ex.selector_found)
+        return truncate_result(res, opts.max_chars)
+    }
+    if m == "application/json" || m == "text/json" || m.ends_with("+json") {
+        let decoded = bloodhtml.charset.decode_bytes(content.view_of(), Option.Some(content_type.clone()), opts.charset_hint.clone())
+        let parsed: Option<bloodjson.JVal> = try { Option.Some(bloodjson.parse(decoded.clone())?) } catch { std.json.Bad { .. } => Option.None }
+        let txt = if parsed is .Some(v) { bloodjson.dump_indent(v, 2u64) } else { decoded.clone() }
+        let res = base_result(url, url, status, m.clone(), ContentKind.Json, "", txt, bloodjson.obj(), Vec.new<Link>(), selector_found)
+        return truncate_result(res, opts.max_chars)
+    }
+    if m == "application/xml" || m == "text/xml" || m.ends_with("+xml") {
+        let decoded = bloodhtml.charset.decode_bytes(content.view_of(), Option.Some(content_type.clone()), opts.charset_hint.clone())
+        let res = base_result(url, url, status, m.clone(), ContentKind.Xml, "", decoded, bloodjson.obj(), Vec.new<Link>(), selector_found)
+        return truncate_result(res, opts.max_chars)
+    }
+    if m.starts_with("text/") {
+        let decoded = bloodhtml.charset.decode_bytes(content.view_of(), Option.Some(content_type.clone()), opts.charset_hint.clone())
+        let res = base_result(url, url, status, m.clone(), ContentKind.Text, "", decoded, bloodjson.obj(), Vec.new<Link>(), selector_found)
+        return truncate_result(res, opts.max_chars)
+    }
+    let label = if m.len() > 0u64 { m.clone() } else { "binary" }
+    let res = base_result(url, url, status, m.clone(), ContentKind.Unsupported, "", "", bloodjson.obj(), Vec.new<Link>(), selector_found)
+    let out = truncate_result(res, opts.max_chars)
+    out.error = Option.Some(FetchError {
+        kind: FetchErrorKind.Unsupported,
+        message: "unsupported content type: ${label}",
+        status: status,
+    })
+    out
+}
+
+// ---------------- network fetch ----------------
+
+priv fn clean_error_message(msg: str) -> str {
+    let collapsed = bloodtext.collapse_ws(msg.clone()).trim()
+    if collapsed.len() == 0u64 {
+        "network error"
+    } else {
+        bloodtext.truncate_chars(collapsed, 160u64)
+    }
+}
+
+priv fn request_headers(opts: FetchOptions) -> Vec<(str, str)> {
+    let base = Vec.new<(str, str)>()
+    if opts.user_agent.len() > 0u64 {
+        base.push(("User-Agent", opts.user_agent.clone()))
+    }
+    merge_headers(base, opts.headers.clone())
+}
+
+priv fn preflight_detail(denial: Option<bloodpreflight.PreflightDenial>, detail: str) -> str {
+    if detail.len() > 0u64 { return detail.clone() }
+    if denial is .Some(d) {
+        return match d {
+            .InvalidUrl => "invalid URL",
+            .UnsupportedScheme => "unsupported URL scheme",
+            .PrivateAddress => "private address blocked",
+            .RobotsDisallowed => "robots.txt disallowed",
+        }
+    }
+    "preflight blocked"
+}
+
+priv fn status_error_result(url: str, final_url: str, status: u64, content_type: str,
+                            opts: FetchOptions) -> FetchResult {
+    let res = base_result(url, final_url, status, content_type, ContentKind.Empty, "", "", bloodjson.obj(), Vec.new<Link>(), opts.selector.is_none())
+    let out = res
+    out.error = Option.Some(FetchError {
+        kind: FetchErrorKind.Status,
+        message: "HTTP status ${status}",
+        status: status,
+    })
+    out
+}
+
+/// Fetch one URL through the configured preflight policy and transport, then
+/// run the pure content pipeline. Network, preflight and HTTP status failures
+/// are returned as structured `FetchError` values rather than raised.
+pub fn fetch_url(url: str, opts: FetchOptions) -> FetchResult
+    needs { bloodtransport.Transport, std.sys.Dns } {
+    let headers = request_headers(opts.clone())
+    let pre_cfg = bloodpreflight.PreflightConfig {
+        allow_private: opts.allow_private,
+        check_robots: opts.check_robots,
+        user_agent: opts.user_agent.clone(),
+        robots_timeout_ms: opts.timeout_ms,
+        robots_headers: headers.clone(),
+    }
+    let pre = bloodpreflight.preflight(url.clone(), pre_cfg)
+    if !pre.allowed {
+        let res = base_result(url, url, 0u64, "", ContentKind.Empty, "", "", bloodjson.obj(), Vec.new<Link>(), opts.selector.is_none())
+        let out = res
+        out.error = Option.Some(FetchError {
+            kind: FetchErrorKind.Preflight,
+            message: preflight_detail(pre.denial, pre.detail.clone()),
+            status: 0u64,
+        })
+        return out
+    }
+    let req = bloodtransport.HttpRequest {
+        method: "GET",
+        url: url.clone(),
+        headers: headers.clone(),
+        body: Vec.new<u8>(),
+        timeout_ms: opts.timeout_ms,
+        max_bytes: opts.max_bytes,
+        allow_private: opts.allow_private,
+        follow_redirects: opts.follow_redirects,
+        charset_hint: opts.charset_hint.clone(),
+    }
+    let resp = bloodtransport.Transport.request(req)
+    let final_url = if resp.final_url.len() > 0u64 { resp.final_url.clone() } else { url.clone() }
+    if resp.status == 0u64 || resp.error.is_some() {
+        let raw = match resp.error.clone() {
+            .Some(e) => e,
+            .None => "HTTP request failed",
+        }
+        let res = base_result(url, final_url, resp.status, "", ContentKind.Empty, "", "", bloodjson.obj(), Vec.new<Link>(), opts.selector.is_none())
+        let out = res
+        out.error = Option.Some(FetchError {
+            kind: FetchErrorKind.Network,
+            message: clean_error_message(raw),
+            status: resp.status,
+        })
+        return out
+    }
+    let req_ct = bloodtransport.header_get(resp.clone(), "content-type") ?? ""
+    let req_etag = non_empty(bloodtransport.header_get(resp.clone(), "etag"))
+    let req_lm = non_empty(bloodtransport.header_get(resp.clone(), "last-modified"))
+    let req_ct_main = ct_main(req_ct.clone())
+    if resp.status == 304u64 {
+        let res = base_result(url, final_url, 304u64, req_ct_main, ContentKind.Empty, "", "", bloodjson.obj(), Vec.new<Link>(), opts.selector.is_none())
+        let out = res
+        out.etag = req_etag
+        out.last_modified = req_lm
+        return out
+    }
+    if resp.status < 200u64 || resp.status >= 300u64 {
+        let res = status_error_result(url, final_url, resp.status, req_ct_main, opts)
+        let out = res
+        out.etag = req_etag
+        out.last_modified = req_lm
+        return out
+    }
+    let decode_opts = if opts.charset_hint.is_none() && resp.charset_hint.is_some() {
+        FetchOptions {
+            selector: opts.selector.clone(),
+            raw: opts.raw,
+            links: opts.links,
+            max_chars: opts.max_chars,
+            max_bytes: opts.max_bytes,
+            timeout_ms: opts.timeout_ms,
+            allow_private: opts.allow_private,
+            check_robots: opts.check_robots,
+            user_agent: opts.user_agent.clone(),
+            headers: opts.headers.clone(),
+            charset_hint: resp.charset_hint.clone(),
+            follow_redirects: opts.follow_redirects,
+        }
+    } else {
+        opts.clone()
+    }
+    let processed = process_response(url, resp.body.clone(), req_ct, resp.status, decode_opts)
+    let out = processed.clone()
+    out.final_url = final_url
+    out.etag = req_etag
+    out.last_modified = req_lm
+    if resp.size_capped {
+        out.truncated = true
+    }
+    out
+}
+
+// ---------------- cached fetch ----------------
+
+priv fn with_cache_flags(res: FetchResult, from_cache: bool, revalidated: bool) -> FetchResult {
+    FetchResult {
+        url: res.url.clone(),
+        final_url: res.final_url.clone(),
+        status: res.status,
+        content_type: res.content_type.clone(),
+        kind: res.kind,
+        title: res.title.clone(),
+        text: res.text.clone(),
+        metadata: res.metadata.clone(),
+        links: res.links.clone(),
+        selector_found: res.selector_found,
+        etag: res.etag.clone(),
+        last_modified: res.last_modified.clone(),
+        error: res.error.clone(),
+        from_cache: from_cache,
+        revalidated: revalidated,
+        truncated: res.truncated,
+    }
+}
+
+priv fn conditional_headers(cached: FetchResult) -> Vec<(str, str)> {
+    let out = Vec.new<(str, str)>()
+    if cached.etag.clone() is .Some(et) {
+        if et.len() > 0u64 {
+            out.push(("If-None-Match", et.clone()))
+        }
+    }
+    if cached.last_modified.clone() is .Some(lm) {
+        if lm.len() > 0u64 {
+            out.push(("If-Modified-Since", lm.clone()))
+        }
+    }
+    out
+}
+
+/// Fetch a URL through a file-backed `bloodcache.CacheConfig`.
+///
+/// A fresh cached `FetchResult` is returned without network access
+/// (`from_cache = true`). An expired entry with `allow_stale = true` is also
+/// returned as cached content without network access. Otherwise the expired
+/// entry supplies `If-None-Match` / `If-Modified-Since` conditional headers:
+/// a `304` response returns the cached result with `from_cache = true` and
+/// `revalidated = true` and touches the cache entry; any other successful
+/// fetch stores the encoded result under `cache_key(url, opts)`.
+pub fn fetch_cached(url: str, opts: FetchOptions, cfg: bloodcache.CacheConfig,
+                    allow_stale: bool) -> FetchResult
+    needs { bloodtransport.Transport, std.sys.Dns, std.sys.Fs, std.sys.Clock } {
+    let key = cache_key(url.clone(), opts.clone())
+    let fresh = bloodcache.get(cfg, key.clone(), false)
+    if fresh is .Some(v) {
+        if decode_result(v) is .Some(res) {
+            return with_cache_flags(res, true, false)
+        }
+        let _ = bloodcache.remove(cfg, key.clone())
+    }
+    let stale: Option<FetchResult> = Option.None
+    let stale_val = bloodcache.get(cfg, key.clone(), true)
+    if stale_val is .Some(v) {
+        if decode_result(v) is .Some(res) {
+            stale = Option.Some(res)
+        } else {
+            let _ = bloodcache.remove(cfg, key.clone())
+        }
+    }
+    if stale.clone() is .Some(st) {
+        if allow_stale {
+            return with_cache_flags(st, true, false)
+        }
+    }
+    let fetch_opts = opts.clone()
+    if stale.clone() is .Some(st) {
+        let cond = conditional_headers(st)
+        if cond.len() > 0u64 {
+            fetch_opts.headers = merge_headers(opts.headers.clone(), cond)
+        }
+    }
+    let fetched = fetch_url(url, fetch_opts)
+    if fetched.status == 304u64 && fetched.error.is_none() {
+        if stale.clone() is .Some(st) {
+            let _ = bloodcache.touch(cfg, key.clone())
+            return with_cache_flags(st, true, true)
+        }
+        return fetched
+    }
+    if fetched.error.is_none() {
+        let stored = encode_result(fetched.clone())
+        let _ = bloodcache.put(cfg, key.clone(), stored)
+    }
+    fetched
 }
