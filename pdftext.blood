@@ -1,1 +1,18 @@
 namespace bloodweb.pdftext
+
+/// Extract text from a PDF byte buffer. Mirrors `_pdf_text`: each page's text
+/// is extracted independently and successing page texts are joined with "\n\n".
+pub fn pdf_text(data: Vec<u8>) -> str {
+    let doc = try { pdf.parse_doc(data)? } catch { _ => return "" }
+    let pages = try { pdf.collect_pages(data, mut doc)? } catch { _ => return "" }
+    let out = std.bytes.Bytes.new()
+    let n: u64 = pages.len()
+    for i in 0..n {
+        let pg = pages[i]
+        let buf = std.bytes.Bytes.new()
+        try { pdf.extract_all_text(data, mut doc, [pg], mut buf)? } catch { _ => () }
+        if i > 0u64 { out.push_str("\n\n") }
+        out.push_str(buf.to_str() ?? "")
+    }
+    std.text.trim(out.to_str() ?? "")
+}

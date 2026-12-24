@@ -1,1 +1,86 @@
 namespace bloodweb.charset
+
+pub fn decode_bytes(content: [u8], content_type: Option<str>, charset_hint: Option<str>) -> str {
+    if charset_hint is .Some(h) {
+        if try_decode(content, h) is .Some(d) { return d }
+    }
+    if content_type is .Some(ct) {
+        let enc = extract_charset(ct)
+        if enc.len() > 0u64 {
+            if try_decode(content, enc) is .Some(d) { return d }
+        }
+    }
+    if try_decode(content, "utf-8") is .Some(d) { return d }
+    std.text.from_utf8_lossy(content)
+}
+
+fn extract_charset(ct: str) -> str {
+    let lower = std.text.lower(ct)
+    let idx = lower.find("charset=") ?? return ""
+    let start = idx + 8u64
+    if start >= ct.len() { return "" }
+    if ct.byte(start) == 34u8 || ct.byte(start) == 39u8 {
+        let qend = ct.find_from("\"", start + 1u64) ?? ct.len()
+        return ct[start + 1u64..qend].clone().trim()
+    }
+    let sep = ct.find_from(";", start) ?? ct.len()
+    let ws = ct.find_from(" ", start) ?? sep
+    let end = if ws < sep { ws } else { sep }
+    ct[start..end].clone().trim()
+}
+
+fn try_decode(content: [u8], enc: str) -> Option<str> {
+    let e = std.text.lower(enc.trim())
+    if e == "utf-8" || e == "utf8" || e == "ascii" {
+        let d = try { std.text.from_utf8_slice(content)? } catch { std.Malformed { .. } => return Option.None }
+        return Option.Some(d)
+    }
+    if e == "latin-1" || e == "iso-8859-1" || e == "iso8859-1" {
+        return Option.Some(decode_latin1(content))
+    }
+    if e == "windows-1252" || e == "cp1252" {
+        return Option.Some(std.text.from_windows_1252(content))
+    }
+    if e == "utf-16le" || e == "utf-16-le" {
+        return Option.Some(decode_utf16le(content))
+    }
+    if e == "utf-16be" || e == "utf-16-be" {
+        return Option.Some(decode_utf16be(content))
+    }
+    Option.None
+}
+
+fn decode_latin1(content: [u8]) -> str {
+    let out = std.bytes.Bytes.new()
+    for b in content {
+        let c: u32 = b.to_u32()
+        out.push_scalar(c)
+    }
+    out.to_str() ?? ""
+}
+
+fn decode_utf16le(content: [u8]) -> str {
+    let out = std.bytes.Bytes.new()
+    let i: u64 = 0u64
+    while i + 1u64 < content.len() {
+        let b0 = content[i].to_u32()
+        let b1 = content[i + 1u64].to_u32()
+        let c = b0 | (b1 << 8u32)
+        out.push_scalar(c)
+        i += 2u64
+    }
+    out.to_str() ?? ""
+}
+
+fn decode_utf16be(content: [u8]) -> str {
+    let out = std.bytes.Bytes.new()
+    let i: u64 = 0u64
+    while i + 1u64 < content.len() {
+        let b0 = content[i].to_u32()
+        let b1 = content[i + 1u64].to_u32()
+        let c = (b0 << 8u32) | b1
+        out.push_scalar(c)
+        i += 2u64
+    }
+    out.to_str() ?? ""
+}
