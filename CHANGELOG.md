@@ -22,13 +22,22 @@ First public release of the pure-Blood port of Python `web.py` v11.
   `bloodhtml`, `bloodextract`, `bloodtransport`, `bloodpreflight`, `bloodurl`,
   and the `bloodweb` application package).
 - Differential harness with recorded golden cases and a stdlib-only
-  `--golden-only` CI mode, plus optional Python oracle comparison.
-- Documentation: `README.md`, `docs/DESIGN.md`, `docs/PORT_REPORT.md`,
-  `docs/BENCHMARK.md` and `harness/README.md`.
+  `--golden-only` CI mode, plus optional Python oracle comparison. Relative
+  `--blood-bin` / `BLOODWEB_BIN` paths such as `./bloodweb` resolve against the
+  invocation directory.
+- GitHub Actions workflow (`.github/workflows/ci.yml`) pinned to Blood 0.0.22
+  that runs `blood check`, `blood test`, the CLI build and the golden-only
+  harness.
+- Documentation: `README.md` (including a Library documentation list),
+  `docs/DESIGN.md`, `docs/PORT_REPORT.md`, `docs/BENCHMARK.md`,
+  `harness/README.md`, and per-package READMEs with API references and compiled
+  `examples/` for each library and the app package.
 
 ### Verified
 
-- `blood check` is clean and the offline Blood test suite passes.
+- `blood check` is clean and the offline Blood test suite passes; the 445
+  ported tests after the split are the parity baseline, and package-focused
+  tests are added alongside each library README.
 - Native `blood build bloodweb.main -o bloodweb` produces the CLI binary.
 - Differential harness: 40/40 golden cases pass against the Blood binary
   (`python3 harness/run_diff.py --golden-only --all --blood-bin ./bloodweb`).
@@ -45,5 +54,6 @@ First public release of the pure-Blood port of Python `web.py` v11.
 - JSON integers beyond 64-bit decode as floating point.
 - `doctor` reports Blood runtime/dependency capabilities instead of Python
   package versions.
-- `render` delegates to an external browser-use script configured through
-  `BLOODWEB_BROWSER_USE` / `BLOODWEB_BROWSER_USE_SCRIPT`.
+- `render` delegates to an external `browser_use.py` script (run with `python3`
+  by default; override the script or interpreter with
+  `BLOODWEB_BROWSER_USE_SCRIPT` / `BLOODWEB_BROWSER_USE`).

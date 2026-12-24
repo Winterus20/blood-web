@@ -71,7 +71,7 @@ the difference approaches network latency.
 | doctor | Python version + pip packages | "blood" + Blood capabilities (`ddgs:false`) | runtime/deps difference documented; provider/cache fields exact |
 | JSON | Python `json` | same dump/indent/sort, NaN/Inf, duplicate keys | integers beyond 64-bit fall back to f64 |
 | Batch parallelism | thread pool / asyncio | sequential; `--async` delegates to `run_batch` | result/order/cache same, wall-clock differs |
-| Tests | 92 reference tests (0.55 s, 1 failure in this environment) | 445 tests (6–10 s, all passing) + 40/40 harness | Blood coverage is broader |
+| Tests | 92 reference tests (0.55 s, 1 failure in this environment) | 445 ported tests after the split (6–10 s, all passing) + 40/40 harness; package-focused tests are being added alongside each library README | Blood coverage is broader |
 
 ## Notes
 
@@ -83,3 +83,6 @@ the difference approaches network latency.
   successful calls.
 - RSS was measured with `/usr/bin/time` in a single run; Linux page cache and
   network conditions can vary.
+- `render` delegates to an external `browser_use.py` script (default
+  interpreter `python3`, overridable with `BLOODWEB_BROWSER_USE_SCRIPT` /
+  `BLOODWEB_BROWSER_USE`); rendering was not part of these benchmark runs.

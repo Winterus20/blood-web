@@ -34,7 +34,13 @@ blood pkg add github:<owner>/blood-web@v0.1.0 --path libs/blood-html
 repository (or your fork); replace it with the real account name, for example
 `github:acme/blood-web@v0.1.0`. Keep the tag or revision pinned for
 reproducible builds, and change the `--path` to select a different workspace
-member (for example `libs/blood-pyjson` or `libs/blood-extract`).
+member (for example `libs/blood-pyjson`, `libs/blood-extract` or the
+application package at `packages/bloodweb`).
+
+Local workspace use needs no package add: the root `workspace.blood` already
+lists `packages/*` and `libs/*` as members, so `blood check` and `blood test`
+from the repository root build and test every library in place, and the
+application package references the libraries through local path dependencies.
 
 ## Requirements
 
@@ -96,9 +102,10 @@ deviations.
   `SERPER_API_KEY`, `EXA_API_KEY`, `TAVILY_API_KEY`, `QUERIT_API_KEY`,
   `LINKUP_API_KEY`, `FIRECRAWL_API_KEY`) are read from the environment;
   `SEARXNG_URL` enables a SearXNG fallback. Keys are never written to disk.
-- **`render`** delegates to an external Python browser-use script selected via
-  `BLOODWEB_BROWSER_USE` / `BLOODWEB_BROWSER_USE_SCRIPT`; the script is not
-  bundled with this repository.
+- **`render`** delegates to an external Python browser-use script (not bundled
+  with this repository). The default script path is `browser_use.py` (resolved
+  as a file path) and the default interpreter is `python3`; override them with
+  `BLOODWEB_BROWSER_USE_SCRIPT` and `BLOODWEB_BROWSER_USE`.
 
 ## Differential harness
 
@@ -131,6 +138,21 @@ and `--check`, `--python-only` or `--record`; see
   and normalisations.
 - [CHANGELOG.md](CHANGELOG.md) — release notes.
 
+### Library documentation
+
+Each workspace member has a README with a complete API reference, a compiled
+usage example and test instructions. Package-focused tests are being added
+alongside these READMEs.
+
+- [`libs/blood-textcompat/README.md`](libs/blood-textcompat/README.md) — `bloodtext` text compatibility helpers.
+- [`libs/blood-pyjson/README.md`](libs/blood-pyjson/README.md) — `bloodjson` ordered JSON model and Python-compatible codec.
+- [`libs/blood-html/README.md`](libs/blood-html/README.md) — `bloodhtml`, `bloodhtml.links`, `bloodhtml.charset` HTML parsing, selectors, links and charset detection.
+- [`libs/blood-extract/README.md`](libs/blood-extract/README.md) — `bloodextract` main-content extraction and Markdown/text rendering.
+- [`libs/blood-transport/README.md`](libs/blood-transport/README.md) — `bloodtransport` transport service types and live HTTP client.
+- [`libs/blood-preflight/README.md`](libs/blood-preflight/README.md) — `bloodpreflight` URL safety preflight and robots.txt evaluation.
+- [`libs/blood-url/README.md`](libs/blood-url/README.md) — `bloodurl` URL normalization, site filtering, query helpers and deduplication.
+- [`packages/bloodweb/README.md`](packages/bloodweb/README.md) — `bloodweb.*` CLI application, providers, cache, fetch/batch, PDF text and doctor.
+
 ## Known deviations
 
 - Non-raw HTML extraction is a native heuristic rather than
@@ -145,7 +167,8 @@ and `--check`, `--python-only` or `--record`; see
 - JSON integers beyond 64-bit decode as floating point.
 - `doctor` reports Blood runtime/dependency capabilities instead of Python
   package versions.
-- `render` requires an external browser-use script.
+- `render` requires an external `browser_use.py` script (default interpreter
+  `python3`; override with `BLOODWEB_BROWSER_USE_SCRIPT` / `BLOODWEB_BROWSER_USE`).
 
 The full list is in
 [docs/PORT_REPORT.md](docs/PORT_REPORT.md#documented-deviations).
