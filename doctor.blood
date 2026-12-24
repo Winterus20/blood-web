@@ -1,1 +1,330 @@
 namespace bloodweb.doctor
+
+pub const LIVE_QUERY: str = "python programming language"
+
+priv fn j_truthy(v: bloodweb.json.JVal) -> bool {
+    match v.kind {
+        .Null => false,
+        .Bool => v.b,
+        .U64 => v.u != 0u64,
+        .I64 => v.i != 0i64,
+        .F64 => v.f != 0.0f64,
+        .Str => v.s.len() > 0u64,
+        .Arr => v.arr.len() > 0u64,
+        .Obj => v.obj.len() > 0u64,
+    }
+}
+
+priv fn field_truthy(v: bloodweb.json.JVal, key: str) -> bool {
+    let f = bloodweb.json.get(v.clone(), key)
+    match f {
+        .None => false,
+        .Some(x) => j_truthy(x),
+    }
+}
+
+/// Python f-string text for a field: missing uses `fallback`, JSON null prints `None`.
+priv fn field_text(v: bloodweb.json.JVal, key: str, fallback: str) -> str {
+    let f = bloodweb.json.get(v.clone(), key)
+    match f {
+        .None => fallback,
+        .Some(x) => if x.kind == .Null { "None" } else { bloodweb.json.as_text(x) },
+    }
+}
+
+/// Python `d.get(key) or ''` text.
+priv fn field_or_empty(v: bloodweb.json.JVal, key: str) -> str {
+    let f = bloodweb.json.get(v.clone(), key)
+    match f {
+        .None => "",
+        .Some(x) => if j_truthy(x) { bloodweb.json.as_text(x) } else { "" },
+    }
+}
+
+/// Pad right to `width` Unicode code points (Python `{s:width s}`).
+pub fn pad_right(s: str, width: u64) -> str {
+    let n = bloodweb.core.char_len(s.clone())
+    if n >= width { return s.clone() }
+    let out = s.clone()
+    for _ in 0..(width - n) { out.push(" ") }
+    out
+}
+
+/// Python `f"{x:.1f}"` for non-negative x (round-half-even).
+pub fn format_1f(x: f64) -> str {
+    let scaled = x * 10.0f64
+    let fl = std.f64.floor(scaled)
+    let frac = scaled - fl
+    let q = if frac > 0.5f64 { fl + 1.0f64 }
+        else if frac < 0.5f64 { fl }
+        else if fl.to_i64() % 2i64 == 0i64 { fl }
+        else { fl + 1.0f64 }
+    let qi = q.to_i64()
+    let whole = qi / 10i64
+    let dec = qi - whole * 10i64
+    "${whole}.${dec}"
+}
+
+/// Python `f"{bytes / 1024:.1f}"`.
+pub fn format_kb(bytes: u64) -> str {
+    format_1f(bytes.to_f64() / 1024.0f64)
+}
+
+priv fn short_err(e: bloodweb.providers.ApiFailure) -> str {
+    let msg = "${e.status}: ${bloodweb.core.truncate_chars(e.body.clone(), 100u64)}"
+    let collapsed = bloodweb.core.collapse_ws(msg).trim()
+    let full = "ApiError: ${collapsed}"
+    bloodweb.core.truncate_chars(full, 160u64)
+}
+
+priv fn live_call(name: str, ctx: bloodweb.core.Ctx) -> bloodweb.providers.ProviderResult
+    needs { std.sys.Env, bloodweb.transport.Transport, std.sys.Clock, std.sys.Fs } {
+    let opts = bloodweb.providers.new_opts()
+    if name == "brave" { return bloodweb.providers.api_brave(ctx, LIVE_QUERY, 2u64, opts) }
+    if name == "serper" { return bloodweb.providers.api_serper(ctx, LIVE_QUERY, 2u64, opts) }
+    if name == "exa" { return bloodweb.providers.api_exa(ctx, LIVE_QUERY, 2u64, opts) }
+    if name == "tavily" { return bloodweb.providers.api_tavily(ctx, LIVE_QUERY, 2u64, opts) }
+    if name == "querit" { return bloodweb.providers.api_querit(ctx, LIVE_QUERY, 2u64, opts) }
+    if name == "linkup" { return bloodweb.providers.api_linkup(ctx, LIVE_QUERY, 2u64, opts) }
+    if name == "firecrawl" { return bloodweb.providers.api_firecrawl(ctx, LIVE_QUERY, 2u64, opts) }
+    bloodweb.providers.ProviderResult.Ok(Option.None)
+}
+
+/// Environment report (no network unless `live`).
+pub fn doctor(ctx: bloodweb.core.Ctx, live: bool) -> bloodweb.json.JVal
+    needs { std.sys.Env, std.sys.Fs, std.sys.Clock, bloodweb.transport.Transport } {
+    let info = bloodweb.json.obj()
+    bloodweb.json.obj_push(mut info, "version", bloodweb.json.strv(bloodweb.core.VERSION.clone()))
+    bloodweb.json.obj_push(mut info, "python", bloodweb.json.strv("blood"))
+
+    // Dependencies: same keys/order as Python DEP_MODULES, mapped onto Blood modules.
+    let deps = bloodweb.json.obj()
+    let dep_names = ["httpx", "bs4", "trafilatura", "markdownify", "curl_cffi", "pypdf", "ddgs"]
+    let dep_vers = ["bloodweb.transport", "bloodweb.html", "bloodweb.extract",
+                    "bloodweb.extract", "bloodweb.transport", "bloodweb.pdftext", ""]
+    for i in 0..dep_names.len() {
+        let e = bloodweb.json.obj()
+        let installed = dep_vers[i].len() > 0u64
+        bloodweb.json.obj_push(mut e, "installed", bloodweb.json.boolv(installed))
+        if installed {
+            bloodweb.json.obj_push(mut e, "version", bloodweb.json.strv(dep_vers[i].clone()))
+        } else {
+            bloodweb.json.obj_push(mut e, "version", bloodweb.json.null())
+        }
+        bloodweb.json.obj_push(mut deps, dep_names[i], e)
+    }
+    bloodweb.json.obj_push(mut info, "deps", deps)
+
+    let state = bloodweb.providers.provider_state(ctx)
+    let now = bloodweb.core.now_secs()
+
+    let providers = bloodweb.json.obj()
+    for name in bloodweb.providers.API_ORDER {
+        // env: first non-empty variable in API_ENV lookup order
+        let env_opt: Option<str> = Option.None
+        for var_name in bloodweb.providers.api_env_names(name) {
+            if std.sys.Env.var_non_empty(var_name.clone()).is_some() {
+                env_opt = Option.Some(var_name.clone())
+                break
+            }
+        }
+        let p = bloodweb.json.obj()
+        bloodweb.json.obj_push(mut p, "key", bloodweb.json.boolv(env_opt.is_some()))
+        if env_opt is .Some(en) {
+            bloodweb.json.obj_push(mut p, "env", bloodweb.json.strv(en.clone()))
+        } else {
+            bloodweb.json.obj_push(mut p, "env", bloodweb.json.null())
+        }
+        bloodweb.json.obj_push(mut p, "cooldown_s", bloodweb.json.null())
+        bloodweb.json.obj_push(mut p, "cooldown_reason", bloodweb.json.null())
+        bloodweb.json.obj_push(mut p, "fails", bloodweb.json.u64v(0u64))
+        bloodweb.json.obj_push(mut p, "last_ok_age_s", bloodweb.json.null())
+        bloodweb.json.obj_push(mut p, "last_error", bloodweb.json.null())
+
+        let ent_opt = bloodweb.json.get(state.clone(), name)
+        if ent_opt is .Some(ent) && ent.kind == .Obj {
+            let until = bloodweb.json.get_f64(ent.clone(), "until") ?? 0.0f64
+            if until > now {
+                let cd = (until - now).to_u64()
+                bloodweb.json.obj_set(mut p, "cooldown_s", bloodweb.json.u64v(cd))
+                let reason = bloodweb.json.get(ent.clone(), "reason")
+                if reason is .Some(rv) {
+                    bloodweb.json.obj_set(mut p, "cooldown_reason", rv.clone())
+                }
+            }
+            let fails = bloodweb.json.get_u64(ent.clone(), "fails") ?? 0u64
+            bloodweb.json.obj_set(mut p, "fails", bloodweb.json.u64v(fails))
+            if field_truthy(ent.clone(), "last_ok_at") {
+                let lk = bloodweb.json.get_f64(ent.clone(), "last_ok_at") ?? 0.0f64
+                let age = now - lk
+                let age_u: u64 = if age > 0.0f64 { age.to_u64() } else { 0u64 }
+                bloodweb.json.obj_set(mut p, "last_ok_age_s", bloodweb.json.u64v(age_u))
+            }
+            if field_truthy(ent.clone(), "last_error") {
+                let le = bloodweb.json.get(ent, "last_error")
+                if le is .Some(lv) {
+                    bloodweb.json.obj_set(mut p, "last_error", lv.clone())
+                }
+            }
+        }
+        bloodweb.json.obj_push(mut providers, name, p)
+    }
+    let providers_out = providers.clone()
+    if live {
+        for name in bloodweb.providers.API_ORDER {
+            let p_opt = bloodweb.json.get(providers_out.clone(), name)
+            let .Some(p) = p_opt else { continue }
+            let has_key = bloodweb.json.get_bool(p.clone(), "key") ?? false
+            if !has_key {
+                bloodweb.json.obj_set(mut p, "live", bloodweb.json.strv("no key"))
+            } else {
+                let t0 = bloodweb.core.now_ms()
+                let r = live_call(name, ctx)
+                let ms = bloodweb.core.now_ms() - t0
+                match r {
+                    .Ok(res_opt) => {
+                        let nres = if res_opt is .Some(xs) { xs.len() } else { 0u64 }
+                        let lv = bloodweb.json.obj()
+                        bloodweb.json.obj_push(mut lv, "ok", bloodweb.json.boolv(nres > 0u64))
+                        bloodweb.json.obj_push(mut lv, "results", bloodweb.json.u64v(nres))
+                        bloodweb.json.obj_push(mut lv, "ms", bloodweb.json.u64v(ms))
+                        bloodweb.json.obj_set(mut p, "live", lv)
+                    },
+                    .Err(e) => {
+                        let lv = bloodweb.json.obj()
+                        bloodweb.json.obj_push(mut lv, "ok", bloodweb.json.boolv(false))
+                        bloodweb.json.obj_push(mut lv, "error", bloodweb.json.strv(short_err(e)))
+                        bloodweb.json.obj_push(mut lv, "ms", bloodweb.json.u64v(ms))
+                        bloodweb.json.obj_set(mut p, "live", lv)
+                    },
+                }
+            }
+            bloodweb.json.obj_set(mut providers_out, name, p)
+        }
+    }
+    bloodweb.json.obj_push(mut info, "providers", providers_out)
+
+    let api_order = bloodweb.json.arr()
+    for name in bloodweb.providers.api_order() {
+        bloodweb.json.arr_push(mut api_order, bloodweb.json.strv(name.clone()))
+    }
+    bloodweb.json.obj_push(mut info, "api_order", api_order)
+
+    let searxng = (std.sys.Env.var_non_empty("SEARXNG_URL") ?? "").len() > 0u64
+    bloodweb.json.obj_push(mut info, "searxng", bloodweb.json.boolv(searxng))
+    bloodweb.json.obj_push(mut info, "allow_private",
+        bloodweb.json.boolv(bloodweb.preflight.allow_private_flag(false)))
+    bloodweb.json.obj_push(mut info, "cache", bloodweb.cache.cache_stats(ctx))
+
+    info
+}
+
+/// Exact `_print_doctor` text (without the final newline).
+pub fn format_doctor(d: bloodweb.json.JVal) -> str {
+    let out = ""
+    out.push("web.py ")
+    out.push(field_text(d.clone(), "version", ""))
+    out.push(" | Python ")
+    out.push(field_text(d.clone(), "python", ""))
+    out.push("\n")
+    out.push("Bagimliliklar:\n")
+    let deps_opt = bloodweb.json.get(d.clone(), "deps")
+    if deps_opt is .Some(deps) && deps.kind == .Obj {
+        for f in deps.obj {
+            let e = f.val.clone()
+            let installed = bloodweb.json.get_bool(e.clone(), "installed") ?? false
+            let ver = bloodweb.json.str_or(e, "version", "")
+            let mut_line = "  "
+            mut_line.push(pad_right(f.key.clone(), 12u64))
+            mut_line.push(" ")
+            if installed { mut_line.push("OK ") } else { mut_line.push("YOK") }
+            mut_line.push(" ")
+            mut_line.push(ver)
+            out.push(mut_line.trim_end())
+            out.push("\n")
+        }
+    }
+    out.push("Saglayici sirasi: ")
+    let order_opt = bloodweb.json.get(d.clone(), "api_order")
+    if order_opt is .Some(ord) && ord.kind == .Arr {
+        for i in 0..ord.arr.len() {
+            if i > 0u64 { out.push(",") }
+            out.push(bloodweb.json.as_text(ord.arr[i].clone()))
+        }
+    }
+    if field_truthy(d.clone(), "searxng") {
+        out.push(" | SEARXNG_URL var")
+    }
+    out.push("\n")
+    out.push("Saglayicilar:\n")
+    let prov_opt = bloodweb.json.get(d.clone(), "providers")
+    if prov_opt is .Some(provs) && provs.kind == .Obj {
+        for f in provs.obj {
+            let p = f.val.clone()
+            let mut_line = "  "
+            mut_line.push(pad_right(f.key.clone(), 10u64))
+            if field_truthy(p.clone(), "key") {
+                mut_line.push(" key: ")
+                mut_line.push(field_or_empty(p.clone(), "env"))
+            } else {
+                mut_line.push(" key yok")
+            }
+            if field_truthy(p.clone(), "cooldown_s") {
+                mut_line.push(" | cooldown ")
+                mut_line.push(field_text(p.clone(), "cooldown_s", "0"))
+                mut_line.push("sn (")
+                mut_line.push(field_text(p.clone(), "cooldown_reason", "None"))
+                mut_line.push(")")
+            }
+            if field_truthy(p.clone(), "fails") {
+                mut_line.push(" | fails=")
+                mut_line.push(field_text(p.clone(), "fails", "0"))
+                mut_line.push(" son hata: ")
+                mut_line.push(bloodweb.core.truncate_chars(field_or_empty(p.clone(), "last_error"), 60u64))
+            }
+            let lv_opt = bloodweb.json.get(p.clone(), "live")
+            if lv_opt is .Some(lv) {
+                if lv.kind == .Obj {
+                    if field_truthy(lv.clone(), "ok") {
+                        mut_line.push(" | canli: OK ")
+                        mut_line.push(field_text(lv.clone(), "results", "0"))
+                        mut_line.push(" sonuc ")
+                        mut_line.push(field_text(lv.clone(), "ms", "0"))
+                        mut_line.push("ms")
+                    } else {
+                        mut_line.push(" | canli: HATA ")
+                        mut_line.push(field_text(lv.clone(), "error", "None"))
+                    }
+                } else if j_truthy(lv.clone()) {
+                    mut_line.push(" | canli: ")
+                    mut_line.push(bloodweb.json.as_text(lv))
+                }
+            }
+            out.push(mut_line)
+            out.push("\n")
+        }
+    }
+    out.push("Cache:\n")
+    let cache_opt = bloodweb.json.get(d, "cache")
+    if cache_opt is .Some(cache) && cache.kind == .Obj {
+        for f in cache.obj {
+            let s = f.val.clone()
+            let mut_line = "  "
+            mut_line.push(pad_right(f.key.clone(), 6u64))
+            mut_line.push(" ")
+            mut_line.push(field_text(s.clone(), "files", "0"))
+            mut_line.push(" dosya, ")
+            let bytes = bloodweb.json.get_u64(s.clone(), "bytes") ?? 0u64
+            mut_line.push(format_kb(bytes))
+            mut_line.push(" KB, taze=")
+            mut_line.push(field_text(s.clone(), "fresh", "0"))
+            mut_line.push(", expired=")
+            mut_line.push(field_text(s.clone(), "expired", "0"))
+            mut_line.push(", bos=")
+            mut_line.push(field_text(s, "empty", "0"))
+            out.push(mut_line)
+            out.push("\n")
+        }
+    }
+    out
+}
