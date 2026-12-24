@@ -1,0 +1,68 @@
+namespace bloodfetch.examples
+
+/// Default options for an HTML page preview with links enabled.
+pub fn html_options() -> bloodfetch.FetchOptions {
+    bloodfetch.FetchOptions {
+        links: true,
+        max_chars: 240u64,
+    }
+}
+
+/// Run an HTML document through the pure content pipeline.
+pub fn extract_html(url: str, html: str) -> bloodfetch.FetchResult {
+    bloodfetch.process_response(url, std.bytes.of_str(html), "text/html; charset=utf-8", 200u64, html_options())
+}
+
+/// Run a JSON payload through the pure content pipeline.
+pub fn format_json(url: str, payload: str) -> bloodfetch.FetchResult {
+    bloodfetch.process_response(url, std.bytes.of_str(payload), "application/json; charset=utf-8", 200u64, bloodfetch.FetchOptions {})
+}
+
+/// Merge extra headers over a base set.
+pub fn merge_extra_headers(base: Vec<(str, str)>, extra: Vec<(str, str)>) -> Vec<(str, str)> {
+    bloodfetch.merge_headers(base, extra)
+}
+
+test "fetch example: pure HTML and JSON pipeline, header merge and cache roundtrip" {
+    let html = r#"<html lang="en"><head><title>Example Page</title><meta name="author" content="Ada"></head><body><article><h1>Example Page</h1><p>Hello <a href="/docs">docs</a>.</p></article></body></html>"#
+    let url = "https://example.test/page"
+    let res = extract_html(url, html)
+    assert res.kind == bloodfetch.ContentKind.Html
+    assert res.status == 200u64
+    assert res.title == "Example Page"
+    assert res.text.contains("Hello docs.")
+    assert bloodjson.str_or(res.metadata.clone(), "author", "") == "Ada"
+    assert bloodjson.str_or(res.metadata.clone(), "sitename", "") == "example.test"
+    assert res.selector_found
+    assert res.error.is_none()
+    assert res.links.len() == 1u64
+    assert res.links[0].text == "docs"
+    assert res.links[0].url == "https://example.test/docs"
+    assert !res.truncated
+
+    let json_res = format_json("https://example.test/data", r#"{"ok":true,"items":[1,2]}"#)
+    assert json_res.kind == bloodfetch.ContentKind.Json
+    assert json_res.text == "{\n  \"ok\": true,\n  \"items\": [\n    1,\n    2\n  ]\n}"
+
+    let base = Vec.new<(str, str)>()
+    base.push(("Accept", "text/html"))
+    let extra = Vec.new<(str, str)>()
+    extra.push(("X-Trace", "example"))
+    let merged = merge_extra_headers(base, extra)
+    assert merged.len() == 2u64
+
+    let key = bloodfetch.cache_key(url, html_options())
+    assert key.starts_with("bloodfetch:v1:")
+    assert key == bloodfetch.cache_key(url, html_options())
+
+    let encoded = bloodfetch.encode_result(res.clone())
+    let decoded_opt = bloodfetch.decode_result(encoded)
+    assert decoded_opt.is_some()
+    if decoded_opt is .Some(decoded) {
+        assert decoded.url == res.url
+        assert decoded.title == res.title
+        assert decoded.text == res.text
+        assert decoded.links.len() == 1u64
+        assert decoded.kind == bloodfetch.ContentKind.Html
+    }
+}
