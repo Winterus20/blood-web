@@ -1,0 +1,8 @@
+namespace bloodweb.transport
+
+/// Live transport over pkg/http. Implemented in the fetch phase.
+pub layer Transport.Live: Transport {
+    fn request(req: HttpRequest) -> HttpResponse {
+        HttpResponse { error: Option.Some("Transport.Live not implemented yet") }
+    }
+}

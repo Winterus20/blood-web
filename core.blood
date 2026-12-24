@@ -1,0 +1,275 @@
+namespace bloodweb.core
+
+pub const VERSION: str = "v11"
+pub const UA: str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+
+pub const TINY_CHARS: u64 = 350u64
+pub const TINY_SHELL_MIN_HTML: u64 = 2000u64
+pub const TINY_ACCEPT_MIN: u64 = 40u64
+pub const TRAFILATURA_MIN_CHARS: u64 = 200u64
+pub const REMOTE_MIN_CHARS: u64 = 800u64
+pub const DEFAULT_MAX_CHARS: u64 = 20000u64
+pub const DEFAULT_LINKS_LIMIT: u64 = 80u64
+pub const MAX_WORKERS: u64 = 4u64
+pub const MAX_WORKERS_CAP: u64 = 16u64
+pub const SEARCH_MAX_N: u64 = 50u64
+pub const ROBOTS_TIMEOUT: f64 = 5.0f64
+pub const DEFAULT_MAX_BYTES: u64 = 5u64 * 1024u64 * 1024u64
+pub const DEFAULT_CACHE_MAX_BYTES: u64 = 100u64 * 1024u64 * 1024u64
+pub const DEFAULT_SEARCH_DEADLINE: f64 = 60.0f64
+pub const DEFAULT_FETCH_DEADLINE: f64 = 90.0f64
+pub const CHALLENGE_MAX_HTML: u64 = 8000u64
+pub const CHALLENGE_MAX_TEXT: u64 = 1200u64
+pub const SEARCH_TTL: u64 = 6u64 * 3600u64
+pub const FETCH_TTL: u64 = 3600u64
+pub const BROWSE_TTL: u64 = 3600u64
+pub const PERMANENT_COOLDOWN: u64 = 6u64 * 3600u64
+pub const PRUNE_EVERY: u64 = 6u64 * 3600u64
+pub const PROVIDER_BACKOFF: [u64; 4] = [60u64, 300u64, 900u64, 1800u64]
+pub const HARD_BLOCK_STATUSES: [u64; 4] = [401u64, 403u64, 429u64, 503u64]
+pub const DEFINITIVE_STATUSES: [u64; 3] = [400u64, 404u64, 410u64]
+
+pub const CHALLENGE_WORDS: [str; 16] = [
+    "just a moment", "attention required", "checking your browser",
+    "verify you are human", "prove your humanity", "are you a robot",
+    "human verification", "bot detection", "captcha", "access denied",
+    "enable javascript", "güvenlik doğrulaması", "kötü niyetli botlara",
+    "insan olduğunuzu doğrulayın", "robot olmadığınızı doğrulayın",
+    "checking if the site connection is secure",
+]
+
+pub const CHALLENGE_HTML_MARKERS: [str; 4] = [
+    "cf-chl", "__cf_chl", "challenges.cloudflare.com", "cf-turnstile",
+]
+
+pub fn default_headers() -> Vec<(str, str)> {
+    let h = Vec.new<(str, str)>()
+    h.push(("User-Agent", UA))
+    h.push(("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8"))
+    h.push(("Accept-Language", "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"))
+    h.push(("Upgrade-Insecure-Requests", "1"))
+    h
+}
+
+pub fn ctx_with_cache(cache_root: str) -> Ctx {
+    Ctx {
+        cache_root: cache_root.clone(),
+        search_cache: std.path.join(cache_root, "search"),
+        fetch_cache: std.path.join(cache_root, "fetch"),
+        browse_cache: std.path.join(cache_root, "browse"),
+        provider_cache: std.path.join(cache_root, "providers.json"),
+        prune_mark: std.path.join(cache_root, ".pruned"),
+    }
+}
+
+pub struct Ctx {
+    pub cache_root: str,
+    pub search_cache: str,
+    pub fetch_cache: str,
+    pub browse_cache: str,
+    pub provider_cache: str,
+    pub prune_mark: str,
+    pub debug: bool = false,
+    pub max_bytes: u64 = DEFAULT_MAX_BYTES,
+    pub cache_max_bytes: u64 = DEFAULT_CACHE_MAX_BYTES,
+    pub http_timeout: f64 = 20.0f64,
+    pub cffi_timeout: f64 = 25.0f64,
+    pub api_timeout: f64 = 12.0f64,
+    pub remote_timeout: f64 = 45.0f64,
+}
+
+priv fn env_f64(name: str, fallback: f64) -> f64 needs { std.sys.Env } {
+    let s = std.sys.Env.var_non_empty(name) ?? ""
+    if s.len() == 0u64 { return fallback }
+    std.num.parse_f64(s.trim()) ?? fallback
+}
+
+pub fn default_cache_root() -> str needs { std.sys.Env, std.sys.Fs } {
+    let over = std.sys.Env.var_non_empty("BLOODWEB_CACHE_DIR") ?? ""
+    if over.len() > 0u64 { return over }
+    let exe = try { std.sys.Fs.read_link("/proc/self/exe")? } catch { std.sys.IoError { .. } => "" }
+    if exe.len() > 0u64 {
+        let dir = try { std.path.parent(exe.clone())? } catch { std.NotFound { .. } => "" }
+        if dir.len() > 0u64 { return std.path.join(dir.clone(), ".cache") }
+    }
+    let pwd = std.sys.Env.var_non_empty("PWD") ?? "."
+    std.path.join(pwd, ".cache")
+}
+
+pub fn ctx_from_env() -> Ctx needs { std.sys.Env, std.sys.Fs } {
+    let root = default_cache_root()
+    let c = ctx_with_cache(root)
+    let mb = env_f64("WEBPY_MAX_MB", 5.0f64)
+    let cmb = env_f64("WEBPY_CACHE_MAX_MB", 100.0f64)
+    Ctx {
+        cache_root: c.cache_root.clone(),
+        search_cache: c.search_cache.clone(),
+        fetch_cache: c.fetch_cache.clone(),
+        browse_cache: c.browse_cache.clone(),
+        provider_cache: c.provider_cache.clone(),
+        prune_mark: c.prune_mark.clone(),
+        debug: false,
+        max_bytes: (mb * 1048576.0f64).to_u64(),
+        cache_max_bytes: (cmb * 1048576.0f64).to_u64(),
+        http_timeout: env_f64("WEBPY_HTTP_TIMEOUT", 20.0f64),
+        cffi_timeout: env_f64("WEBPY_CFFI_TIMEOUT", 25.0f64),
+        api_timeout: env_f64("WEBPY_API_TIMEOUT", 12.0f64),
+        remote_timeout: env_f64("WEBPY_REMOTE_TIMEOUT", 45.0f64),
+    }
+}
+
+pub fn debug(ctx: Ctx, msg: str) needs { std.sys.Stdio } {
+    if ctx.debug {
+        std.sys.Stdio.eprintln("[debug] ${msg}")
+    }
+}
+
+pub fn now_secs() -> f64 needs { std.sys.Clock } {
+    std.time.wall_ns().to_f64() / 1000000000.0f64
+}
+
+pub fn now_ms() -> u64 needs { std.sys.Clock } {
+    (std.time.wall_ns().to_f64() / 1000000.0f64).to_u64()
+}
+
+pub fn char_len(s: str) -> u64 {
+    let count: u64 = 0u64
+    let i: u64 = 0u64
+    while i < s.len() {
+        let b: u8 = s.byte(i)
+        let step: u64 = if b < 0x80u8 { 1u64 }
+            else if b < 0xE0u8 { 2u64 }
+            else if b < 0xF0u8 { 3u64 }
+            else { 4u64 }
+        i += step
+        count += 1u64
+    }
+    count
+}
+
+/// Python `s[:n]` on Unicode code points.
+pub fn truncate_chars(s: str, n: u64) -> str {
+    let count: u64 = 0u64
+    let i: u64 = 0u64
+    while i < s.len() {
+        if count >= n { break }
+        let b: u8 = s.byte(i)
+        let step: u64 = if b < 0x80u8 { 1u64 }
+            else if b < 0xE0u8 { 2u64 }
+            else if b < 0xF0u8 { 3u64 }
+            else { 4u64 }
+        i += step
+        count += 1u64
+    }
+    if i > s.len() { i = s.len() }
+    s[0..i].clone()
+}
+
+/// Regex `<[^>]+>` removal, byte-for-byte like `_strip_html`.
+pub fn strip_html(t: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let i: u64 = 0u64
+    while i < t.len() {
+        if t.byte(i) == 60u8 {
+            let j: u64 = i + 1u64
+            let found = false
+            while j < t.len() {
+                if t.byte(j) == 62u8 { found = true; j += 1u64; break }
+                j += 1u64
+            }
+            if found { i = j } else { out.push_byte(60u8); i += 1u64 }
+        } else {
+            out.push_byte(t.byte(i))
+            i += 1u64
+        }
+    }
+    out.to_str() ?? ""
+}
+
+pub fn collapse_ws(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let pending_space = false
+    let started = false
+    for i in 0..s.len() {
+        let b: u8 = s.byte(i)
+        let is_ws: bool = b == 32u8 || b == 9u8 || b == 10u8 || b == 11u8 || b == 12u8 || b == 13u8
+        if is_ws {
+            if started { pending_space = true }
+        } else {
+            if pending_space { out.push_byte(32u8); pending_space = false }
+            out.push_byte(b)
+            started = true
+        }
+    }
+    out.to_str() ?? ""
+}
+
+pub fn clip(t: str, n: u64) -> str {
+    let stripped = strip_html(t)
+    let collapsed = collapse_ws(stripped)
+    let trimmed = collapsed.trim()
+    truncate_chars(trimmed, n)
+}
+
+/// Python `_fold_text`: Turkish fold map then casefold (lower is used for non-Turkish specials).
+pub fn fold_text(t: str) -> str {
+    let s = t
+        .replace("İ", "i")
+        .replace("I", "i")
+        .replace("ı", "i")
+        .replace("Ş", "s")
+        .replace("ş", "s")
+        .replace("Ğ", "g")
+        .replace("ğ", "g")
+        .replace("Ç", "c")
+        .replace("ç", "c")
+        .replace("Ö", "o")
+        .replace("ö", "o")
+        .replace("Ü", "u")
+        .replace("ü", "u")
+    std.text.lower(s)
+}
+
+pub fn is_challenge(text: str) -> bool {
+    let low: str = std.text.lower(text)
+    let cut: str = truncate_chars(low, 4000u64)
+    for k in CHALLENGE_WORDS {
+        if cut.contains(k) { return true }
+    }
+    false
+}
+
+pub fn status_in(status: u64, xs: [u64; 4]) -> bool {
+    for s in xs { if s == status { return true } }
+    false
+}
+
+pub fn status_in3(status: u64, xs: [u64; 3]) -> bool {
+    for s in xs { if s == status { return true } }
+    false
+}
+
+pub fn in_challenge_markers(html: str) -> bool {
+    let low: str = std.text.lower(html)
+    for m in CHALLENGE_HTML_MARKERS {
+        if low.contains(m) { return true }
+    }
+    false
+}
+
+priv fn hex_digit(n: u8) -> u8 {
+    if n < 10u8 { 48u8 + n } else { 87u8 + n }
+}
+
+/// Lowercase hex MD5 of the UTF-8 bytes of s (Python hashlib.md5(...).hexdigest()).
+pub fn md5_hex(s: str) -> str {
+    let data: Vec<u8> = std.bytes.of_str(s)
+    let sum: [u8; 16] = std.crypto.md5(data)
+    let out = std.bytes.Bytes.new()
+    for i in 0..16u64 {
+        let b: u8 = sum[i]
+        out.push_byte(hex_digit(b >> 4u8))
+        out.push_byte(hex_digit(b & 15u8))
+    }
+    out.to_str() ?? ""
+}

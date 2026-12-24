@@ -1,0 +1,73 @@
+namespace bloodweb.cache
+
+
+pub fn read_json(ctx: bloodweb.core.Ctx, path: str) -> Option<bloodweb.json.JVal> needs { std.sys.Fs } {
+    Option.None
+}
+
+pub fn write_json(ctx: bloodweb.core.Ctx, path: str, move v: bloodweb.json.JVal) -> bool needs { std.sys.Fs } {
+    false
+}
+
+pub fn read_cache_file(ctx: bloodweb.core.Ctx, path: str) -> Option<bloodweb.json.JVal> needs { std.sys.Fs } {
+    Option.None
+}
+
+pub fn write_cache_file(ctx: bloodweb.core.Ctx, path: str, move v: bloodweb.json.JVal) -> bool needs { std.sys.Fs } {
+    false
+}
+
+pub fn cache_fresh(ctx: bloodweb.core.Ctx, path: str, ttl: u64) -> bool needs { std.sys.Fs, std.sys.Clock } {
+    false
+}
+
+pub fn cache_files(ctx: bloodweb.core.Ctx, d: str) -> Vec<str> needs { std.sys.Fs } {
+    Vec.new<str>()
+}
+
+pub fn prune_dir(ctx: bloodweb.core.Ctx, d: str, cutoff_secs: f64) -> u64 needs { std.sys.Fs } {
+    0u64
+}
+
+pub fn enforce_quota(ctx: bloodweb.core.Ctx, d: str, max_bytes: u64) -> u64 needs { std.sys.Fs } {
+    0u64
+}
+
+pub fn maybe_prune(ctx: bloodweb.core.Ctx) -> u64 needs { std.sys.Fs, std.sys.Clock } {
+    0u64
+}
+
+pub fn search_cache_path(ctx: bloodweb.core.Ctx, q: str, n: u64, engine: str, extra: bloodweb.json.JVal) -> str {
+    ""
+}
+
+pub fn fetch_opts(selector: Option<str>, raw: bool, remote: bool, links: bool) -> bloodweb.json.JVal {
+    bloodweb.json.JVal {}
+}
+
+pub fn fetch_key(url: str, opts: bloodweb.json.JVal) -> str {
+    ""
+}
+
+pub fn cache_paths(ctx: bloodweb.core.Ctx, url: str, opts: bloodweb.json.JVal) -> (str, str) {
+    ("", "")
+}
+
+pub fn cache_get(ctx: bloodweb.core.Ctx, url: str, opts: bloodweb.json.JVal, allow_expired: bool) -> Option<bloodweb.json.JVal> needs { std.sys.Fs, std.sys.Clock } {
+    Option.None
+}
+
+pub fn cache_put(ctx: bloodweb.core.Ctx, url: str, opts: bloodweb.json.JVal, res: bloodweb.json.JVal) needs { std.sys.Fs, std.sys.Clock } {
+}
+
+pub fn touch_cache(ctx: bloodweb.core.Ctx, url: str, opts: bloodweb.json.JVal) -> bool needs { std.sys.Fs } {
+    false
+}
+
+pub fn cache_stats(ctx: bloodweb.core.Ctx) -> bloodweb.json.JVal needs { std.sys.Fs, std.sys.Clock } {
+    bloodweb.json.JVal {}
+}
+
+pub fn cache_clear(ctx: bloodweb.core.Ctx, which: str, expired_only: bool) -> bloodweb.json.JVal needs { std.sys.Fs, std.sys.Clock } {
+    bloodweb.json.JVal {}
+}

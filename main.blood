@@ -1,0 +1,6 @@
+namespace bloodweb.main
+
+/// Skeleton entry point; replaced by the CLI module once wired.
+pub fn main() -> u8 {
+    0u8
+}
