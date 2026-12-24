@@ -1,0 +1,15 @@
+namespace bloodweb.pdftext_tests
+
+pub enum TestErr { Failed { msg: str } }
+
+fn assert_eq(a: str, b: str) fails { TestErr } {
+    if a != b { fail TestErr.Failed { msg: "expected ${b} got ${a}" } }
+}
+
+
+test "pdf invalid returns empty" {
+    let bytes = Vec.new<u8>()
+    bytes.push(1u8); bytes.push(2u8); bytes.push(3u8)
+    let txt = bloodweb.pdftext.pdf_text(bytes)
+    assert_eq(txt, "")?
+}
