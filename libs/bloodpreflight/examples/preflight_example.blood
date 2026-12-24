@@ -1,8 +1,13 @@
 namespace bloodpreflight.examples
 
 /// Minimal transport returning a canned robots.txt response.
-priv layer FakeRobots(move status: u64, move body: str): bloodtransport.Transport {
+priv layer FakeRobots(move status: u64, move body: str, move expect_url: str): bloodtransport.Transport {
     fn request(req: bloodtransport.HttpRequest) -> bloodtransport.HttpResponse {
+        assert req.url == expect_url
+        assert req.method == "GET"
+        assert req.headers.len() == 1u64
+        assert req.headers[0].0 == "User-Agent"
+        assert req.headers[0].1 == "examplebot/1.0"
         bloodtransport.HttpResponse {
             status: status,
             body: std.bytes.of_str(body),
@@ -11,30 +16,66 @@ priv layer FakeRobots(move status: u64, move body: str): bloodtransport.Transpor
     }
 }
 
-test "preflight example: robots, private hosts and preflight result" {
-    let robots = "User-agent: *\nDisallow: /private\nAllow: /public\n"
-    assert !bloodpreflight.robots_permits(robots, "https://example.test/private/page", "web.py")
-    assert bloodpreflight.robots_permits(robots, "https://example.test/public", "web.py")
+priv layer NoRequest: bloodtransport.Transport {
+    fn request(req: bloodtransport.HttpRequest) -> bloodtransport.HttpResponse {
+        assert false
+        bloodtransport.HttpResponse { error: Option.Some("unexpected request") }
+    }
+}
 
-    provide { std.sys.Env.Fixed(std.sys.EnvMap.empty()), std.sys.Dns.Memory } {
+test "preflight example: generic policy, robots and private hosts" {
+    let robots = "User-agent: *\nDisallow: /private\nAllow: /public\n"
+    assert !bloodpreflight.robots_permits(robots, "https://example.test/private/page", "examplebot/1.0")
+    assert bloodpreflight.robots_permits(robots, "https://example.test/public", "examplebot/1.0")
+
+    provide { std.sys.Dns.Memory } {
         std.sys.DnsTable.set("internal.example", ["10.0.0.5"])
         assert bloodpreflight.host_is_private("internal.example")
         assert bloodpreflight.host_is_private("127.0.0.1")
         assert !bloodpreflight.host_is_private("93.184.216.34")
-        assert !bloodpreflight.allow_private_flag(false)
-        assert bloodpreflight.allow_private_flag(true)
 
-        provide { FakeRobots(200u64, robots) } {
-            let denied = bloodpreflight.preflight_info("https://example.test/private/page", false, true)
-            let .Some(info) = denied else { assert false; return }
-            assert bloodjson.dump(info) == r#"{"error": "robots.txt izin vermiyor", "definitive": true, "tiny": true, "blocked": false, "robots_disallowed": true, "skip_reason": "robots.txt disallowed"}"#
+        let cfg = bloodpreflight.PreflightConfig {
+            check_robots: true,
+            user_agent: "examplebot/1.0",
+            robots_timeout_ms: 2500u64,
+        }
+        provide { FakeRobots(200u64, robots, "https://example.test/robots.txt") } {
+            let denied = bloodpreflight.preflight("https://example.test/private/page", cfg)
+            assert !denied.allowed
+            assert denied.detail == "robots.txt disallowed"
+            assert denied.host == "example.test"
 
-            let all_clear = bloodpreflight.preflight_info("https://example.test/public", false, true)
-            assert all_clear is .None
+            let ok = bloodpreflight.preflight("https://example.test/public", cfg)
+            assert ok.allowed
+            assert ok.detail == ""
+            assert ok.host == "example.test"
 
-            let blocked = bloodpreflight.preflight_info("http://127.0.0.1:8080/secret", false, false)
-            let .Some(private_info) = blocked else { assert false; return }
-            assert bloodjson.dump(private_info) == r#"{"error": "ozel/yerel adres engellendi: 127.0.0.1 (--allow-private ile izin ver)", "definitive": true, "tiny": true, "blocked": false, "blocked_url": true, "skip_reason": "private address blocked"}"#
+            assert bloodpreflight.robots_allowed("https://example.test/public", cfg)
+            assert !bloodpreflight.robots_allowed("https://example.test/private/page", cfg)
+        }
+
+        provide { NoRequest } {
+            let blocked = bloodpreflight.preflight("http://127.0.0.1:8080/secret",
+                bloodpreflight.PreflightConfig {})
+            assert !blocked.allowed
+            assert blocked.detail == "private address blocked"
+            assert blocked.host == "127.0.0.1"
+
+            let allowed = bloodpreflight.preflight("http://127.0.0.1:8080/secret",
+                bloodpreflight.PreflightConfig { allow_private: true })
+            assert allowed.allowed
+            assert allowed.detail == ""
+            assert allowed.host == "127.0.0.1"
+
+            let bad_scheme = bloodpreflight.preflight("file:///tmp/data",
+                bloodpreflight.PreflightConfig {})
+            assert !bad_scheme.allowed
+            assert bad_scheme.detail == "unsupported URL scheme: file"
+
+            let bad_url = bloodpreflight.preflight("http://[::1",
+                bloodpreflight.PreflightConfig {})
+            assert !bad_url.allowed
+            assert bad_url.detail == "invalid URL"
         }
     }
 }

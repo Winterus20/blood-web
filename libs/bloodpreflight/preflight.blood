@@ -1,15 +1,21 @@
 namespace bloodpreflight
 
-const ROBOTS_TIMEOUT: f64 = 5.0f64
-const ROBOTS_UA: str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+pub struct PreflightConfig {
+    pub allow_private: bool = false,
+    pub check_robots: bool = false,
+    pub user_agent: str = "bloodpreflight/0.1",
+    pub robots_timeout_ms: u64 = 5000u64,
+    pub robots_headers: Vec<(str, str)> = [],
+}
 
-fn default_headers() -> Vec<(str, str)> {
-    let h = Vec.new<(str, str)>()
-    h.push(("User-Agent", ROBOTS_UA))
-    h.push(("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8"))
-    h.push(("Accept-Language", "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"))
-    h.push(("Upgrade-Insecure-Requests", "1"))
-    h
+@derive(Copy)
+pub enum PreflightDenial { InvalidUrl, UnsupportedScheme, PrivateAddress, RobotsDisallowed }
+
+pub struct PreflightResult {
+    pub allowed: bool,
+    pub denial: Option<PreflightDenial>,
+    pub detail: str,
+    pub host: str,
 }
 
 // ---------------- URL splitting (Python urllib.parse.urlsplit-like) ----------------
@@ -250,15 +256,6 @@ pub fn host_is_private(host: str) -> bool needs { std.sys.Dns } {
     false
 }
 
-/// Return true when `allow_private` is set, or `WEBPY_ALLOW_PRIVATE` is one of
-/// `1`, `true`, `yes`, `on` (trimmed, case-insensitive); otherwise false.
-pub fn allow_private_flag(allow_private: bool) -> bool needs { std.sys.Env } {
-    if allow_private { return true }
-    let v = std.sys.Env.var("WEBPY_ALLOW_PRIVATE") ?? ""
-    let t = std.text.lower(v.trim())
-    t == "1" || t == "true" || t == "yes" || t == "on"
-}
-
 // ---------------- robots.txt parser (urllib.robotparser port) ----------------
 
 priv struct RobotRule {
@@ -386,24 +383,32 @@ pub fn robots_permits(robots_text: str, url: str, ua: str) -> bool {
     true
 }
 
-// ---------------- robots_allowed / preflight_info ----------------
+// ---------------- robots_allowed / preflight ----------------
 
-/// Fetch `<origin>/robots.txt` for `url` and evaluate it for user agent `web.py`.
-/// Makes a fresh request on every call; transport errors and statuses other than
-/// 200/401/403 allow the fetch.
-pub fn robots_allowed(url: str) -> bool needs { bloodtransport.Transport } {
+/// Fetch `<origin>/robots.txt` for `url` and evaluate it using `cfg`. Uses
+/// `cfg.robots_headers` when non-empty, otherwise a single `User-Agent` header built
+/// from `cfg.user_agent`; `cfg.user_agent` is also the user agent matched against the
+/// robots rules. Makes a fresh request on every call; transport errors and statuses
+/// other than 200/401/403 allow the fetch.
+pub fn robots_allowed(url: str, cfg: PreflightConfig) -> bool needs { bloodtransport.Transport } {
     let parts = match parse_url_parts(url) {
         .Some(p) => p,
         .None => return true,
     }
     if parts.scheme.len() == 0u64 || parts.netloc.len() == 0u64 { return true }
-    let timeout_ms = (ROBOTS_TIMEOUT * 1000.0f64).to_u64()
     let robots_url = "${parts.scheme}://${parts.netloc}/robots.txt"
+    let headers: Vec<(str, str)> = if cfg.robots_headers.len() > 0u64 {
+        cfg.robots_headers.clone()
+    } else {
+        let h = Vec.new<(str, str)>()
+        h.push(("User-Agent", cfg.user_agent.clone()))
+        h
+    }
     let req = bloodtransport.HttpRequest {
         method: "GET",
         url: robots_url,
-        headers: default_headers(),
-        timeout_ms: timeout_ms,
+        headers: headers,
+        timeout_ms: cfg.robots_timeout_ms,
         allow_private: true,
         follow_redirects: true,
         ..bloodtransport.HttpRequest {}
@@ -415,55 +420,51 @@ pub fn robots_allowed(url: str) -> bool needs { bloodtransport.Transport } {
     }
     if resp.status == 200u64 {
         let text = std.text.from_utf8_lossy(resp.body)
-        return robots_permits(text, url, "web.py")
+        return robots_permits(text, url, cfg.user_agent)
     }
     if resp.status == 401u64 || resp.status == 403u64 { return false }
     true
 }
 
-/// Run URL scheme, private-host and optional robots.txt checks. Returns `Some` with an
-/// ordered JSON error object when the URL must not be fetched, or `None` to proceed.
-pub fn preflight_info(url: str, allow_private: bool, robots: bool) -> Option<bloodjson.JVal>
-    needs { bloodtransport.Transport, std.sys.Env, std.sys.Dns } {
+/// Run URL parse/scheme, private-host and optional robots.txt checks in that order.
+/// Returns a structured decision with a short English `detail` and the parsed
+/// lowercased `host` when available. `detail` is empty when the URL is allowed.
+pub fn preflight(url: str, cfg: PreflightConfig) -> PreflightResult
+    needs { bloodtransport.Transport, std.sys.Dns } {
     let parts = match parse_url_parts(url) {
         .Some(p) => p,
-        .None => return Option.Some(invalid_url_info("gecersiz URL", "gecersiz URL")),
+        .None => return PreflightResult {
+            allowed: false,
+            denial: Option.Some(PreflightDenial.InvalidUrl),
+            detail: "invalid URL",
+            host: "",
+        },
     }
+    let host = parts.host.clone()
     if (parts.scheme != "http" && parts.scheme != "https") || parts.netloc.len() == 0u64 {
         let shown = if parts.scheme.len() == 0u64 { "?" } else { parts.scheme.clone() }
-        let err = "desteklenmeyen URL semasi: ${shown}"
-        return Option.Some(invalid_url_info(err, "gecersiz URL"))
+        return PreflightResult {
+            allowed: false,
+            denial: Option.Some(PreflightDenial.UnsupportedScheme),
+            detail: "unsupported URL scheme: ${shown}",
+            host: host,
+        }
     }
-    if !allow_private_flag(allow_private) && host_is_private(parts.host) {
-        let err = "ozel/yerel adres engellendi: ${parts.host} (--allow-private ile izin ver)"
-        let o = bloodjson.obj()
-        bloodjson.obj_push(mut o, "error", bloodjson.strv(err))
-        bloodjson.obj_push(mut o, "definitive", bloodjson.boolv(true))
-        bloodjson.obj_push(mut o, "tiny", bloodjson.boolv(true))
-        bloodjson.obj_push(mut o, "blocked", bloodjson.boolv(false))
-        bloodjson.obj_push(mut o, "blocked_url", bloodjson.boolv(true))
-        bloodjson.obj_push(mut o, "skip_reason", bloodjson.strv("private address blocked"))
-        return Option.Some(o)
+    if !cfg.allow_private && host_is_private(parts.host) {
+        return PreflightResult {
+            allowed: false,
+            denial: Option.Some(PreflightDenial.PrivateAddress),
+            detail: "private address blocked",
+            host: host,
+        }
     }
-    if robots && !robots_allowed(url) {
-        let o = bloodjson.obj()
-        bloodjson.obj_push(mut o, "error", bloodjson.strv("robots.txt izin vermiyor"))
-        bloodjson.obj_push(mut o, "definitive", bloodjson.boolv(true))
-        bloodjson.obj_push(mut o, "tiny", bloodjson.boolv(true))
-        bloodjson.obj_push(mut o, "blocked", bloodjson.boolv(false))
-        bloodjson.obj_push(mut o, "robots_disallowed", bloodjson.boolv(true))
-        bloodjson.obj_push(mut o, "skip_reason", bloodjson.strv("robots.txt disallowed"))
-        return Option.Some(o)
+    if cfg.check_robots && !robots_allowed(url, cfg) {
+        return PreflightResult {
+            allowed: false,
+            denial: Option.Some(PreflightDenial.RobotsDisallowed),
+            detail: "robots.txt disallowed",
+            host: host,
+        }
     }
-    Option.None
-}
-
-priv fn invalid_url_info(error: str, reason: str) -> bloodjson.JVal {
-    let o = bloodjson.obj()
-    bloodjson.obj_push(mut o, "error", bloodjson.strv(error.clone()))
-    bloodjson.obj_push(mut o, "definitive", bloodjson.boolv(true))
-    bloodjson.obj_push(mut o, "tiny", bloodjson.boolv(true))
-    bloodjson.obj_push(mut o, "blocked", bloodjson.boolv(false))
-    bloodjson.obj_push(mut o, "skip_reason", bloodjson.strv(reason.clone()))
-    o
+    PreflightResult { allowed: true, denial: Option.None, detail: "", host: host }
 }
