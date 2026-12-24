@@ -675,16 +675,15 @@ pub fn run(args: Vec<str>, ctx: bloodweb.core.Ctx) -> u64
 
     if a.cmd == "render" {
         let script = std.sys.Env.var_non_empty("BLOODWEB_BROWSER_USE_SCRIPT")
-            ?? "/root/.freehand/tools/browser_use.py"
+            ?? "browser_use.py"
         let exists = std.sys.Fs.exists(script.clone()) ?? false
         if !exists {
             err_str("browser_use.py bulunamadi: ${script}\n")
             return 2u64
         }
         let py = std.sys.Env.var_non_empty("BLOODWEB_BROWSER_USE")
-            ?? "/root/.freehand/tools/.venv/bin/python"
+            ?? "python3"
         let argv = Vec.new<str>()
-        argv.push(py.clone())
         argv.push(script.clone())
         argv.push("render")
         for x in a.rest.clone() { argv.push(x.clone()) }

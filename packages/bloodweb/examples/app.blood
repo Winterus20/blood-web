@@ -1,0 +1,72 @@
+namespace bloodweb.examples
+
+/// Parse a sample `search` command line the same way `bloodweb.main` does.
+pub fn sample_search_args() -> bloodweb.cli.Args fails { bloodweb.cli.ArgError } {
+    bloodweb.cli.parse_args(["search", "blood language", "-n", "3",
+        "--engine", "bing", "--time", "week", "--json"])?
+}
+
+/// Format one fetch result with the CLI text renderer (no network needed).
+pub fn sample_text_output() -> str {
+    let info = bloodjson.obj()
+    bloodjson.obj_push(mut info, "status", bloodjson.u64v(200u64))
+    let result = bloodjson.obj()
+    bloodjson.obj_push(mut result, "title", bloodjson.strv("Example Domain"))
+    bloodjson.obj_push(mut result, "url", bloodjson.strv("https://example.com/"))
+    bloodjson.obj_push(mut result, "engine", bloodjson.strv("httpx"))
+    bloodjson.obj_push(mut result, "text", bloodjson.strv("Example text for preview."))
+    bloodjson.obj_push(mut result, "info", info)
+    let results = Vec.new<bloodjson.JVal>()
+    results.push(result)
+    bloodweb.cli.format_results(results, 200u64, false,
+        bloodweb.core.DEFAULT_LINKS_LIMIT, false, bloodweb.core.DEFAULT_MAX_BYTES)
+}
+
+/// Store and read back one entry in a throwaway cache directory.
+pub fn sample_cache_roundtrip(cache_root: str) -> bool
+    needs { std.sys.Fs, std.sys.Clock } {
+    let ctx = bloodweb.core.ctx_with_cache(cache_root)
+    let opts = bloodweb.cache.fetch_opts(Option.None, false, true, false)
+    let info = bloodjson.obj()
+    bloodjson.obj_push(mut info, "status", bloodjson.u64v(200u64))
+    let result = bloodjson.obj()
+    bloodjson.obj_push(mut result, "engine", bloodjson.strv("httpx"))
+    bloodjson.obj_push(mut result, "text", bloodjson.strv("cached example body"))
+    bloodjson.obj_push(mut result, "info", info)
+    bloodweb.cache.cache_put(ctx, "https://example.com/", opts.clone(), result)
+    let got = bloodweb.cache.cache_get(ctx, "https://example.com/", opts, false)
+    if got is .Some(v) {
+        (bloodjson.get_str(v, "text") ?? "") == "cached example body"
+    } else {
+        false
+    }
+}
+
+/// Map one successful synthetic fetch result to the CLI exit-code convention.
+pub fn sample_exit_code() -> u64 {
+    let info = bloodjson.obj()
+    let ok = bloodjson.obj()
+    bloodjson.obj_push(mut ok, "text", bloodjson.strv("content"))
+    bloodjson.obj_push(mut ok, "engine", bloodjson.strv("httpx"))
+    bloodjson.obj_push(mut ok, "info", info)
+    let results = Vec.new<bloodjson.JVal>()
+    results.push(ok)
+    bloodweb.cli.exit_code(results)
+}
+
+test "examples helpers exercise public API" {
+    let args = try { bloodweb.examples.sample_search_args()? } catch {
+        bloodweb.cli.ArgError { .. } => bloodweb.cli.default_args(),
+    }
+    assert args.cmd == "search"
+    assert args.n == 3u64
+    assert args.engine == "bing"
+    assert args.time_range == Option.Some("week")
+    assert bloodweb.examples.sample_text_output().contains("Example Domain")
+    assert bloodweb.examples.sample_exit_code() == 0u64
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("web_examples_")?
+        let root = std.r#test.TempDir.keep(tmp)
+        assert bloodweb.examples.sample_cache_roundtrip(root)
+    }
+}
