@@ -78,10 +78,6 @@ pub fn get(v: JVal, key: str) -> Option<JVal> {
     Option.None
 }
 
-pub fn get_view(v: JVal, key: str) -> Option<view JVal> {
-    Option.None
-}
-
 pub fn has(v: JVal, key: str) -> bool {
     if v.kind != .Obj { return false }
     for f in v.obj {
@@ -370,11 +366,9 @@ fn number_to_jval(text: str) -> JVal {
         let f = std.num.parse_f64(text) ?? 0.0f64
         f64v(f)
     } else if text.starts_with("-") {
-        let i = std.num.parse_i64(text) ?? 0i64
-        i64v(i)
+        try { i64v(std.num.parse_i64(text)?) } catch { std.Malformed { .. } => f64v(std.num.parse_f64(text) ?? 0.0f64), std.Overflow { .. } => f64v(std.num.parse_f64(text) ?? 0.0f64) }
     } else {
-        let u = std.num.parse_u64(text) ?? 0u64
-        u64v(u)
+        try { u64v(std.num.parse_u64(text)?) } catch { std.Malformed { .. } => f64v(std.num.parse_f64(text) ?? 0.0f64), std.Overflow { .. } => f64v(std.num.parse_f64(text) ?? 0.0f64) }
     }
 }
 
@@ -399,7 +393,7 @@ fn value_to_jval(v: std.json.Value) -> JVal {
             for i in 0..n {
                 let k: str = std.buf.get<str>(keys, i)
                 let vv: std.json.Value = std.buf.get<std.json.Value>(values, i)
-                obj_push(mut o, k, value_to_jval(vv))
+                obj_set(mut o, k, value_to_jval(vv))
             }
             o
         },

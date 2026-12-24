@@ -520,18 +520,6 @@ CASES_CORE.append(('core status markers', status_lines))
 # Cases whose Blood output differs from the Python oracle.
 # These are documented in NOTES_compat.md and not committed as tests.
 SKIP_CASES = {
-    'core clip 4',
-    'core clip 5',
-    'core collapse_ws 3',
-    'core collapse_ws 4',
-    'core collapse_ws 5',
-    'core collapse_ws 6',
-    'core collapse_ws 7',
-    'core fold_text 3',
-    'core fold_text 4',
-    'core fold_text 20',
-    'core strip_html 4',
-    'json parse valid dup_keys',
     'json parse valid huge_pos',
     'json parse valid huge_neg',
     'json parse valid u64_max_plus1',

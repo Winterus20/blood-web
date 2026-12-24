@@ -115,6 +115,10 @@ test "core strip_html 3" {
     assert bloodweb.core.strip_html(r#"<br/>line"#) == r#"line"#
 }
 
+test "core strip_html 4" {
+    assert bloodweb.core.strip_html(r#"  <p> x </p>  "#) == r#"x"#
+}
+
 test "core strip_html 5" {
     assert bloodweb.core.strip_html(r#""#) == r#""#
 }
@@ -160,6 +164,14 @@ test "core clip 3" {
     assert bloodweb.core.clip(r#"&nbsp;"#, 10u64) == r#"&nbsp;"#
 }
 
+test "core clip 4" {
+    assert bloodweb.core.clip(r#"　"#, 10u64) == r#""#
+}
+
+test "core clip 5" {
+    assert bloodweb.core.clip(r#"a b"#, 10u64) == r#"a b"#
+}
+
 test "core clip 6" {
     assert bloodweb.core.clip(r#""#, 5u64) == r#""#
 }
@@ -198,6 +210,26 @@ test "core collapse_ws 2" {
 world"#) == r#"hello world"#
 }
 
+test "core collapse_ws 3" {
+    assert bloodweb.core.collapse_ws(r#"  leading"#) == r#" leading"#
+}
+
+test "core collapse_ws 4" {
+    assert bloodweb.core.collapse_ws(r#"trailing  "#) == r#"trailing "#
+}
+
+test "core collapse_ws 5" {
+    assert bloodweb.core.collapse_ws(r#"a b"#) == r#"a b"#
+}
+
+test "core collapse_ws 6" {
+    assert bloodweb.core.collapse_ws(r#"a　b"#) == r#"a b"#
+}
+
+test "core collapse_ws 7" {
+    assert bloodweb.core.collapse_ws(r#"a b"#) == r#"a b"#
+}
+
 test "core collapse_ws 8" {
     assert bloodweb.core.collapse_ws(r#""#) == r#""#
 }
@@ -216,6 +248,14 @@ test "core fold_text 1" {
 
 test "core fold_text 2" {
     assert bloodweb.core.fold_text(r#"ıŞŞ"#) == r#"iss"#
+}
+
+test "core fold_text 3" {
+    assert bloodweb.core.fold_text(r#"straße"#) == r#"strasse"#
+}
+
+test "core fold_text 4" {
+    assert bloodweb.core.fold_text(r#"ẞ"#) == r#"ss"#
 }
 
 test "core fold_text 5" {
@@ -276,6 +316,10 @@ test "core fold_text 18" {
 
 test "core fold_text 19" {
     assert bloodweb.core.fold_text(r#"Ü"#) == r#"u"#
+}
+
+test "core fold_text 20" {
+    assert bloodweb.core.fold_text(r#"ﬁle"#) == r#"file"#
 }
 
 test "core fold_text 21" {

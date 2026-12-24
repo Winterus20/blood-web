@@ -715,6 +715,11 @@ test "json parse valid obj_multi" {
     assert bloodweb.json.dump(p) == r#"{"z": 1, "a": 2, "m": 3}"#
 }
 
+test "json parse valid dup_keys" {
+    let p = bloodweb.json.parse(r#"{"dup": 1, "dup": 2}"#) ?? bloodweb.json.null()
+    assert bloodweb.json.dump(p) == r#"{"dup": 2}"#
+}
+
 test "json parse valid u64_max" {
     let p = bloodweb.json.parse(r#"18446744073709551615"#) ?? bloodweb.json.null()
     assert bloodweb.json.dump(p) == r#"18446744073709551615"#

@@ -164,7 +164,59 @@ pub fn truncate_chars(s: str, n: u64) -> str {
     s[0..i].clone()
 }
 
-/// Regex `<[^>]+>` removal, byte-for-byte like `_strip_html`.
+priv fn decode_cp(s: str, i: u64) -> (u32, u64) {
+    let b: u8 = s.byte(i)
+    if b < 0x80u8 { return (b.to_u32(), 1u64) }
+    if b < 0xE0u8 {
+        let c: u32 = ((b & 0x1Fu8).to_u32() << 6u32) | (s.byte(i + 1u64) & 0x3Fu8).to_u32()
+        return (c, 2u64)
+    }
+    if b < 0xF0u8 {
+        let c: u32 = ((b & 0x0Fu8).to_u32() << 12u32)
+            | ((s.byte(i + 1u64) & 0x3Fu8).to_u32() << 6u32)
+            | (s.byte(i + 2u64) & 0x3Fu8).to_u32()
+        return (c, 3u64)
+    }
+    let c: u32 = ((b & 0x07u8).to_u32() << 18u32)
+        | ((s.byte(i + 1u64) & 0x3Fu8).to_u32() << 12u32)
+        | ((s.byte(i + 2u64) & 0x3Fu8).to_u32() << 6u32)
+        | (s.byte(i + 3u64) & 0x3Fu8).to_u32()
+    (c, 4u64)
+}
+
+/// Code points matched by Python `re` `\s` (same as `str.isspace`).
+priv fn is_py_ws_cp(cp: u32) -> bool {
+    if cp >= 9u32 && cp <= 13u32 { return true }
+    if cp >= 28u32 && cp <= 32u32 { return true }
+    if cp == 133u32 || cp == 160u32 { return true }
+    if cp == 5760u32 { return true }
+    if cp >= 8192u32 && cp <= 8202u32 { return true }
+    if cp == 8232u32 || cp == 8233u32 { return true }
+    if cp == 8239u32 || cp == 8287u32 || cp == 12288u32 { return true }
+    false
+}
+
+/// Python `str.strip()` (Unicode whitespace).
+pub fn py_strip(s: str) -> str {
+    let n: u64 = s.len()
+    let i: u64 = 0u64
+    let first: u64 = n
+    let last: u64 = 0u64
+    while i < n {
+        let pair = decode_cp(s, i)
+        let cp: u32 = pair.0
+        let step: u64 = pair.1
+        if !is_py_ws_cp(cp) {
+            if first == n { first = i }
+            last = i + step
+        }
+        i += step
+    }
+    if first == n { return "" }
+    s[first..last].clone()
+}
+
+/// Regex `<[^>]+>` removal + Python `.strip()`, byte-for-byte like `_strip_html`.
 pub fn strip_html(t: str) -> str {
     let out = std.bytes.Bytes.new()
     let i: u64 = 0u64
@@ -182,23 +234,29 @@ pub fn strip_html(t: str) -> str {
             i += 1u64
         }
     }
-    out.to_str() ?? ""
+    let raw: str = out.to_str() ?? ""
+    py_strip(raw)
 }
 
+/// Python `re.sub(r'\s+', ' ', s)`: Unicode whitespace runs → one ASCII space (ends included).
 pub fn collapse_ws(s: str) -> str {
     let out = std.bytes.Bytes.new()
-    let pending_space = false
-    let started = false
-    for i in 0..s.len() {
-        let b: u8 = s.byte(i)
-        let is_ws: bool = b == 32u8 || b == 9u8 || b == 10u8 || b == 11u8 || b == 12u8 || b == 13u8
-        if is_ws {
-            if started { pending_space = true }
+    let in_ws = false
+    let i: u64 = 0u64
+    while i < s.len() {
+        let pair = decode_cp(s, i)
+        let cp: u32 = pair.0
+        let step: u64 = pair.1
+        if is_py_ws_cp(cp) {
+            if !in_ws {
+                out.push_byte(32u8)
+                in_ws = true
+            }
         } else {
-            if pending_space { out.push_byte(32u8); pending_space = false }
-            out.push_byte(b)
-            started = true
+            for j in 0..step { out.push_byte(s.byte(i + j)) }
+            in_ws = false
         }
+        i += step
     }
     out.to_str() ?? ""
 }
@@ -210,7 +268,7 @@ pub fn clip(t: str, n: u64) -> str {
     truncate_chars(trimmed, n)
 }
 
-/// Python `_fold_text`: Turkish fold map then casefold (lower is used for non-Turkish specials).
+/// Python `_fold_text`: `_TR_FOLD` translate then `str.casefold()`.
 pub fn fold_text(t: str) -> str {
     let s = t
         .replace("İ", "i")
@@ -226,7 +284,191 @@ pub fn fold_text(t: str) -> str {
         .replace("ö", "o")
         .replace("Ü", "u")
         .replace("ü", "u")
-    std.text.lower(s)
+    let folded = std.text.lower(s)
+    folded
+        .replace("µ", "μ")
+        .replace("ß", "ss")
+        .replace("ŉ", "ʼn")
+        .replace("ſ", "s")
+        .replace("ǰ", "ǰ")
+        .replace("ͅ", "ι")
+        .replace("ΐ", "ΐ")
+        .replace("ΰ", "ΰ")
+        .replace("ς", "σ")
+        .replace("ϐ", "β")
+        .replace("ϑ", "θ")
+        .replace("ϕ", "φ")
+        .replace("ϖ", "π")
+        .replace("ϰ", "κ")
+        .replace("ϱ", "ρ")
+        .replace("ϵ", "ε")
+        .replace("և", "եւ")
+        .replace("ᏸ", "Ᏸ")
+        .replace("ᏹ", "Ᏹ")
+        .replace("ᏺ", "Ᏺ")
+        .replace("ᏻ", "Ᏻ")
+        .replace("ᏼ", "Ᏼ")
+        .replace("ᏽ", "Ᏽ")
+        .replace("ᲀ", "в")
+        .replace("ᲁ", "д")
+        .replace("ᲂ", "о")
+        .replace("ᲃ", "с")
+        .replace("ᲄ", "т")
+        .replace("ᲅ", "т")
+        .replace("ᲆ", "ъ")
+        .replace("ᲇ", "ѣ")
+        .replace("ᲈ", "ꙋ")
+        .replace("ẖ", "ẖ")
+        .replace("ẗ", "ẗ")
+        .replace("ẘ", "ẘ")
+        .replace("ẙ", "ẙ")
+        .replace("ẚ", "aʾ")
+        .replace("ẛ", "ṡ")
+        .replace("ὐ", "ὐ")
+        .replace("ὒ", "ὒ")
+        .replace("ὔ", "ὔ")
+        .replace("ὖ", "ὖ")
+        .replace("ᾀ", "ἀι")
+        .replace("ᾁ", "ἁι")
+        .replace("ᾂ", "ἂι")
+        .replace("ᾃ", "ἃι")
+        .replace("ᾄ", "ἄι")
+        .replace("ᾅ", "ἅι")
+        .replace("ᾆ", "ἆι")
+        .replace("ᾇ", "ἇι")
+        .replace("ᾐ", "ἠι")
+        .replace("ᾑ", "ἡι")
+        .replace("ᾒ", "ἢι")
+        .replace("ᾓ", "ἣι")
+        .replace("ᾔ", "ἤι")
+        .replace("ᾕ", "ἥι")
+        .replace("ᾖ", "ἦι")
+        .replace("ᾗ", "ἧι")
+        .replace("ᾠ", "ὠι")
+        .replace("ᾡ", "ὡι")
+        .replace("ᾢ", "ὢι")
+        .replace("ᾣ", "ὣι")
+        .replace("ᾤ", "ὤι")
+        .replace("ᾥ", "ὥι")
+        .replace("ᾦ", "ὦι")
+        .replace("ᾧ", "ὧι")
+        .replace("ᾲ", "ὰι")
+        .replace("ᾳ", "αι")
+        .replace("ᾴ", "άι")
+        .replace("ᾶ", "ᾶ")
+        .replace("ᾷ", "ᾶι")
+        .replace("ι", "ι")
+        .replace("ῂ", "ὴι")
+        .replace("ῃ", "ηι")
+        .replace("ῄ", "ήι")
+        .replace("ῆ", "ῆ")
+        .replace("ῇ", "ῆι")
+        .replace("ῒ", "ῒ")
+        .replace("ΐ", "ΐ")
+        .replace("ῖ", "ῖ")
+        .replace("ῗ", "ῗ")
+        .replace("ῢ", "ῢ")
+        .replace("ΰ", "ΰ")
+        .replace("ῤ", "ῤ")
+        .replace("ῦ", "ῦ")
+        .replace("ῧ", "ῧ")
+        .replace("ῲ", "ὼι")
+        .replace("ῳ", "ωι")
+        .replace("ῴ", "ώι")
+        .replace("ῶ", "ῶ")
+        .replace("ῷ", "ῶι")
+        .replace("ꭰ", "Ꭰ")
+        .replace("ꭱ", "Ꭱ")
+        .replace("ꭲ", "Ꭲ")
+        .replace("ꭳ", "Ꭳ")
+        .replace("ꭴ", "Ꭴ")
+        .replace("ꭵ", "Ꭵ")
+        .replace("ꭶ", "Ꭶ")
+        .replace("ꭷ", "Ꭷ")
+        .replace("ꭸ", "Ꭸ")
+        .replace("ꭹ", "Ꭹ")
+        .replace("ꭺ", "Ꭺ")
+        .replace("ꭻ", "Ꭻ")
+        .replace("ꭼ", "Ꭼ")
+        .replace("ꭽ", "Ꭽ")
+        .replace("ꭾ", "Ꭾ")
+        .replace("ꭿ", "Ꭿ")
+        .replace("ꮀ", "Ꮀ")
+        .replace("ꮁ", "Ꮁ")
+        .replace("ꮂ", "Ꮂ")
+        .replace("ꮃ", "Ꮃ")
+        .replace("ꮄ", "Ꮄ")
+        .replace("ꮅ", "Ꮅ")
+        .replace("ꮆ", "Ꮆ")
+        .replace("ꮇ", "Ꮇ")
+        .replace("ꮈ", "Ꮈ")
+        .replace("ꮉ", "Ꮉ")
+        .replace("ꮊ", "Ꮊ")
+        .replace("ꮋ", "Ꮋ")
+        .replace("ꮌ", "Ꮌ")
+        .replace("ꮍ", "Ꮍ")
+        .replace("ꮎ", "Ꮎ")
+        .replace("ꮏ", "Ꮏ")
+        .replace("ꮐ", "Ꮐ")
+        .replace("ꮑ", "Ꮑ")
+        .replace("ꮒ", "Ꮒ")
+        .replace("ꮓ", "Ꮓ")
+        .replace("ꮔ", "Ꮔ")
+        .replace("ꮕ", "Ꮕ")
+        .replace("ꮖ", "Ꮖ")
+        .replace("ꮗ", "Ꮗ")
+        .replace("ꮘ", "Ꮘ")
+        .replace("ꮙ", "Ꮙ")
+        .replace("ꮚ", "Ꮚ")
+        .replace("ꮛ", "Ꮛ")
+        .replace("ꮜ", "Ꮜ")
+        .replace("ꮝ", "Ꮝ")
+        .replace("ꮞ", "Ꮞ")
+        .replace("ꮟ", "Ꮟ")
+        .replace("ꮠ", "Ꮠ")
+        .replace("ꮡ", "Ꮡ")
+        .replace("ꮢ", "Ꮢ")
+        .replace("ꮣ", "Ꮣ")
+        .replace("ꮤ", "Ꮤ")
+        .replace("ꮥ", "Ꮥ")
+        .replace("ꮦ", "Ꮦ")
+        .replace("ꮧ", "Ꮧ")
+        .replace("ꮨ", "Ꮨ")
+        .replace("ꮩ", "Ꮩ")
+        .replace("ꮪ", "Ꮪ")
+        .replace("ꮫ", "Ꮫ")
+        .replace("ꮬ", "Ꮬ")
+        .replace("ꮭ", "Ꮭ")
+        .replace("ꮮ", "Ꮮ")
+        .replace("ꮯ", "Ꮯ")
+        .replace("ꮰ", "Ꮰ")
+        .replace("ꮱ", "Ꮱ")
+        .replace("ꮲ", "Ꮲ")
+        .replace("ꮳ", "Ꮳ")
+        .replace("ꮴ", "Ꮴ")
+        .replace("ꮵ", "Ꮵ")
+        .replace("ꮶ", "Ꮶ")
+        .replace("ꮷ", "Ꮷ")
+        .replace("ꮸ", "Ꮸ")
+        .replace("ꮹ", "Ꮹ")
+        .replace("ꮺ", "Ꮺ")
+        .replace("ꮻ", "Ꮻ")
+        .replace("ꮼ", "Ꮼ")
+        .replace("ꮽ", "Ꮽ")
+        .replace("ꮾ", "Ꮾ")
+        .replace("ꮿ", "Ꮿ")
+        .replace("ﬀ", "ff")
+        .replace("ﬁ", "fi")
+        .replace("ﬂ", "fl")
+        .replace("ﬃ", "ffi")
+        .replace("ﬄ", "ffl")
+        .replace("ﬅ", "st")
+        .replace("ﬆ", "st")
+        .replace("ﬓ", "մն")
+        .replace("ﬔ", "մե")
+        .replace("ﬕ", "մի")
+        .replace("ﬖ", "վն")
+        .replace("ﬗ", "մխ")
 }
 
 pub fn is_challenge(text: str) -> bool {
