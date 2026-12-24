@@ -1,0 +1,9 @@
+Package {
+    name: "blood-extract"
+    version: "0.1.0"
+    deps: [
+        Dep { name: "blood-textcompat", source: .Path { path: "../blood-textcompat" } }
+        Dep { name: "blood-pyjson", source: .Path { path: "../blood-pyjson" } }
+        Dep { name: "blood-html", source: .Path { path: "../blood-html" } }
+    ]
+}

@@ -1,0 +1,144 @@
+namespace bloodtransport.transport_tests
+
+// ---------------- Transport.Live helpers ----------------
+
+test "method_from_str maps standard methods and defaults to GET" {
+    assert bloodtransport.method_from_str("GET") == http.Method.Get
+    assert bloodtransport.method_from_str("POST") == http.Method.Post
+    assert bloodtransport.method_from_str("PUT") == http.Method.Put
+    assert bloodtransport.method_from_str("DELETE") == http.Method.Delete
+    assert bloodtransport.method_from_str("HEAD") == http.Method.Head
+    assert bloodtransport.method_from_str("PATCH") == http.Method.Patch
+    assert bloodtransport.method_from_str("OPTIONS") == http.Method.Options
+    assert bloodtransport.method_from_str("BOGUS") == http.Method.Get
+    assert bloodtransport.method_from_str("") == http.Method.Get
+}
+
+test "parse_content_type_charset extracts lowercased charset" {
+    assert bloodtransport.parse_content_type_charset("text/html; charset=UTF-8") == .Some("utf-8")
+    assert bloodtransport.parse_content_type_charset("text/html; charset=utf-8; boundary=x") == .Some("utf-8")
+    assert bloodtransport.parse_content_type_charset("text/html") == .None
+    assert bloodtransport.parse_content_type_charset("application/json; charset=") == .None
+}
+
+test "client_headers_to_vec preserves order and casing" {
+    let h = http.ClientHeaders.new()
+    h.append("X-One", "alpha")?
+    h.append("X-Two", "beta")?
+    let v = bloodtransport.client_headers_to_vec(h)
+    assert v.len() == 2u64
+    assert v[0].0 == "X-One" && v[0].1 == "alpha"
+    assert v[1].0 == "X-Two" && v[1].1 == "beta"
+}
+
+test "short_err truncates long client errors to 160 chars" {
+    let pad = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    let err = http.ClientError.Request {
+        method: http.Method.Get,
+        url: "https://x.test",
+        kind: http.RequestError.Transport { detail: pad },
+    }
+    let msg = bloodtransport.short_err(err)
+    assert msg.len() <= 160u64
+    assert msg.len() > 0u64
+}
+
+test "Transport.Live maps request and response fields" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()) } {
+        let hdrs = http.ClientHeaders.new()
+        hdrs.set("Content-Type", "text/html; charset=UTF-8")?
+        let route = http.StubRoute.ok(http.Method.Post, http.StubMatch.Exact { path: "/echo" }, 201u16, move hdrs, std.bytes.of_str("merhaba"))
+        http.ClientStubCtrl.add_route(route)
+        provide { bloodtransport.Transport.Live } {
+            let req = bloodtransport.HttpRequest {
+                method: "POST",
+                url: "https://example.test/echo",
+                headers: [("X-Test", "yes")],
+                body: std.bytes.of_str("gonder"),
+                timeout_ms: 1500u64,
+                max_bytes: 100u64,
+            }
+            let resp = bloodtransport.Transport.request(req)
+            assert resp.status == 201u64
+            assert resp.final_url == "https://example.test/echo"
+            assert resp.error is .None
+            assert !resp.size_capped
+            assert resp.charset_hint == .Some("utf-8")
+            assert std.text.from_utf8_lossy(resp.body) == "merhaba"
+            assert resp.headers.len() == 1u64
+            assert resp.headers[0].0 == "Content-Type"
+            assert resp.headers[0].1 == "text/html; charset=UTF-8"
+        }
+        let sent = http.ClientStubCtrl.requests()
+        assert sent.len() == 1u64
+        assert sent[0].method == http.Method.Post
+        assert sent[0].url == "https://example.test/echo"
+        assert sent[0].headers.get("X-Test") == .Some("yes")
+        assert !http.ClientBody.is_empty(sent[0].body)
+        assert sent[0].timeout.total_ms == 1500u64
+    }
+}
+
+test "Transport.Live caps bodies and sets size_capped" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()) } {
+        http.ClientStubCtrl.on_bytes(http.Method.Get, http.StubMatch.Exact { path: "/big" }, 200u16, std.bytes.of_str("abcdefghij"))
+        provide { bloodtransport.Transport.Live } {
+            let req = bloodtransport.HttpRequest {
+                method: "GET",
+                url: "https://example.test/big",
+                max_bytes: 4u64,
+            }
+            let resp = bloodtransport.Transport.request(req)
+            assert resp.status == 200u64
+            assert resp.size_capped
+            assert std.text.from_utf8_lossy(resp.body) == "abcd"
+        }
+    }
+}
+
+test "Transport.Live turns client errors into status 0 with error text" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()) } {
+        let pad = "Err: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        http.ClientStubCtrl.on_error(http.Method.Get, http.StubMatch.Exact { path: "/boom" }, http.RequestError.Transport { detail: pad })
+        provide { bloodtransport.Transport.Live } {
+            let req = bloodtransport.HttpRequest {
+                method: "GET",
+                url: "https://example.test/boom",
+            }
+            let resp = bloodtransport.Transport.request(req)
+            assert resp.status == 0u64
+            assert resp.error is .Some
+        }
+    }
+}
+
+test "Transport.Live sends no body for plain GET" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()) } {
+        http.ClientStubCtrl.on_get("/plain", 200u16, "ok")
+        provide { bloodtransport.Transport.Live } {
+            let req = bloodtransport.HttpRequest {
+                method: "GET",
+                url: "https://example.test/plain",
+            }
+            let resp = bloodtransport.Transport.request(req)
+            assert resp.status == 200u64
+            assert std.text.from_utf8_lossy(resp.body) == "ok"
+        }
+        let sent = http.ClientStubCtrl.requests()
+        assert sent.len() == 1u64
+        assert http.ClientBody.is_empty(sent[0].body)
+    }
+}
+
+test "production provide stack compiles with redirects and plain http" {
+    let cfg = http.ClientReactorConfig.default()
+        .with_allow_http(true)
+        .with_allow_private_ips(true)
+    provide { std.sys.Host, std.tasks.PoolTasks, http.DnsLookup, http.Client.Reactor(cfg) } {
+        provide { http.Client.Redirects(http.RedirectConfig {}) } {
+            provide { bloodtransport.Transport.Live } {
+                assert true
+            }
+        }
+    }
+}

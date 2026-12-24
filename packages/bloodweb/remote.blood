@@ -1,0 +1,265 @@
+namespace bloodweb.remote
+
+priv fn j_truthy(v: bloodjson.JVal) -> bool {
+    match v.kind {
+        .Null => false,
+        .Bool => v.b,
+        .U64 => v.u != 0u64,
+        .I64 => v.i != 0i64,
+        .F64 => v.f != 0.0f64,
+        .Str => v.s.len() > 0u64,
+        .Arr => v.arr.len() > 0u64,
+        .Obj => v.obj.len() > 0u64,
+    }
+}
+
+priv fn py_str(v: bloodjson.JVal) -> str {
+    if v.kind == .Bool {
+        return if v.b { "True" } else { "False" }
+    }
+    if v.kind == .Null { return "None" }
+    bloodjson.as_text(v)
+}
+
+/// Python `str(v)[:lim]` copy into a JVal meta object when v is truthy.
+priv fn meta_copy(src: bloodjson.JVal, attr: str, key: str, lim: u64, mut dst: bloodjson.JVal) {
+    if src.kind != .Obj { return }
+    let v = bloodjson.get(src.clone(), attr)
+    if v is .Some(val) {
+        if j_truthy(val.clone()) {
+            let txt = py_str(val)
+            bloodjson.obj_push(mut dst, key, bloodjson.strv(bloodtext.truncate_chars(txt, lim)))
+        }
+    }
+}
+
+/// Python `_short_err` for an `ApiError` (`ApiError: <status>: <body[:100]>`, whitespace collapsed, 160 cap).
+priv fn short_api_err(e: bloodweb.providers.ApiFailure) -> str {
+    let body = bloodtext.truncate_chars(e.body.clone(), 100u64)
+    let s = "ApiError: ${e.status}: ${body}"
+    let collapsed = bloodtext.collapse_ws(s).trim()
+    bloodtext.truncate_chars(collapsed, 160u64)
+}
+
+// ---------------- provider calls ----------------
+
+priv fn call_firecrawl(ctx: bloodweb.core.Ctx, url: str, key: str, to: f64)
+    -> Result<(str, str, bloodjson.JVal), bloodweb.providers.ApiFailure>
+    needs { std.sys.Env, bloodtransport.Transport, std.sys.Clock, std.sys.Fs } {
+    let body = bloodjson.obj()
+    bloodjson.obj_push(mut body, "url", bloodjson.strv(url.clone()))
+    let formats = bloodjson.arr()
+    bloodjson.arr_push(mut formats, bloodjson.strv("markdown"))
+    bloodjson.obj_push(mut body, "formats", formats)
+    bloodjson.obj_push(mut body, "onlyMainContent", bloodjson.boolv(true))
+    let age_opt = std.sys.Env.var("WEBPY_FIRECRAWL_MAX_AGE_MS")
+    if age_opt is .Some(age_raw) {
+        if age_raw.len() > 0u64 {
+            let parsed: Option<i64> = try {
+                Option.Some(std.num.parse_i64(age_raw.trim())?)
+            } catch { std.Malformed { .. } => Option.None, std.Overflow { .. } => Option.None }
+            if parsed is .Some(age) {
+                bloodjson.obj_push(mut body, "maxAge", bloodjson.i64v(age))
+            }
+        }
+    }
+    let h = Vec.new<(str, str)>()
+    h.push(("Authorization", "Bearer ${key}"))
+    h.push(("Content-Type", "application/json"))
+    let res = bloodweb.providers.api_json(ctx, "POST", "https://api.firecrawl.dev/v2/scrape",
+        h, Vec.new<(str, str)>(), body, to)
+    let j = match res {
+        .Ok(v) => v,
+        .Err(e) => return Result.Err(e),
+    }
+    let d_opt = bloodjson.get(j.clone(), "data")
+    let d = d_opt ?? bloodjson.obj()
+    let md_meta_opt = bloodjson.get(d.clone(), "metadata")
+    let md_meta = md_meta_opt ?? bloodjson.obj()
+    let meta = bloodjson.obj()
+    meta_copy(md_meta.clone(), "title", "title", 300u64, mut meta)
+    meta_copy(md_meta.clone(), "language", "language", 40u64, mut meta)
+    meta_copy(md_meta.clone(), "publishedTime", "published_date", 60u64, mut meta)
+    meta_copy(md_meta.clone(), "description", "description", 300u64, mut meta)
+    meta_copy(md_meta.clone(), "sourceURL", "final_url", 500u64, mut meta)
+    let title = bloodjson.get_str(md_meta, "title") ?? ""
+    let md = bloodjson.get_str(d, "markdown") ?? ""
+    Result.Ok((title, md, meta))
+}
+
+priv fn call_tavily(ctx: bloodweb.core.Ctx, url: str, key: str, to: f64)
+    -> Result<(str, str, bloodjson.JVal), bloodweb.providers.ApiFailure>
+    needs { std.sys.Env, bloodtransport.Transport, std.sys.Clock, std.sys.Fs } {
+    let body = bloodjson.obj()
+    let urls = bloodjson.arr()
+    bloodjson.arr_push(mut urls, bloodjson.strv(url.clone()))
+    bloodjson.obj_push(mut body, "urls", urls)
+    bloodjson.obj_push(mut body, "format", bloodjson.strv("markdown"))
+    let depth = std.sys.Env.var("WEBPY_TAVILY_EXTRACT_DEPTH") ?? "advanced"
+    bloodjson.obj_push(mut body, "extract_depth", bloodjson.strv(depth))
+    let h = Vec.new<(str, str)>()
+    h.push(("Authorization", "Bearer ${key}"))
+    h.push(("Content-Type", "application/json"))
+    let res = bloodweb.providers.api_json(ctx, "POST", "https://api.tavily.com/extract",
+        h, Vec.new<(str, str)>(), body, to)
+    let j = match res {
+        .Ok(v) => v,
+        .Err(e) => return Result.Err(e),
+    }
+    let arr = bloodjson.get_arr(j, "results")
+    if arr.len() == 0u64 {
+        return Result.Err(bloodweb.providers.ApiFailure { status: 200u64, body: "bos results", retry_after: Option.None })
+    }
+    let it = arr[0u64].clone()
+    let meta = bloodjson.obj()
+    meta_copy(it.clone(), "title", "title", 300u64, mut meta)
+    meta_copy(it.clone(), "published_date", "published_date", 60u64, mut meta)
+    let title = bloodjson.get_str(it.clone(), "title") ?? ""
+    let raw_content = bloodjson.get_str(it, "raw_content") ?? ""
+    Result.Ok((title, raw_content, meta))
+}
+
+priv fn call_exa(ctx: bloodweb.core.Ctx, url: str, key: str, to: f64)
+    -> Result<(str, str, bloodjson.JVal), bloodweb.providers.ApiFailure>
+    needs { bloodtransport.Transport, std.sys.Clock, std.sys.Fs } {
+    let body = bloodjson.obj()
+    let urls = bloodjson.arr()
+    bloodjson.arr_push(mut urls, bloodjson.strv(url.clone()))
+    bloodjson.obj_push(mut body, "urls", urls)
+    let text = bloodjson.obj()
+    bloodjson.obj_push(mut text, "maxCharacters", bloodjson.u64v(8000u64))
+    bloodjson.obj_push(mut body, "text", text)
+    let h = Vec.new<(str, str)>()
+    h.push(("x-api-key", key.clone()))
+    h.push(("Content-Type", "application/json"))
+    let res = bloodweb.providers.api_json(ctx, "POST", "https://api.exa.ai/contents",
+        h, Vec.new<(str, str)>(), body, to)
+    let j = match res {
+        .Ok(v) => v,
+        .Err(e) => return Result.Err(e),
+    }
+    let arr = bloodjson.get_arr(j, "results")
+    if arr.len() == 0u64 {
+        return Result.Err(bloodweb.providers.ApiFailure { status: 200u64, body: "bos results", retry_after: Option.None })
+    }
+    let it = arr[0u64].clone()
+    let meta = bloodjson.obj()
+    meta_copy(it.clone(), "title", "title", 300u64, mut meta)
+    meta_copy(it.clone(), "publishedDate", "published_date", 60u64, mut meta)
+    meta_copy(it.clone(), "author", "author", 120u64, mut meta)
+    let title = bloodjson.get_str(it.clone(), "title") ?? ""
+    let text_out = bloodjson.get_str(it, "text") ?? ""
+    Result.Ok((title, text_out, meta))
+}
+
+// ---------------- remote provider wrapper ----------------
+
+priv fn try_remote_provider(ctx: bloodweb.core.Ctx, name: str, url: str,
+                       move attempts: Vec<bloodjson.JVal>, timeout: f64)
+    -> (Option<bloodjson.JVal>, Vec<bloodjson.JVal>)
+    needs { std.sys.Env, bloodtransport.Transport, std.sys.Clock, std.sys.Fs, std.sys.Stdio } {
+    let key_opt = bloodweb.providers.api_key(name)
+    if key_opt.is_none() { return (Option.None, attempts) }
+    let key = key_opt ?? ""
+    let skip = bloodweb.providers.provider_skip(ctx, name)
+    if skip is .Some(s) {
+        bloodweb.core.debug(ctx, "${name} (remote): atlandi (cooldown: ${s})")
+        let a = bloodjson.obj()
+        bloodjson.obj_push(mut a, "engine", bloodjson.strv("remote:${name}"))
+        bloodjson.obj_push(mut a, "ok", bloodjson.boolv(false))
+        bloodjson.obj_push(mut a, "reason", bloodjson.strv("cooldown: ${s}"))
+        attempts.push(a)
+        return (Option.None, attempts)
+    }
+    let t0 = bloodweb.core.now_secs()
+    let to = if timeout < 1.0f64 { 1.0f64 } else { timeout }
+    let res: Result<(str, str, bloodjson.JVal), bloodweb.providers.ApiFailure> =
+        if name == "firecrawl" {
+            call_firecrawl(ctx, url.clone(), key.clone(), to)
+        } else if name == "tavily" {
+            call_tavily(ctx, url.clone(), key.clone(), to)
+        } else {
+            call_exa(ctx, url.clone(), key.clone(), to)
+        }
+    match res {
+        .Err(e) => {
+            let reason = short_api_err(e)
+            bloodweb.providers.provider_fail(ctx, name, reason.clone(), Option.Some(e))
+            bloodweb.core.debug(ctx, "${name} (remote): HATA ${reason}")
+            let ms_f = (bloodweb.core.now_secs() - t0) * 1000.0f64
+            let ms = if ms_f > 0.0f64 { ms_f.to_u64() } else { 0u64 }
+            let a = bloodjson.obj()
+            bloodjson.obj_push(mut a, "engine", bloodjson.strv("remote:${name}"))
+            bloodjson.obj_push(mut a, "ok", bloodjson.boolv(false))
+            bloodjson.obj_push(mut a, "ms", bloodjson.u64v(ms))
+            bloodjson.obj_push(mut a, "reason", bloodjson.strv(reason))
+            attempts.push(a)
+            (Option.None, attempts)
+        },
+        .Ok(tuple) => {
+            let title = tuple.0.clone()
+            let md = bloodtext.py_strip(tuple.1.clone())
+            let meta = tuple.2.clone()
+            let ms_f = (bloodweb.core.now_secs() - t0) * 1000.0f64
+            let ms = if ms_f > 0.0f64 { ms_f.to_u64() } else { 0u64 }
+            let md_len = bloodtext.char_len(md.clone())
+            if md_len <= bloodweb.core.REMOTE_MIN_CHARS {
+                bloodweb.core.debug(ctx, "${name}: metin cok kisa (${md_len} <= ${bloodweb.core.REMOTE_MIN_CHARS})")
+                let a = bloodjson.obj()
+                bloodjson.obj_push(mut a, "engine", bloodjson.strv("remote:${name}"))
+                bloodjson.obj_push(mut a, "ok", bloodjson.boolv(false))
+                bloodjson.obj_push(mut a, "ms", bloodjson.u64v(ms))
+                bloodjson.obj_push(mut a, "reason", bloodjson.strv("short (<= ${bloodweb.core.REMOTE_MIN_CHARS} chars)"))
+                attempts.push(a)
+                return (Option.None, attempts)
+            }
+            bloodweb.providers.provider_ok(ctx, name)
+            let out = bloodjson.obj()
+            bloodjson.obj_push(mut out, "url", bloodjson.strv(url.clone()))
+            bloodjson.obj_push(mut out, "title", bloodjson.strv(title.clone()))
+            bloodjson.obj_push(mut out, "text", bloodjson.strv(md.clone()))
+            bloodjson.obj_push(mut out, "engine", bloodjson.strv(name.clone()))
+            bloodjson.obj_push(mut out, "api", bloodjson.arr())
+            let inf = bloodjson.obj()
+            bloodjson.obj_push(mut inf, "status", bloodjson.u64v(200u64))
+            bloodjson.obj_push(mut inf, "remote", bloodjson.boolv(true))
+            bloodjson.obj_push(mut inf, "text_len", bloodjson.u64v(md_len))
+            bloodjson.obj_push(mut out, "info", inf)
+            if j_truthy(meta.clone()) {
+                bloodjson.obj_push(mut out, "meta", meta)
+            }
+            (Option.Some(out), attempts)
+        },
+    }
+}
+
+// ---------------- public remote extract ----------------
+
+/// Remote extract via Firecrawl -> Tavily -> Exa. Attempts are appended to `attempts`
+/// and returned alongside the (optional) result object.
+pub fn remote_extract(ctx: bloodweb.core.Ctx, url: str, move attempts: Vec<bloodjson.JVal>,
+                      timeout: f64) -> (Option<bloodjson.JVal>, Vec<bloodjson.JVal>)
+    needs { std.sys.Env, bloodtransport.Transport, std.sys.Clock, std.sys.Fs, std.sys.Stdio } {
+    let k1 = bloodweb.providers.api_key("firecrawl")
+    if k1.is_some() {
+        let pair = try_remote_provider(ctx, "firecrawl", url.clone(), attempts, timeout)
+        let r_opt = pair.0.clone()
+        attempts = pair.1
+        if r_opt is .Some(rv) { return (Option.Some(rv.clone()), attempts) }
+    }
+    let k2 = bloodweb.providers.api_key("tavily")
+    if k2.is_some() {
+        let pair = try_remote_provider(ctx, "tavily", url.clone(), attempts, timeout)
+        let r_opt = pair.0.clone()
+        attempts = pair.1
+        if r_opt is .Some(rv) { return (Option.Some(rv.clone()), attempts) }
+    }
+    let k3 = bloodweb.providers.api_key("exa")
+    if k3.is_some() {
+        let pair = try_remote_provider(ctx, "exa", url.clone(), attempts, timeout)
+        let r_opt = pair.0.clone()
+        attempts = pair.1
+        if r_opt is .Some(rv) { return (Option.Some(rv.clone()), attempts) }
+    }
+    (Option.None, attempts)
+}

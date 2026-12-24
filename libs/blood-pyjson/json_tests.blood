@@ -1,0 +1,35 @@
+namespace bloodjson.json_tests
+
+test "compact dump matches python json.dumps defaults" {
+    let o = bloodjson.obj()
+    bloodjson.obj_push(mut o, "b", bloodjson.u64v(1))
+    let x = bloodjson.arr()
+    bloodjson.arr_push(mut x, bloodjson.boolv(true))
+    bloodjson.arr_push(mut x, bloodjson.null())
+    bloodjson.arr_push(mut x, bloodjson.strv("x"))
+    bloodjson.obj_push(mut o, "a", move x)
+    let c = bloodjson.obj()
+    bloodjson.obj_push(mut c, "z", bloodjson.f64v(1.0f64))
+    bloodjson.obj_push(mut o, "c", move c)
+    assert bloodjson.dump(o) == r#"{"b": 1, "a": [true, null, "x"], "c": {"z": 1.0}}"#
+}
+test "indent dump matches python indent=1" {
+    let o = bloodjson.obj()
+    bloodjson.obj_push(mut o, "a", bloodjson.u64v(1))
+    let x = bloodjson.arr()
+    bloodjson.arr_push(mut x, bloodjson.u64v(2))
+    bloodjson.arr_push(mut x, bloodjson.strv("t"))
+    bloodjson.obj_push(mut o, "b", move x)
+    let want = "{\n \"a\": 1,\n \"b\": [\n  2,\n  \"t\"\n ]\n}"
+    assert bloodjson.dump_indent(o, 1u64) == want
+}
+test "parse preserves order and round-trips" {
+    let v = bloodjson.parse(r#"{"b":1,"a":[true,null,"x"],"c":{"z":2}}"#) ?? bloodjson.null()
+    assert bloodjson.dump(v) == r#"{"b": 1, "a": [true, null, "x"], "c": {"z": 2}}"#
+    assert bloodjson.dump_sorted(v) == r#"{"a": [true, null, "x"], "b": 1, "c": {"z": 2}}"#
+}
+test "float exponents match python repr" {
+    assert bloodjson.py_float_repr(1e20f64) == "1e+20"
+    assert bloodjson.py_float_repr(0.00001f64) == "1e-05"
+    assert bloodjson.py_float_repr(1.0f64) == "1.0"
+}

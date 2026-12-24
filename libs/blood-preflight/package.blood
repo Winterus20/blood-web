@@ -1,0 +1,8 @@
+Package {
+    name: "blood-preflight"
+    version: "0.1.0"
+    deps: [
+        Dep { name: "blood-transport", source: .Path { path: "../blood-transport" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "blood-pyjson", source: .Path { path: "../blood-pyjson" } }
+    ]
+}

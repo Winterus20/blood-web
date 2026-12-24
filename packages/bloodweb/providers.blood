@@ -1,0 +1,1062 @@
+namespace bloodweb.providers
+
+pub const API_ORDER: [str; 7] = ["brave", "serper", "exa", "tavily", "querit", "linkup", "firecrawl"]
+
+pub const SEARCH_ENGINES: [str; 13] = [
+    "auto", "all", "brave", "serper", "exa", "tavily", "querit", "linkup", "firecrawl",
+    "ddgs", "searxng", "ddg-http", "bing",
+]
+
+/// Request count caps aligned with API_ORDER.
+pub const PROVIDER_MAX_N: [u64; 7] = [20u64, 100u64, 100u64, 20u64, 50u64, 50u64, 50u64]
+
+/// Ordered time-range keys understood by `time_value`.
+pub const TIME_MAP: [str; 4] = ["day", "week", "month", "year"]
+pub const TIME_BRAVE: [str; 4] = ["pd", "pw", "pm", "py"]
+pub const TIME_GOOGLE: [str; 4] = ["qdr:d", "qdr:w", "qdr:m", "qdr:y"]
+pub const TIME_TAVILY: [str; 4] = ["day", "week", "month", "year"]
+pub const TIME_DDGS: [str; 4] = ["d", "w", "m", "y"]
+pub const TIME_SEARXNG: [str; 4] = ["day", "week", "month", "year"]
+pub const TIME_DAYS: [u64; 4] = [1u64, 7u64, 31u64, 366u64]
+
+/// env variable names per provider, in lookup order.
+pub fn api_env_names(engine: str) -> Vec<str> {
+    let out = Vec.new<str>()
+    if engine == "brave" {
+        out.push("BRAVE_API_KEY")
+        out.push("BRAVE_SEARCH_API_KEY")
+    } else if engine == "serper" {
+        out.push("SERPER_API_KEY")
+    } else if engine == "exa" {
+        out.push("EXA_API_KEY")
+    } else if engine == "tavily" {
+        out.push("TAVILY_API_KEY")
+    } else if engine == "querit" {
+        out.push("QUERIT_API_KEY")
+    } else if engine == "linkup" {
+        out.push("LINKUP_API_KEY")
+    } else if engine == "firecrawl" {
+        out.push("FIRECRAWL_API_KEY")
+    }
+    out
+}
+
+pub fn time_value(engine: str, tr: str) -> Option<str> {
+    let idx = time_index(tr)
+    if idx < 0i64 { return Option.None }
+    let i = idx.to_u64()
+    if engine == "brave" { Option.Some(TIME_BRAVE[i].clone()) }
+    else if engine == "google" { Option.Some(TIME_GOOGLE[i].clone()) }
+    else if engine == "tavily" { Option.Some(TIME_TAVILY[i].clone()) }
+    else if engine == "ddgs" { Option.Some(TIME_DDGS[i].clone()) }
+    else if engine == "searxng" { Option.Some(TIME_SEARXNG[i].clone()) }
+    else { Option.None }
+}
+
+pub fn time_days_public(tr: str) -> u64 {
+    let idx = time_index(tr)
+    if idx < 0i64 { 0u64 } else { TIME_DAYS[idx.to_u64()] }
+}
+
+priv fn time_index(tr: str) -> i64 {
+    if tr == "day" { 0i64 }
+    else if tr == "week" { 1i64 }
+    else if tr == "month" { 2i64 }
+    else if tr == "year" { 3i64 }
+    else { -1i64 }
+}
+
+/// API key lookup for a provider.
+pub fn api_key(engine: str) -> Option<str> needs { std.sys.Env } {
+    if engine == "brave" {
+        let a = std.sys.Env.var_non_empty("BRAVE_API_KEY") ?? ""
+        if a.len() > 0u64 { return Option.Some(a) }
+        let b = std.sys.Env.var_non_empty("BRAVE_SEARCH_API_KEY") ?? ""
+        if b.len() > 0u64 { return Option.Some(b) }
+        return Option.None
+    }
+    if engine == "serper" {
+        let a = std.sys.Env.var_non_empty("SERPER_API_KEY") ?? ""
+        if a.len() > 0u64 { return Option.Some(a) }
+        return Option.None
+    }
+    if engine == "exa" {
+        let a = std.sys.Env.var_non_empty("EXA_API_KEY") ?? ""
+        if a.len() > 0u64 { return Option.Some(a) }
+        return Option.None
+    }
+    if engine == "tavily" {
+        let a = std.sys.Env.var_non_empty("TAVILY_API_KEY") ?? ""
+        if a.len() > 0u64 { return Option.Some(a) }
+        return Option.None
+    }
+    if engine == "querit" {
+        let a = std.sys.Env.var_non_empty("QUERIT_API_KEY") ?? ""
+        if a.len() > 0u64 { return Option.Some(a) }
+        return Option.None
+    }
+    if engine == "linkup" {
+        let a = std.sys.Env.var_non_empty("LINKUP_API_KEY") ?? ""
+        if a.len() > 0u64 { return Option.Some(a) }
+        return Option.None
+    }
+    if engine == "firecrawl" {
+        let a = std.sys.Env.var_non_empty("FIRECRAWL_API_KEY") ?? ""
+        if a.len() > 0u64 { return Option.Some(a) }
+        return Option.None
+    }
+    Option.None
+}
+
+/// Parse WEBPY_API_ORDER env; fall back to API_ORDER.
+pub fn api_order() -> Vec<str> needs { std.sys.Env } {
+    let raw = std.sys.Env.var_non_empty("WEBPY_API_ORDER") ?? ""
+    if raw.len() == 0u64 { return to_vec(API_ORDER) }
+    let parts = std.text.split(raw, ",")
+    let out = Vec.new<str>()
+    for p in parts {
+        let name = std.text.lower(p.trim())
+        if name.len() == 0u64 { continue }
+        if is_api(name) { out.push(name.clone()) }
+    }
+    if out.len() > 0u64 { return out }
+    to_vec(API_ORDER)
+}
+
+priv fn is_api(name: str) -> bool {
+    for n in API_ORDER { if n == name { return true } }
+    false
+}
+
+priv fn to_vec(xs: [str]) -> Vec<str> {
+    let out = Vec.new<str>()
+    for x in xs { out.push(x.clone()) }
+    out
+}
+
+pub struct SearchOpts {
+    pub time_range: Option<str>,
+    pub country: Option<str>,
+    pub lang: Option<str>,
+    pub timeout_ms: Option<u64>,
+}
+
+pub fn new_opts() -> SearchOpts {
+    SearchOpts { time_range: Option.None, country: Option.None, lang: Option.None, timeout_ms: Option.None }
+}
+
+pub fn with_timeout_ms(move opts: SearchOpts, ms: u64) -> SearchOpts {
+    SearchOpts { time_range: opts.time_range, country: opts.country, lang: opts.lang, timeout_ms: Option.Some(ms) }
+}
+
+pub struct ApiFailure {
+    pub status: u64,
+    pub body: str,
+    pub retry_after: Option<u64>,
+}
+
+pub enum ApiResult {
+    Ok(bloodjson.JVal),
+    Err(ApiFailure),
+}
+
+pub enum ProviderResult {
+    Ok(Option<Vec<bloodjson.JVal>>),
+    Err(ApiFailure),
+}
+
+pub fn api_error_permanent(status: u64, body: str) -> bool {
+    if status == 401u64 || status == 402u64 || status == 403u64 { return true }
+    let low = std.text.lower(body)
+    low.contains("insufficient_funds") || low.contains("insufficient funds") ||
+    low.contains("insufficient credit") || low.contains("credit balance")
+}
+
+pub fn parse_retry_after(v: str) -> Option<u64> needs { std.sys.Clock } {
+    if v.len() == 0u64 { return Option.None }
+    let s = v.trim()
+    let n: Option<u64> = try { Option.Some(std.num.parse_u64(s)?) } catch { std.Malformed { .. } => Option.None, std.Overflow { .. } => Option.None }
+    if n.is_some() { return n }
+    let f = try { std.num.parse_f64(s)? } catch { std.Malformed { .. } => -999999999.0f64 }
+    if f > -999999998.0f64 {
+        if f <= 0.0f64 { return Option.Some(0u64) }
+        return Option.Some(f.to_u64())
+    }
+    let ts = parse_http_date(s)
+    if ts.is_some() {
+        let diff = ts ?? 0u64
+        let now = bloodweb.core.now_secs()
+        if diff.to_f64() <= now { return Option.Some(0u64) }
+        return Option.Some((diff.to_f64() - now).to_u64())
+    }
+    Option.None
+}
+
+pub fn parse_http_date(s: str) -> Option<u64> {
+    // Parse RFC 7231 IMF-fixdate: "Wed, 01 Jan 2026 00:00:00 GMT"
+    let parts = std.text.split(s, " ")
+    let toks = Vec.new<str>()
+    for p in parts { if p.len() > 0u64 { toks.push(p.clone()) } }
+    if toks.len() < 6u64 { return Option.None }
+    let day = try { std.num.parse_u64(toks[1])? } catch { std.Malformed { .. } => return Option.None, std.Overflow { .. } => return Option.None }
+    let mon = month_num(toks[2])
+    if mon == 0u64 { return Option.None }
+    let year = try { std.num.parse_u64(toks[3])? } catch { std.Malformed { .. } => return Option.None, std.Overflow { .. } => return Option.None }
+    let hms = std.text.split(toks[4], ":")
+    if hms.len() != 3u64 { return Option.None }
+    let hh = try { std.num.parse_u64(hms[0])? } catch { std.Malformed { .. } => return Option.None, std.Overflow { .. } => return Option.None }
+    let mm = try { std.num.parse_u64(hms[1])? } catch { std.Malformed { .. } => return Option.None, std.Overflow { .. } => return Option.None }
+    let ss = try { std.num.parse_u64(hms[2])? } catch { std.Malformed { .. } => return Option.None, std.Overflow { .. } => return Option.None }
+    let days = days_from_civil(year.to_i64(), mon.to_i64(), day.to_i64())
+    let secs: i64 = days * 86400i64 + hh.to_i64() * 3600i64 + mm.to_i64() * 60i64 + ss.to_i64()
+    if secs < 0i64 { return Option.Some(0u64) }
+    Option.Some(secs.to_u64())
+}
+
+priv fn month_num(m: str) -> u64 {
+    let lm = std.text.lower(m)
+    if lm == "jan" { 1u64 } else if lm == "feb" { 2u64 } else if lm == "mar" { 3u64 }
+    else if lm == "apr" { 4u64 } else if lm == "may" { 5u64 } else if lm == "jun" { 6u64 }
+    else if lm == "jul" { 7u64 } else if lm == "aug" { 8u64 } else if lm == "sep" { 9u64 }
+    else if lm == "oct" { 10u64 } else if lm == "nov" { 11u64 } else if lm == "dec" { 12u64 }
+    else { 0u64 }
+}
+
+priv fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
+    let yy = if m <= 2i64 { y - 1i64 } else { y }
+    let era = if yy >= 0i64 { yy } else { yy - 399i64 } / 400i64
+    let yoe = yy - era * 400i64
+    let mp = if m > 2i64 { m - 3i64 } else { m + 9i64 }
+    let doy = (153i64 * mp + 2i64) / 5i64 + d - 1i64
+    let doe = yoe * 365i64 + yoe / 4i64 - yoe / 100i64 + doy
+    era * 146097i64 + doe - 719468i64
+}
+
+pub fn api_json(ctx: bloodweb.core.Ctx, method: str, url: str, headers: Vec<(str, str)>,
+                params: Vec<(str, str)>, body: bloodjson.JVal, timeout: f64) -> ApiResult
+    needs { bloodtransport.Transport, std.sys.Clock, std.sys.Fs } {
+    let url2 = if params.len() > 0u64 { "${url}?${encode_params(params)}" } else { url.clone() }
+    let body_bytes = if body.kind == .Null { Vec.new<u8>() } else { std.bytes.of_str(bloodjson.dump(body)) }
+    let h = add_ct(headers.clone())
+    let req = bloodtransport.HttpRequest {
+        method: method.clone(),
+        url: url2,
+        headers: h,
+        body: body_bytes,
+        timeout_ms: (timeout * 1000.0f64).to_u64(),
+        max_bytes: ctx.max_bytes,
+        allow_private: false,
+        follow_redirects: true,
+        charset_hint: Option.None,
+    }
+    let resp = bloodtransport.Transport.request(req)
+    let retry_raw = bloodtransport.header_get(resp, "retry-after")
+    let retry_after: Option<u64> = if retry_raw.is_some() { parse_retry_after(retry_raw ?? "") } else { Option.None }
+    if resp.status == 0u64 || resp.error.is_some() {
+        let err = resp.error ?? "timeout"
+        return ApiResult.Err(ApiFailure { status: 0u64, body: "timeout: ${err}", retry_after: retry_after })
+    }
+    let text = std.text.from_utf8(resp.body.clone()) ?? ""
+    if resp.status != 200u64 {
+        return ApiResult.Err(ApiFailure { status: resp.status, body: bloodtext.truncate_chars(text, 400u64), retry_after: retry_after })
+    }
+    let j = try { bloodjson.parse(text)? } catch { std.json.Bad { .. } =>
+        return ApiResult.Err(ApiFailure { status: resp.status, body: "gecersiz json: ${bloodtext.truncate_chars(text, 160u64)}", retry_after: retry_after })
+    }
+    ApiResult.Ok(j)
+}
+
+priv fn add_ct(move headers: Vec<(str, str)>) -> Vec<(str, str)> {
+    let has_ct = for h in headers { if std.text.lower(h.0) == "content-type" { break true } } else { false }
+    if has_ct { return headers }
+    let h = headers.clone()
+    let hh = h
+    hh.push(("Content-Type", "application/json"))
+    hh
+}
+
+priv fn encode_params(ps: Vec<(str, str)>) -> str {
+    let out = std.bytes.Bytes.new()
+    for i in 0..ps.len() {
+        if i > 0u64 { out.push_byte(38u8) }
+        out.push_str(percent_encode(ps[i].0))
+        out.push_byte(61u8)
+        out.push_str(percent_encode(ps[i].1))
+    }
+    out.to_str() ?? ""
+}
+
+priv fn percent_encode(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if is_unreserved(b) {
+            out.push_byte(b)
+        } else {
+            out.push_byte(37u8)
+            out.push_byte(hex(b >> 4u8))
+            out.push_byte(hex(b & 15u8))
+        }
+    }
+    out.to_str() ?? ""
+}
+
+priv fn is_unreserved(b: u8) -> bool {
+    (b >= 65u8 && b <= 90u8) || (b >= 97u8 && b <= 122u8) || (b >= 48u8 && b <= 57u8) ||
+    b == 45u8 || b == 46u8 || b == 95u8 || b == 126u8
+}
+
+priv fn hex(b: u8) -> u8 {
+    if b < 10u8 { 48u8 + b } else { 55u8 + b }
+}
+
+// ---------------- time range helpers ----------------
+
+priv fn time_brave(tr: str) -> Option<str> {
+    if tr == "day" { Option.Some("pd") }
+    else if tr == "week" { Option.Some("pw") }
+    else if tr == "month" { Option.Some("pm") }
+    else if tr == "year" { Option.Some("py") }
+    else { Option.None }
+}
+
+priv fn time_google(tr: str) -> Option<str> {
+    if tr == "day" { Option.Some("qdr:d") }
+    else if tr == "week" { Option.Some("qdr:w") }
+    else if tr == "month" { Option.Some("qdr:m") }
+    else if tr == "year" { Option.Some("qdr:y") }
+    else { Option.None }
+}
+
+priv fn time_tavily(tr: str) -> Option<str> {
+    if tr == "day" { Option.Some("day") }
+    else if tr == "week" { Option.Some("week") }
+    else if tr == "month" { Option.Some("month") }
+    else if tr == "year" { Option.Some("year") }
+    else { Option.None }
+}
+
+priv fn time_ddgs(tr: str) -> Option<str> {
+    if tr == "day" { Option.Some("d") }
+    else if tr == "week" { Option.Some("w") }
+    else if tr == "month" { Option.Some("m") }
+    else if tr == "year" { Option.Some("y") }
+    else { Option.None }
+}
+
+priv fn time_searxng(tr: str) -> Option<str> {
+    if tr == "day" { Option.Some("day") }
+    else if tr == "week" { Option.Some("week") }
+    else if tr == "month" { Option.Some("month") }
+    else if tr == "year" { Option.Some("year") }
+    else { Option.None }
+}
+
+priv fn time_days(tr: str) -> u64 {
+    if tr == "day" { 1u64 }
+    else if tr == "week" { 7u64 }
+    else if tr == "month" { 31u64 }
+    else if tr == "year" { 366u64 }
+    else { 0u64 }
+}
+
+// ---------------- request helpers ----------------
+
+pub fn req_n(name: str, n: u64) -> u64 {
+    let cap = provider_cap(name)
+    std.num.max(1u64, std.num.min(n, cap))
+}
+
+priv fn provider_cap(name: str) -> u64 {
+    for i in 0..API_ORDER.len() {
+        if API_ORDER[i] == name { return PROVIDER_MAX_N[i] }
+    }
+    bloodweb.core.SEARCH_MAX_N
+}
+
+pub fn opt_timeout(opts: SearchOpts) -> f64 {
+    let fallback = 12.0f64
+    let raw = opts.timeout_ms
+    if raw.is_some() { return std.num.max(1.0f64, (raw ?? 0u64).to_f64() / 1000.0f64) }
+    fallback
+}
+
+// ---------------- pack ----------------
+
+pub fn pack(engine: str, rows: Vec<(str, str, str, Option<str>)>, n: u64) -> Option<Vec<bloodjson.JVal>> {
+    if n == 0u64 { return Option.None }
+    let out = Vec.new<bloodjson.JVal>()
+    let seen = Vec.new<str>()
+    for r in rows {
+        let title = r.0
+        let url = r.1.trim()
+        let snippet = r.2
+        let pub = r.3
+        if !url.starts_with("http") { continue }
+        let k = bloodurl.url_key(url)
+        if seen.contains(k) { continue }
+        seen.push(k)
+        let item = bloodjson.obj()
+        bloodjson.obj_push(mut item, "title", bloodjson.strv(bloodtext.clip(title, 320u64)))
+        bloodjson.obj_push(mut item, "url", bloodjson.strv(url))
+        bloodjson.obj_push(mut item, "snippet", bloodjson.strv(bloodtext.clip(snippet, 320u64)))
+        bloodjson.obj_push(mut item, "engine", bloodjson.strv(engine.clone()))
+        if pub.is_some() {
+            let p = pub ?? ""
+            if p.len() > 0u64 { bloodjson.obj_push(mut item, "published_date", bloodjson.strv(bloodtext.clip(p, 40u64))) }
+        }
+        out.push(item)
+        if out.len() >= n { break }
+    }
+    if out.len() == 0u64 { Option.None } else { Option.Some(out) }
+}
+
+// ---------------- breaker ----------------
+
+pub fn provider_state(ctx: bloodweb.core.Ctx) -> bloodjson.JVal needs { std.sys.Fs } {
+    let v = bloodweb.cache.read_json(ctx, ctx.provider_cache.clone())
+    let .Some(vv) = v else { return bloodjson.obj() }
+    vv
+}
+
+pub fn provider_skip(ctx: bloodweb.core.Ctx, name: str) -> Option<str> needs { std.sys.Fs, std.sys.Clock } {
+    let st = provider_state(ctx)
+    let ent = bloodjson.get(st, name)
+    let .Some(e) = ent else { return Option.None }
+    let until = bloodjson.get_f64(e, "until")
+    let .Some(u) = until else { return Option.None }
+    if u > bloodweb.core.now_secs() {
+        return Option.Some(bloodjson.str_or(e, "reason", "cooldown"))
+    }
+    Option.None
+}
+
+pub fn provider_fail(ctx: bloodweb.core.Ctx, name: str, reason: str, exc: Option<ApiFailure>) -> bool needs { std.sys.Fs, std.sys.Clock } {
+    let st = provider_state(ctx)
+    let ent = bloodjson.get(st.clone(), name) ?? bloodjson.obj()
+    let now = bloodweb.core.now_secs()
+    let prev_fails = bloodjson.get_u64(ent, "fails") ?? 0u64
+    let fails = prev_fails + 1u64
+    let cd = if exc.is_some() {
+        let e = exc ?? ApiFailure { status: 0u64, body: "", retry_after: Option.None }
+        if api_error_permanent(e.status, e.body) {
+            bloodweb.core.PERMANENT_COOLDOWN
+        } else if e.retry_after.is_some() {
+            std.num.max(30u64, std.num.min(e.retry_after ?? 0u64, bloodweb.core.PERMANENT_COOLDOWN))
+        } else {
+            backoff(fails)
+        }
+    } else {
+        backoff(fails)
+    }
+    let r160 = bloodtext.truncate_chars(reason, 160u64)
+    let last_ok = bloodjson.get(ent, "last_ok_at")
+    let new_ent = bloodjson.obj()
+    bloodjson.obj_push(mut new_ent, "until", bloodjson.f64v(now + cd.to_f64()))
+    bloodjson.obj_push(mut new_ent, "reason", bloodjson.strv(r160.clone()))
+    bloodjson.obj_push(mut new_ent, "at", bloodjson.f64v(now))
+    bloodjson.obj_push(mut new_ent, "fails", bloodjson.u64v(fails))
+    bloodjson.obj_push(mut new_ent, "last_error", bloodjson.strv(r160))
+    bloodjson.obj_push(mut new_ent, "last_error_at", bloodjson.f64v(now))
+    bloodjson.obj_push(mut new_ent, "last_ok_at", last_ok ?? bloodjson.null())
+    let updated = bloodjson.obj()
+    for f in st.obj {
+        if f.key != name { bloodjson.obj_push(mut updated, f.key, f.val.clone()) }
+    }
+    bloodjson.obj_push(mut updated, name, new_ent)
+    bloodweb.cache.write_json(ctx, ctx.provider_cache.clone(), updated)
+}
+
+pub fn provider_ok(ctx: bloodweb.core.Ctx, name: str) -> bool needs { std.sys.Fs, std.sys.Clock } {
+    let st = provider_state(ctx)
+    let ent = bloodjson.get(st.clone(), name) ?? bloodjson.obj()
+    let now = bloodweb.core.now_secs()
+    let last_error = bloodjson.get(ent.clone(), "last_error")
+    let last_error_at = bloodjson.get(ent, "last_error_at")
+    let new_ent = bloodjson.obj()
+    bloodjson.obj_push(mut new_ent, "until", bloodjson.f64v(0.0f64))
+    bloodjson.obj_push(mut new_ent, "reason", bloodjson.strv(""))
+    bloodjson.obj_push(mut new_ent, "at", bloodjson.f64v(now))
+    bloodjson.obj_push(mut new_ent, "fails", bloodjson.u64v(0u64))
+    bloodjson.obj_push(mut new_ent, "last_ok_at", bloodjson.f64v(now))
+    bloodjson.obj_push(mut new_ent, "last_error", last_error ?? bloodjson.null())
+    bloodjson.obj_push(mut new_ent, "last_error_at", last_error_at ?? bloodjson.null())
+    let updated = bloodjson.obj()
+    for f in st.obj {
+        if f.key != name { bloodjson.obj_push(mut updated, f.key, f.val.clone()) }
+    }
+    bloodjson.obj_push(mut updated, name, new_ent)
+    bloodweb.cache.write_json(ctx, ctx.provider_cache.clone(), updated)
+}
+
+priv fn backoff(fails: u64) -> u64 {
+    let idx = std.num.min(fails - 1u64, 3u64)
+    bloodweb.core.PROVIDER_BACKOFF[idx]
+}
+
+// ---------------- providers ----------------
+
+pub fn api_brave(ctx: bloodweb.core.Ctx, q: str, n: u64, opts: SearchOpts) -> ProviderResult
+    needs { std.sys.Env, bloodtransport.Transport, std.sys.Clock, std.sys.Fs } {
+    let key = api_key("brave")
+    if key.is_none() { return ProviderResult.Ok(Option.None) }
+    let count = req_n("brave", n)
+    let params = Vec.new<(str, str)>()
+    params.push(("q", q.clone()))
+    params.push(("count", "${count}"))
+    params.push(("extra_snippets", "true"))
+    params.push(("text_decorations", "false"))
+    let tr = (opts.time_range ?? "").clone()
+    if tr.len() > 0u64 { let v = time_brave(tr); if v.is_some() { params.push(("freshness", v ?? "")) } }
+    let co = (opts.country ?? "").clone()
+    if co.len() > 0u64 { params.push(("country", co)) }
+    let lg = (opts.lang ?? "").clone()
+    if lg.len() > 0u64 { params.push(("search_lang", lg)) }
+    let h = Vec.new<(str, str)>()
+    h.push(("Accept", "application/json"))
+    h.push(("X-Subscription-Token", key ?? ""))
+    let j = bloodjson.obj()
+    let res = api_json(ctx, "GET", "https://api.search.brave.com/res/v1/web/search", h, params, j, opt_timeout(opts))
+    let data = match res {
+        .Ok(d) => d,
+        .Err(e) => return ProviderResult.Err(e),
+    }
+    let web = bloodjson.get(data, "web")
+    let webv = web ?? bloodjson.obj()
+    let results = bloodjson.get(webv, "results")
+    let rows = Vec.new<(str, str, str, Option<str>)>()
+    let resarr = (results ?? bloodjson.arr()).arr
+    for x in resarr {
+            let title = bloodjson.str_or(x, "title", "")
+            let url = bloodjson.str_or(x, "url", "")
+            let snippet = brave_snippet(x)
+            let page_age = bloodjson.str_or(x, "page_age", "")
+            rows.push((title, url, snippet, if page_age.len() > 0u64 { Option.Some(page_age) } else { Option.None }))
+        }
+    ProviderResult.Ok(pack("brave", rows, n))
+}
+
+priv fn brave_snippet(x: bloodjson.JVal) -> str {
+    let parts = std.bytes.Bytes.new()
+    let d = bloodjson.str_or(x, "description", "")
+    if d.len() > 0u64 { parts.push_str(d); parts.push_str(" ") }
+    let ex = bloodjson.get(x, "extra_snippets")
+    if ex.is_some() {
+        let exv = ex ?? bloodjson.arr()
+        for item in exv.arr {
+            let t = bloodjson.as_text(item)
+            if t.len() > 0u64 { parts.push_str(t); parts.push_str(" ") }
+        }
+    }
+    parts.to_str() ?? ""
+}
+
+pub fn api_serper(ctx: bloodweb.core.Ctx, q: str, n: u64, opts: SearchOpts) -> ProviderResult
+    needs { std.sys.Env, bloodtransport.Transport, std.sys.Clock, std.sys.Fs } {
+    let key = api_key("serper")
+    if key.is_none() { return ProviderResult.Ok(Option.None) }
+    let body = bloodjson.obj()
+    bloodjson.obj_push(mut body, "q", bloodjson.strv(q.clone()))
+    bloodjson.obj_push(mut body, "num", bloodjson.u64v(req_n("serper", n)))
+    let co = (opts.country ?? "").clone()
+    if co.len() > 0u64 { bloodjson.obj_push(mut body, "gl", bloodjson.strv(co)) }
+    let lg = (opts.lang ?? "").clone()
+    if lg.len() > 0u64 { bloodjson.obj_push(mut body, "hl", bloodjson.strv(lg)) }
+    let tr = (opts.time_range ?? "").clone()
+    if tr.len() > 0u64 { let v = time_google(tr); if v.is_some() { bloodjson.obj_push(mut body, "tbs", bloodjson.strv(v ?? "")) } }
+    let h = Vec.new<(str, str)>()
+    h.push(("X-API-KEY", key ?? ""))
+    let res = api_json(ctx, "POST", "https://google.serper.dev/search", h, Vec.new<(str, str)>(), body, opt_timeout(opts))
+    let data = match res {
+        .Ok(d) => d,
+        .Err(e) => return ProviderResult.Err(e),
+    }
+    let organic = bloodjson.get(data, "organic")
+    let rows = Vec.new<(str, str, str, Option<str>)>()
+    let orgarr = (organic ?? bloodjson.arr()).arr
+    for x in orgarr {
+            let title = bloodjson.str_or(x, "title", "")
+            let url = bloodjson.str_or(x, "link", "")
+            let snippet = bloodjson.str_or(x, "snippet", "")
+            rows.push((title, url, snippet, Option.None))
+        }
+    ProviderResult.Ok(pack("serper", rows, n))
+}
+
+pub fn api_exa(ctx: bloodweb.core.Ctx, q: str, n: u64, opts: SearchOpts) -> ProviderResult
+    needs { std.sys.Env, bloodtransport.Transport, std.sys.Clock, std.sys.Fs } {
+    let key = api_key("exa")
+    if key.is_none() { return ProviderResult.Ok(Option.None) }
+    let body = bloodjson.obj()
+    bloodjson.obj_push(mut body, "query", bloodjson.strv(q.clone()))
+    bloodjson.obj_push(mut body, "numResults", bloodjson.u64v(req_n("exa", n)))
+    bloodjson.obj_push(mut body, "type", bloodjson.strv("auto"))
+    let contents = bloodjson.obj()
+    bloodjson.obj_push(mut contents, "highlights", bloodjson.boolv(true))
+    let text = bloodjson.obj()
+    bloodjson.obj_push(mut text, "maxCharacters", bloodjson.u64v(300u64))
+    bloodjson.obj_push(mut contents, "text", text)
+    bloodjson.obj_push(mut body, "contents", contents)
+    let tr = (opts.time_range ?? "").clone()
+    if tr.len() > 0u64 {
+        let days = time_days(tr)
+        let start = format_date_ago(days)
+        bloodjson.obj_push(mut body, "startPublishedDate", bloodjson.strv(start))
+    }
+    let h = Vec.new<(str, str)>()
+    h.push(("x-api-key", key ?? ""))
+    let res = api_json(ctx, "POST", "https://api.exa.ai/search", h, Vec.new<(str, str)>(), body, opt_timeout(opts))
+    let data = match res {
+        .Ok(d) => d,
+        .Err(e) => return ProviderResult.Err(e),
+    }
+    let results = bloodjson.get(data, "results")
+    let rows = Vec.new<(str, str, str, Option<str>)>()
+    let resarr = (results ?? bloodjson.arr()).arr
+    for x in resarr {
+            let title = bloodjson.str_or(x, "title", "")
+            let url = bloodjson.str_or(x, "url", "")
+            let snippet = exa_snippet(x)
+            let pub = bloodjson.str_or(x, "publishedDate", "")
+            rows.push((title, url, snippet, if pub.len() > 0u64 { Option.Some(pub) } else { Option.None }))
+        }
+    ProviderResult.Ok(pack("exa", rows, n))
+}
+
+priv fn exa_snippet(x: bloodjson.JVal) -> str {
+    let h = bloodjson.get(x, "highlights")
+    if h.is_some() {
+        let arr = (h ?? bloodjson.arr()).arr
+        if arr.len() > 0u64 {
+            let out = std.bytes.Bytes.new()
+            for it in arr {
+                let t = bloodjson.as_text(it)
+                if t.len() > 0u64 { out.push_str(t); out.push_str(" ") }
+            }
+            let s = out.to_str() ?? ""
+            if s.len() > 0u64 { return s }
+        }
+        let t = bloodjson.as_text(h ?? bloodjson.arr())
+        if t.len() > 0u64 { return t }
+    }
+    let t = bloodjson.str_or(x, "text", "")
+    if t.len() > 0u64 { return t }
+    bloodjson.str_or(x, "summary", "")
+}
+
+priv fn format_date_ago(days: u64) -> str needs { std.sys.Clock } {
+    let now = bloodweb.core.now_secs()
+    let t = now - (days.to_f64() * 86400.0f64)
+    fmt_time(t.to_i64())
+}
+
+priv fn fmt_time(secs: i64) -> str {
+    let days = if secs >= 0i64 { secs / 86400i64 } else { (secs - 86399i64) / 86400i64 }
+    let rem = secs - days * 86400i64
+    let hh = rem / 3600i64
+    let mm = (rem - hh * 3600i64) / 60i64
+    let ss = rem - hh * 3600i64 - mm * 60i64
+    let z = days + 719468i64
+    let era = if z >= 0i64 { z } else { z - 146096i64 } / 146097i64
+    let doe = z - era * 146097i64
+    let yoe = (doe - doe / 1460i64 + doe / 36524i64 - doe / 146096i64) / 365i64
+    let y0 = yoe + era * 400i64
+    let doy = doe - (365i64 * yoe + yoe / 4i64 - yoe / 100i64)
+    let mp = (5i64 * doy + 2i64) / 153i64
+    let d = doy - (153i64 * mp + 2i64) / 5i64 + 1i64
+    let m0 = if mp < 10i64 { mp + 3i64 } else { mp - 9i64 }
+    let y = if m0 <= 2i64 { y0 + 1i64 } else { y0 }
+    let out = std.text.with_capacity(24u64)
+    std.text.push_u64(mut out, y.to_u64())
+    std.text.push(mut out, "-")
+    std.text.push_u64_pad_start(mut out, m0.to_u64(), 2u64 , std.text.Char('0'))
+    std.text.push(mut out, "-")
+    std.text.push_u64_pad_start(mut out, d.to_u64(), 2u64 , std.text.Char('0'))
+    std.text.push(mut out, "T")
+    std.text.push_u64_pad_start(mut out, hh.to_u64(), 2u64 , std.text.Char('0'))
+    std.text.push(mut out, ":")
+    std.text.push_u64_pad_start(mut out, mm.to_u64(), 2u64 , std.text.Char('0'))
+    std.text.push(mut out, ":")
+    std.text.push_u64_pad_start(mut out, ss.to_u64(), 2u64 , std.text.Char('0'))
+    std.text.push(mut out, ".000Z")
+    out
+}
+
+pub fn api_tavily(ctx: bloodweb.core.Ctx, q: str, n: u64, opts: SearchOpts) -> ProviderResult
+    needs { std.sys.Env, bloodtransport.Transport, std.sys.Clock, std.sys.Fs } {
+    let key = api_key("tavily")
+    if key.is_none() { return ProviderResult.Ok(Option.None) }
+    let body = bloodjson.obj()
+    bloodjson.obj_push(mut body, "query", bloodjson.strv(q.clone()))
+    bloodjson.obj_push(mut body, "max_results", bloodjson.u64v(req_n("tavily", n)))
+    bloodjson.obj_push(mut body, "search_depth", bloodjson.strv("basic"))
+    bloodjson.obj_push(mut body, "include_published_date", bloodjson.boolv(true))
+    let tr = (opts.time_range ?? "").clone()
+    if tr.len() > 0u64 { let v = time_tavily(tr); if v.is_some() { bloodjson.obj_push(mut body, "time_range", bloodjson.strv(v ?? "")) } }
+    let co = (opts.country ?? "").clone()
+    if co.len() > 0u64 { bloodjson.obj_push(mut body, "country", bloodjson.strv(co)) }
+    let h = Vec.new<(str, str)>()
+    h.push(("Authorization", "Bearer ${key ?? ""}"))
+    let res = api_json(ctx, "POST", "https://api.tavily.com/search", h, Vec.new<(str, str)>(), body, opt_timeout(opts))
+    let data = match res {
+        .Ok(d) => d,
+        .Err(e) => return ProviderResult.Err(e),
+    }
+    let results = bloodjson.get(data, "results")
+    let rows = Vec.new<(str, str, str, Option<str>)>()
+    let resarr = (results ?? bloodjson.arr()).arr
+    for x in resarr {
+            let title = bloodjson.str_or(x, "title", "")
+            let url = bloodjson.str_or(x, "url", "")
+            let snippet = bloodjson.str_or(x, "content", "")
+            let pub = bloodjson.str_or(x, "published_date", "")
+            rows.push((title, url, snippet, if pub.len() > 0u64 { Option.Some(pub) } else { Option.None }))
+        }
+    ProviderResult.Ok(pack("tavily", rows, n))
+}
+
+pub fn api_querit(ctx: bloodweb.core.Ctx, q: str, n: u64, opts: SearchOpts) -> ProviderResult
+    needs { std.sys.Env, bloodtransport.Transport, std.sys.Clock, std.sys.Fs } {
+    let key = api_key("querit")
+    if key.is_none() { return ProviderResult.Ok(Option.None) }
+    let body = bloodjson.obj()
+    bloodjson.obj_push(mut body, "query", bloodjson.strv(q.clone()))
+    bloodjson.obj_push(mut body, "q", bloodjson.strv(q.clone()))
+    bloodjson.obj_push(mut body, "limit", bloodjson.u64v(req_n("querit", n)))
+    bloodjson.obj_push(mut body, "top_k", bloodjson.u64v(req_n("querit", n)))
+    let h = Vec.new<(str, str)>()
+    h.push(("Authorization", "Bearer ${key ?? ""}"))
+    let res = api_json(ctx, "POST", "https://api.querit.ai/v1/search", h, Vec.new<(str, str)>(), body, opt_timeout(opts))
+    let data = match res {
+        .Ok(d) => d,
+        .Err(e) => return ProviderResult.Err(e),
+    }
+    let results = bloodjson.get(data, "results")
+    let rows = Vec.new<(str, str, str, Option<str>)>()
+    let resv = results ?? bloodjson.arr()
+    let result = bloodjson.get(resv, "result")
+    if result.is_some() {
+        for x in (result ?? bloodjson.arr()).arr {
+                let title = bloodjson.str_or(x, "title", "")
+                let url = bloodjson.str_or(x, "url", "")
+                let snippet = bloodjson.str_or(x, "snippet", "")
+                rows.push((title, url, snippet, Option.None))
+            }
+        }
+    ProviderResult.Ok(pack("querit", rows, n))
+}
+
+pub fn api_linkup(ctx: bloodweb.core.Ctx, q: str, n: u64, opts: SearchOpts) -> ProviderResult
+    needs { std.sys.Env, bloodtransport.Transport, std.sys.Clock, std.sys.Fs } {
+    let key = api_key("linkup")
+    if key.is_none() { return ProviderResult.Ok(Option.None) }
+    let body = bloodjson.obj()
+    bloodjson.obj_push(mut body, "q", bloodjson.strv(q.clone()))
+    bloodjson.obj_push(mut body, "depth", bloodjson.strv("standard"))
+    bloodjson.obj_push(mut body, "outputType", bloodjson.strv("searchResults"))
+    let h = Vec.new<(str, str)>()
+    h.push(("Authorization", "Bearer ${key ?? ""}"))
+    let res = api_json(ctx, "POST", "https://api.linkup.so/v1/search", h, Vec.new<(str, str)>(), body, opt_timeout(opts))
+    let data = match res {
+        .Ok(d) => d,
+        .Err(e) => return ProviderResult.Err(e),
+    }
+    let results = bloodjson.get(data, "results")
+    let rows = Vec.new<(str, str, str, Option<str>)>()
+    let resarr = (results ?? bloodjson.arr()).arr
+    for x in resarr {
+            let title0 = bloodjson.str_or(x, "name", "")
+            let title = if title0.len() > 0u64 { title0 } else { bloodjson.str_or(x, "title", "") }
+            let url = bloodjson.str_or(x, "url", "")
+            let snippet0 = bloodjson.str_or(x, "snippet", "")
+            let snippet = if snippet0.len() > 0u64 { snippet0 } else { bloodjson.str_or(x, "content", "") }
+            rows.push((title, url, snippet, Option.None))
+        }
+    ProviderResult.Ok(pack("linkup", rows, n))
+}
+
+pub fn api_firecrawl(ctx: bloodweb.core.Ctx, q: str, n: u64, opts: SearchOpts) -> ProviderResult
+    needs { std.sys.Env, bloodtransport.Transport, std.sys.Clock, std.sys.Fs } {
+    let key = api_key("firecrawl")
+    if key.is_none() { return ProviderResult.Ok(Option.None) }
+    let body = bloodjson.obj()
+    bloodjson.obj_push(mut body, "query", bloodjson.strv(q.clone()))
+    bloodjson.obj_push(mut body, "limit", bloodjson.u64v(req_n("firecrawl", n)))
+    let tr = (opts.time_range ?? "").clone()
+    if tr.len() > 0u64 { let v = time_google(tr); if v.is_some() { bloodjson.obj_push(mut body, "tbs", bloodjson.strv(v ?? "")) } }
+    let cats = firecrawl_categories()
+    if cats.len() > 0u64 { bloodjson.obj_push(mut body, "categories", jarr_str(cats)) }
+    let h = Vec.new<(str, str)>()
+    h.push(("Authorization", "Bearer ${key ?? ""}"))
+    let res = api_json(ctx, "POST", "https://api.firecrawl.dev/v2/search", h, Vec.new<(str, str)>(), body, opt_timeout(opts))
+    let data = match res {
+        .Ok(d) => d,
+        .Err(e) => return ProviderResult.Err(e),
+    }
+    let d = bloodjson.get(data, "data")
+    let arr = if d.is_some() {
+        let dv = d ?? bloodjson.obj()
+        if dv.kind == .Arr { dv.arr } else {
+            let w = bloodjson.get(dv, "web")
+            if w.is_some() { (w ?? bloodjson.arr()).arr } else { [] }
+        }
+    } else { [] }
+    let rows = Vec.new<(str, str, str, Option<str>)>()
+    for x in arr {
+        let title = bloodjson.str_or(x, "title", "")
+        let url = bloodjson.str_or(x, "url", "")
+        let snippet = bloodjson.str_or(x, "description", "")
+        let pub = bloodjson.str_or(x, "publishedTime", "")
+        rows.push((title, url, snippet, if pub.len() > 0u64 { Option.Some(pub) } else { Option.None }))
+    }
+    ProviderResult.Ok(pack("firecrawl", rows, n))
+}
+
+priv fn firecrawl_categories() -> Vec<str> needs { std.sys.Env } {
+    let raw = std.sys.Env.var_non_empty("WEBPY_FIRECRAWL_CATEGORIES") ?? ""
+    if raw.len() == 0u64 { return Vec.new<str>() }
+    let parts = std.text.split(raw, ",")
+    let out = Vec.new<str>()
+    for p in parts {
+        let c = p.trim()
+        if c.len() > 0u64 { out.push(c) }
+    }
+    out
+}
+
+priv fn jarr_str(xs: Vec<str>) -> bloodjson.JVal {
+    let a = bloodjson.arr()
+    for x in xs { bloodjson.arr_push(mut a, bloodjson.strv(x.clone())) }
+    a
+}
+
+// ---------------- free engines ----------------
+
+pub fn searxng_results(ctx: bloodweb.core.Ctx, q: str, n: u64, opts: SearchOpts) -> Option<Vec<bloodjson.JVal>>
+    needs { std.sys.Env, bloodtransport.Transport, std.sys.Clock, std.sys.Fs } {
+    if n == 0u64 { return Option.None }
+    let base = std.sys.Env.var_non_empty("SEARXNG_URL") ?? ""
+    if base.len() == 0u64 { return Option.None }
+    let base_trim = trim_end_slashes(base)
+    let url = "${base_trim}/search"
+    let params = Vec.new<(str, str)>()
+    params.push(("q", q.clone()))
+    params.push(("format", "json"))
+    let tr = (opts.time_range ?? "").clone()
+    if tr.len() > 0u64 { let v = time_searxng(tr); if v.is_some() { params.push(("time_range", v ?? "")) } }
+    let lg = (opts.lang ?? "").clone()
+    if lg.len() > 0u64 { params.push(("language", lg)) }
+    let res = api_json(ctx, "GET", url, Vec.new<(str, str)>(), params, bloodjson.obj(), opt_timeout(opts))
+    let .Ok(data) = res else { return Option.None }
+    let results = bloodjson.get(data, "results")
+    let rows = Vec.new<(str, str, str, Option<str>)>()
+    let resarr = (results ?? bloodjson.arr()).arr
+    for x in resarr {
+            let title = bloodjson.str_or(x, "title", "")
+            let url = bloodjson.str_or(x, "url", "")
+            let snippet0 = bloodjson.str_or(x, "content", "")
+            let snippet = if snippet0.len() > 0u64 { snippet0 } else { bloodjson.str_or(x, "snippet", "") }
+            let pub = bloodjson.str_or(x, "publishedDate", "")
+            rows.push((title, url, snippet, if pub.len() > 0u64 { Option.Some(pub) } else { Option.None }))
+        }
+    pack("searxng", rows, n)
+}
+
+pub fn ddg_results(ctx: bloodweb.core.Ctx, q: str, n: u64) -> Option<Vec<bloodjson.JVal>>
+    needs { bloodtransport.Transport, std.sys.Clock, std.sys.Fs } {
+    if n == 0u64 { return Option.None }
+    let form = std.bytes.of_str("q=${encode_plus(q)}&kl=wt-wt")
+    let req = bloodtransport.HttpRequest {
+        method: "POST",
+        url: "https://html.duckduckgo.com/html/",
+        headers: [("Content-Type", "application/x-www-form-urlencoded")],
+        body: form,
+        timeout_ms: (ctx.http_timeout * 1000.0f64).to_u64(),
+        max_bytes: ctx.max_bytes,
+        allow_private: false,
+        follow_redirects: true,
+        charset_hint: Option.None,
+    }
+    let resp = bloodtransport.Transport.request(req)
+    if resp.status != 200u64 { return Option.None }
+    let text = std.text.from_utf8(resp.body.clone()) ?? ""
+    let lower = std.text.lower(text)
+    let check_len = std.num.min(lower.len(), 3000u64)
+    if lower[0..check_len].contains("anomaly") { return Option.None }
+    parse_ddg_html(text, n)
+}
+
+pub fn bing_results(ctx: bloodweb.core.Ctx, q: str, n: u64) -> Option<Vec<bloodjson.JVal>>
+    needs { bloodtransport.Transport, std.sys.Clock, std.sys.Fs } {
+    if n == 0u64 { return Option.None }
+    let count = std.num.max(n, 10u64)
+    let params = Vec.new<(str, str)>()
+    params.push(("q", q.clone()))
+    params.push(("count", "${count}"))
+    let bing_url = "https://www.bing.com/search?${encode_params(params)}"
+    let req = bloodtransport.HttpRequest {
+        method: "GET",
+        url: bing_url,
+        headers: bloodweb.core.default_headers(),
+        body: Vec.new<u8>(),
+        timeout_ms: (ctx.http_timeout * 1000.0f64).to_u64(),
+        max_bytes: ctx.max_bytes,
+        allow_private: false,
+        follow_redirects: true,
+        charset_hint: Option.None,
+    }
+    let resp = bloodtransport.Transport.request(req)
+    if resp.status != 200u64 { return Option.None }
+    let text = std.text.from_utf8(resp.body.clone()) ?? ""
+    parse_bing_html(text, n)
+}
+
+pub fn ddgs_results(ctx: bloodweb.core.Ctx, q: str, n: u64, opts: SearchOpts) -> Option<Vec<bloodjson.JVal>> needs { std.sys.Stdio } {
+    bloodweb.core.debug(ctx, "ddgs yok: not installed")
+    Option.None
+}
+
+priv fn encode_plus(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b == 32u8 {
+            out.push_byte(43u8)
+        } else if is_unreserved(b) {
+            out.push_byte(b)
+        } else {
+            out.push_byte(37u8)
+            out.push_byte(hex(b >> 4u8))
+            out.push_byte(hex(b & 15u8))
+        }
+    }
+    out.to_str() ?? ""
+}
+
+// ---------------- HTML parsing for free engines ----------------
+
+priv fn trim_end_slashes(s: str) -> str {
+    let out = s.clone()
+    while out.ends_with("/") && out.len() > 0u64 { out = out[0..out.len()-1u64].clone() }
+    out
+}
+
+priv fn parse_ddg_html(html: str, n: u64) -> Option<Vec<bloodjson.JVal>> {
+    let rows = Vec.new<(str, str, str, Option<str>)>()
+    let pos: u64 = 0u64
+    while pos < html.len() {
+        let a_idx = find_at(html, "<a", pos)
+        if a_idx >= html.len() { break }
+        let class_idx = find_at(html, "class=\"result__a\"", a_idx)
+        if class_idx >= html.len() { pos = a_idx + 2u64; continue }
+        let href = extract_attr(html, a_idx, "href")
+        if href.len() == 0u64 { pos = a_idx + 2u64; continue }
+        let url = decode_uddg(href)
+        if url.len() == 0u64 { pos = a_idx + 2u64; continue }
+        let title = extract_text(html, a_idx, "</a>")
+        let snip = find_next_class_text(html, a_idx, "result__snippet")
+        rows.push((title, url, snip, Option.None))
+        pos = a_idx + 2u64
+        if rows.len() >= n { break }
+    }
+    pack("ddg-http", rows, n)
+}
+
+priv fn parse_bing_html(html: str, n: u64) -> Option<Vec<bloodjson.JVal>> {
+    let rows = Vec.new<(str, str, str, Option<str>)>()
+    let pos: u64 = 0u64
+    while pos < html.len() {
+        let li_idx = find_at(html, "<li", pos)
+        if li_idx >= html.len() { break }
+        let cls_idx = find_at(html, "class=\"b_algo\"", li_idx)
+        if cls_idx >= html.len() { pos = li_idx + 3u64; continue }
+        let a_idx = find_at(html, "<a", cls_idx)
+        if a_idx >= html.len() { pos = li_idx + 3u64; continue }
+        let href = extract_attr(html, a_idx, "href")
+        if href.len() == 0u64 || !href.starts_with("http") { pos = li_idx + 3u64; continue }
+        let url = bloodurl.bing_decode(href)
+        let title = extract_text(html, a_idx, "</a>")
+        let snip = find_next_class_text(html, a_idx, "b_caption")
+        rows.push((title, url, snip, Option.None))
+        pos = li_idx + 3u64
+        if rows.len() >= n { break }
+    }
+    pack("bing", rows, n)
+}
+
+priv fn find_at(s: str, pat: str, from: u64) -> u64 {
+    if from >= s.len() { return s.len() }
+    let sub = s[from..]
+    let i = std.text.find(sub, pat) ?? sub.len()
+    if i >= sub.len() { return s.len() }
+    from + i
+}
+
+priv fn extract_attr(s: str, start: u64, name: str) -> str {
+    let name_pat = "${name}=\""
+    let tag_end = find_at(s, ">", start)
+    let attr_start = find_at(s, name_pat, start)
+    if attr_start >= tag_end { return "" }
+    let val_start = attr_start + name_pat.len()
+    let val_end = find_at(s, "\"", val_start)
+    if val_end >= s.len() { return "" }
+    s[val_start..val_end].clone()
+}
+
+priv fn extract_text(s: str, start: u64, end_pat: str) -> str {
+    let end = find_at(s, end_pat, start)
+    let close = find_at(s, ">", start)
+    if end >= s.len() || close >= end { return "" }
+    s[close + 1u64..end].clone()
+}
+
+priv fn find_next_class_text(s: str, start: u64, cls: str) -> str {
+    let pat = "class=\"${cls}\""
+    let idx = find_at(s, pat, start)
+    if idx >= s.len() { return "" }
+    let tag_end = find_at(s, ">", idx)
+    let end = find_at(s, "</", tag_end)
+    if end >= s.len() { return "" }
+    s[tag_end + 1u64..end].clone()
+}
+
+priv fn decode_uddg(href: str) -> str {
+    let idx = std.text.find(href, "uddg=") ?? href.len()
+    if idx >= href.len() {
+        if href.starts_with("http") { return href.clone() }
+        return ""
+    }
+    let start = idx + 5u64
+    let rest = href[start..]
+    let end = std.text.find(rest, "&") ?? rest.len()
+    let enc = if end < rest.len() { rest[0..end].clone() } else { rest.clone() }
+    percent_decode(enc)
+}
+
+priv fn percent_decode(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let i: u64 = 0u64
+    while i < s.len() {
+        if s.byte(i) == 37u8 && i + 2u64 < s.len() {
+            let a = s.byte(i + 1u64)
+            let b = s.byte(i + 2u64)
+            let hi = hex_value(a)
+            let lo = hex_value(b)
+            if hi < 16u8 && lo < 16u8 {
+                out.push_byte((hi << 4u8) | lo)
+                i += 3u64
+                continue
+            }
+        }
+        out.push_byte(s.byte(i))
+        i += 1u64
+    }
+    out.to_str() ?? ""
+}
+
+priv fn hex_value(b: u8) -> u8 {
+    if b >= 48u8 && b <= 57u8 { b - 48u8 }
+    else if b >= 65u8 && b <= 70u8 { b - 55u8 }
+    else if b >= 97u8 && b <= 102u8 { b - 87u8 }
+    else { 255u8 }
+}

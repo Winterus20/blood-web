@@ -1,0 +1,782 @@
+namespace bloodweb.cli
+
+pub struct ArgError {
+    pub msg: str,
+}
+
+pub struct Args {
+    pub cmd: str = "",
+    pub query: str = "",
+    pub urls: Vec<str> = [],
+    pub rest: Vec<str> = [],
+    pub n: u64 = 8u64,
+    pub engine: str = "auto",
+    pub time_range: Option<str> = Option.None,
+    pub site: Option<str> = Option.None,
+    pub country: Option<str> = Option.None,
+    pub lang: Option<str> = Option.None,
+    pub deadline: f64 = 0.0f64,
+    pub json: bool = false,
+    pub debug: bool = false,
+    pub selector: Option<str> = Option.None,
+    pub remote: bool = true,
+    pub raw: bool = false,
+    pub links: bool = false,
+    pub links_limit: u64 = 80u64,
+    pub no_cache: bool = false,
+    pub max_chars: u64 = 20000u64,
+    pub workers: u64 = 4u64,
+    pub async_mode: bool = false,
+    pub robots: bool = false,
+    pub allow_private: bool = false,
+    pub output: Option<str> = Option.None,
+    pub live: bool = false,
+    pub cache_cmd: str = "",
+    pub which: str = "all",
+    pub expired: bool = false,
+}
+
+pub fn default_args() -> Args {
+    Args {
+        cmd: "",
+        query: "",
+        urls: [],
+        rest: [],
+        n: 8u64,
+        engine: "auto",
+        time_range: Option.None,
+        site: Option.None,
+        country: Option.None,
+        lang: Option.None,
+        deadline: 0.0f64,
+        json: false,
+        debug: false,
+        selector: Option.None,
+        remote: true,
+        raw: false,
+        links: false,
+        links_limit: 80u64,
+        no_cache: false,
+        max_chars: 20000u64,
+        workers: 4u64,
+        async_mode: false,
+        robots: false,
+        allow_private: false,
+        output: Option.None,
+        live: false,
+        cache_cmd: "",
+        which: "all",
+        expired: false,
+    }
+}
+
+// ---------------- arg helpers ----------------
+
+priv fn opt_name(tok: str) -> str {
+    let eq = tok.find("=") ?? tok.len()
+    tok[0..eq].clone()
+}
+
+priv fn opt_inline(tok: str) -> Option<str> {
+    let eq = tok.find("=") ?? tok.len()
+    if eq >= tok.len() { return Option.None }
+    Option.Some(tok[eq + 1u64..].clone())
+}
+
+priv fn take_val(args: Vec<str>, i: u64, inline: Option<str>, name: str) -> (str, u64) fails { ArgError } {
+    if inline is .Some(v) { return (v.clone(), i) }
+    if i + 1u64 >= args.len() { fail ArgError { msg: "deger gerekli: ${name}" } }
+    (args[i + 1u64].clone(), i + 1u64)
+}
+
+priv fn parse_nonneg(v: str, name: str) -> u64 fails { ArgError } {
+    let t = v.trim()
+    let n: i64 = try { std.num.parse_i64(t)? } catch {
+        std.Malformed { .. } => fail ArgError { msg: "${name}: tam sayi degil: ${v}" },
+        std.Overflow { .. } => fail ArgError { msg: "${name}: tam sayi degil: ${v}" },
+    }
+    if n < 0i64 { fail ArgError { msg: "${name}: negatif olamaz" } }
+    n.to_u64()
+}
+
+/// Python plain int for --workers/--links-limit: negative becomes 0 (batch/print clamp).
+priv fn parse_plain_int(v: str, name: str) -> u64 fails { ArgError } {
+    let t = v.trim()
+    let n: i64 = try { std.num.parse_i64(t)? } catch {
+        std.Malformed { .. } => fail ArgError { msg: "${name}: tam sayi degil: ${v}" },
+        std.Overflow { .. } => fail ArgError { msg: "${name}: tam sayi degil: ${v}" },
+    }
+    if n < 0i64 { return 0u64 }
+    n.to_u64()
+}
+
+priv fn parse_float_arg(v: str, name: str) -> f64 fails { ArgError } {
+    let t = v.trim()
+    let n: f64 = try { std.num.parse_f64(t)? } catch {
+        std.Malformed { .. } => fail ArgError { msg: "${name}: sayi degil: ${v}" },
+    }
+    n
+}
+
+priv fn valid_engine(e: str) -> bool {
+    for x in bloodweb.providers.SEARCH_ENGINES {
+        if x == e { return true }
+    }
+    false
+}
+
+priv fn valid_time(s: str) -> bool {
+    s == "day" || s == "week" || s == "month" || s == "year"
+}
+
+priv fn valid_which(s: str) -> bool {
+    s == "all" || s == "search" || s == "fetch" || s == "browse" || s == "providers"
+}
+
+priv fn flag_no_value(name: str, inline: Option<str>) -> () fails { ArgError } {
+    if inline.is_some() { fail ArgError { msg: "deger almayan secenek: ${name}" } }
+}
+
+// ---------------- parsers ----------------
+
+priv fn parse_search(args: Vec<str>) -> Args fails { ArgError } {
+    let a = default_args()
+    a.cmd = "search"
+    a.deadline = bloodweb.core.DEFAULT_SEARCH_DEADLINE
+    let q_set = false
+    let end_opts = false
+    let i: u64 = 1u64
+    while i < args.len() {
+        let tok = args[i].clone()
+        if !end_opts && tok == "--" {
+            end_opts = true
+            i += 1u64
+            continue
+        }
+        if !end_opts && tok.len() > 0u64 && tok.byte(0u64) == 45u8 {
+            let name = opt_name(tok.clone())
+            let inline = opt_inline(tok.clone())
+            if name == "--json" {
+                flag_no_value(name, inline)?
+                a.json = true
+            } else if name == "--debug" {
+                flag_no_value(name, inline)?
+                a.debug = true
+            } else if name == "-n" {
+                let r = take_val(args, i, inline, name)?
+                a.n = parse_nonneg(r.0, "-n")?
+                i = r.1
+            } else if name == "--engine" {
+                let r = take_val(args, i, inline, name)?
+                if !valid_engine(r.0) { fail ArgError { msg: "--engine: gecersiz secim: ${r.0}" } }
+                a.engine = r.0.clone()
+                i = r.1
+            } else if name == "--time" {
+                let r = take_val(args, i, inline, name)?
+                if !valid_time(r.0) { fail ArgError { msg: "--time: gecersiz secim: ${r.0}" } }
+                a.time_range = Option.Some(r.0.clone())
+                i = r.1
+            } else if name == "--site" {
+                let r = take_val(args, i, inline, name)?
+                a.site = Option.Some(r.0.clone())
+                i = r.1
+            } else if name == "--country" {
+                let r = take_val(args, i, inline, name)?
+                a.country = Option.Some(r.0.clone())
+                i = r.1
+            } else if name == "--lang" {
+                let r = take_val(args, i, inline, name)?
+                a.lang = Option.Some(r.0.clone())
+                i = r.1
+            } else if name == "--deadline" {
+                let r = take_val(args, i, inline, name)?
+                a.deadline = parse_float_arg(r.0, "--deadline")?
+                i = r.1
+            } else {
+                fail ArgError { msg: "bilinmeyen secenek: ${name}" }
+            }
+        } else {
+            if q_set { fail ArgError { msg: "beklenmeyen arguman: ${tok}" } }
+            a.query = tok.clone()
+            q_set = true
+        }
+        i += 1u64
+    }
+    if !q_set { fail ArgError { msg: "sorgu gerekli" } }
+    a
+}
+
+priv fn parse_fetch(args: Vec<str>) -> Args fails { ArgError } {
+    let a = default_args()
+    a.cmd = "fetch"
+    a.deadline = bloodweb.core.DEFAULT_FETCH_DEADLINE
+    let end_opts = false
+    let i: u64 = 1u64
+    while i < args.len() {
+        let tok = args[i].clone()
+        if !end_opts && tok == "--" {
+            end_opts = true
+            i += 1u64
+            continue
+        }
+        if !end_opts && tok.len() > 0u64 && tok.byte(0u64) == 45u8 {
+            let name = opt_name(tok.clone())
+            let inline = opt_inline(tok.clone())
+            if name == "--json" {
+                flag_no_value(name, inline)?
+                a.json = true
+            } else if name == "--debug" {
+                flag_no_value(name, inline)?
+                a.debug = true
+            } else if name == "--no-remote" {
+                flag_no_value(name, inline)?
+                a.remote = false
+            } else if name == "--raw" {
+                flag_no_value(name, inline)?
+                a.raw = true
+            } else if name == "--links" {
+                flag_no_value(name, inline)?
+                a.links = true
+            } else if name == "--no-cache" {
+                flag_no_value(name, inline)?
+                a.no_cache = true
+            } else if name == "--async" {
+                flag_no_value(name, inline)?
+                a.async_mode = true
+            } else if name == "--robots" {
+                flag_no_value(name, inline)?
+                a.robots = true
+            } else if name == "--allow-private" {
+                flag_no_value(name, inline)?
+                a.allow_private = true
+            } else if name == "--selector" {
+                let r = take_val(args, i, inline, name)?
+                a.selector = Option.Some(r.0.clone())
+                i = r.1
+            } else if name == "--links-limit" {
+                let r = take_val(args, i, inline, name)?
+                a.links_limit = parse_plain_int(r.0, "--links-limit")?
+                i = r.1
+            } else if name == "--max-chars" {
+                let r = take_val(args, i, inline, name)?
+                a.max_chars = parse_nonneg(r.0, "--max-chars")?
+                i = r.1
+            } else if name == "--workers" {
+                let r = take_val(args, i, inline, name)?
+                a.workers = parse_plain_int(r.0, "--workers")?
+                i = r.1
+            } else if name == "--deadline" {
+                let r = take_val(args, i, inline, name)?
+                a.deadline = parse_float_arg(r.0, "--deadline")?
+                i = r.1
+            } else if name == "-o" || name == "--output" {
+                let r = take_val(args, i, inline, name)?
+                a.output = Option.Some(r.0.clone())
+                i = r.1
+            } else {
+                fail ArgError { msg: "bilinmeyen secenek: ${name}" }
+            }
+        } else {
+            a.urls.push(tok.clone())
+        }
+        i += 1u64
+    }
+    if a.urls.len() == 0u64 { fail ArgError { msg: "en az bir URL gerekli" } }
+    a
+}
+
+priv fn parse_doctor(args: Vec<str>) -> Args fails { ArgError } {
+    let a = default_args()
+    a.cmd = "doctor"
+    let i: u64 = 1u64
+    while i < args.len() {
+        let tok = args[i].clone()
+        if tok.len() > 0u64 && tok.byte(0u64) == 45u8 {
+            let name = opt_name(tok.clone())
+            let inline = opt_inline(tok.clone())
+            if name == "--json" {
+                flag_no_value(name, inline)?
+                a.json = true
+            } else if name == "--debug" {
+                flag_no_value(name, inline)?
+                a.debug = true
+            } else if name == "--live" {
+                flag_no_value(name, inline)?
+                a.live = true
+            } else {
+                fail ArgError { msg: "bilinmeyen secenek: ${name}" }
+            }
+        } else {
+            fail ArgError { msg: "beklenmeyen arguman: ${tok}" }
+        }
+        i += 1u64
+    }
+    a
+}
+
+priv fn parse_cache(args: Vec<str>) -> Args fails { ArgError } {
+    let a = default_args()
+    a.cmd = "cache"
+    let cmd_set = false
+    let end_opts = false
+    let i: u64 = 1u64
+    while i < args.len() {
+        let tok = args[i].clone()
+        if !cmd_set {
+            if !end_opts && (tok == "--debug") {
+                a.debug = true
+                i += 1u64
+                continue
+            }
+            if tok == "stats" || tok == "clear" {
+                a.cache_cmd = tok.clone()
+                cmd_set = true
+                i += 1u64
+                continue
+            }
+            fail ArgError { msg: "cache alt komutu gerekli: stats|clear (bulunan: ${tok})" }
+        }
+        if !end_opts && tok == "--" {
+            end_opts = true
+            i += 1u64
+            continue
+        }
+        if !end_opts && tok.len() > 0u64 && tok.byte(0u64) == 45u8 {
+            let name = opt_name(tok.clone())
+            let inline = opt_inline(tok.clone())
+            if name == "--json" {
+                flag_no_value(name, inline)?
+                a.json = true
+            } else if name == "--debug" {
+                flag_no_value(name, inline)?
+                a.debug = true
+            } else if name == "--expired" && a.cache_cmd == "clear" {
+                flag_no_value(name, inline)?
+                a.expired = true
+            } else {
+                fail ArgError { msg: "bilinmeyen secenek: ${name}" }
+            }
+        } else {
+            if a.cache_cmd == "clear" {
+                if !valid_which(tok) { fail ArgError { msg: "gecersiz secim: ${tok}" } }
+                a.which = tok.clone()
+            } else {
+                fail ArgError { msg: "beklenmeyen arguman: ${tok}" }
+            }
+        }
+        i += 1u64
+    }
+    if !cmd_set { fail ArgError { msg: "cache alt komutu gerekli: stats|clear" } }
+    a
+}
+
+/// Hand-rolled argparse equivalent; errors are values (CLI maps them to exit 2).
+pub fn parse_args(args: Vec<str>) -> Args fails { ArgError } {
+    if args.len() == 0u64 { fail ArgError { msg: "komut gerekli: search|fetch|render|doctor|cache" } }
+    let cmd = args[0].clone()
+    if cmd == "search" { return parse_search(args)? }
+    if cmd == "fetch" { return parse_fetch(args)? }
+    if cmd == "doctor" { return parse_doctor(args)? }
+    if cmd == "cache" { return parse_cache(args)? }
+    if cmd == "render" {
+        let a = default_args()
+        a.cmd = "render"
+        let start: u64 = if args.len() > 1u64 && args[1].clone() == "--" { 2u64 } else { 1u64 }
+        let i = start
+        while i < args.len() {
+            a.rest.push(args[i].clone())
+            i += 1u64
+        }
+        return a
+    }
+    fail ArgError { msg: "bilinmeyen komut: ${cmd}" }
+}
+
+// ---------------- formatting ----------------
+
+priv fn j_truthy(v: bloodjson.JVal) -> bool {
+    match v.kind {
+        .Null => false,
+        .Bool => v.b,
+        .U64 => v.u != 0u64,
+        .I64 => v.i != 0i64,
+        .F64 => v.f != 0.0f64,
+        .Str => v.s.len() > 0u64,
+        .Arr => v.arr.len() > 0u64,
+        .Obj => v.obj.len() > 0u64,
+    }
+}
+
+priv fn field_truthy(v: bloodjson.JVal, key: str) -> bool {
+    let f = bloodjson.get(v.clone(), key)
+    match f {
+        .None => false,
+        .Some(x) => j_truthy(x),
+    }
+}
+
+priv fn field_text(v: bloodjson.JVal, key: str, fallback: str) -> str {
+    let f = bloodjson.get(v.clone(), key)
+    match f {
+        .None => fallback,
+        .Some(x) => if x.kind == .Null { "None" } else { bloodjson.as_text(x) },
+    }
+}
+
+priv fn field_or_empty(v: bloodjson.JVal, key: str) -> str {
+    let f = bloodjson.get(v.clone(), key)
+    match f {
+        .None => "",
+        .Some(x) => if j_truthy(x) { bloodjson.as_text(x) } else { "" },
+    }
+}
+
+priv fn info_of(r: bloodjson.JVal) -> bloodjson.JVal {
+    let i = bloodjson.get(r, "info")
+    match i {
+        .Some(x) => if x.kind == .Obj { x } else { bloodjson.obj() },
+        .None => bloodjson.obj(),
+    }
+}
+
+priv fn result_ok_count(results: Vec<bloodjson.JVal>) -> u64 {
+    let n = 0u64
+    for r in results {
+        if bloodweb.fetch.result_ok(r.clone()) { n += 1u64 }
+    }
+    n
+}
+
+/// Python `_exit_code`: 0 all ok, 2 none, 3 some.
+pub fn exit_code(results: Vec<bloodjson.JVal>) -> u64 {
+    if results.len() == 0u64 { return 0u64 }
+    let oks = result_ok_count(results.clone())
+    if oks == results.len() { return 0u64 }
+    if oks == 0u64 { return 2u64 }
+    3u64
+}
+
+/// Exact `_print_results` text (no extra trailing newline added by caller).
+pub fn format_results(results: Vec<bloodjson.JVal>, max_chars: u64, links: bool,
+                      links_limit: u64, debug: bool, max_bytes: u64) -> str {
+    let out = ""
+    for n_ in 0..results.len() {
+        let r = results[n_].clone()
+        let inf = info_of(r.clone())
+        let title = field_or_empty(r.clone(), "title")
+        let url = field_text(r.clone(), "url", "")
+        let engine = field_or_empty(r.clone(), "engine")
+        let status = field_text(inf.clone(), "status", "")
+        let head = "# ${title}\nURL: ${url} | engine: ${engine} | status: ${status}"
+        if field_truthy(r.clone(), "cached") { head.push(" | cached") }
+        if field_truthy(r.clone(), "revalidated") { head.push(" | revalidated") }
+        if field_truthy(r.clone(), "stale") { head.push(" | STALE") }
+        out.push(head)
+        out.push("\n")
+        out.push("\n")
+        let text0 = field_or_empty(r.clone(), "text")
+        let txt = if max_chars > 0u64 { bloodtext.truncate_chars(text0.clone(), max_chars) } else { text0.clone() }
+        out.push(txt)
+        out.push("\n")
+        if field_truthy(r.clone(), "stale") {
+            out.push("\n[bilgi] Guncel icerik getirilemedi; bayat cache kullanildi.\n")
+        }
+        if field_truthy(inf.clone(), "needs_browser") {
+            out.push("\n[bilgi] Yerel HTTP/API ile acilamadi (JS/engel). Browser-use icin: browser_use.py render URL\n")
+        }
+        if field_truthy(inf.clone(), "challenge") {
+            out.push("\n[bilgi] Challenge/guvenlik dogrulamasi tespit edildi; icerik guvenilir olmayabilir.\n")
+        }
+        if field_truthy(inf.clone(), "not_found") {
+            out.push("\n[bilgi] Sayfa bulunamadi (404/410); browser denemeyin.\n")
+        }
+        if bloodjson.get_bool(inf.clone(), "selector_found") == Option.Some(false) {
+            out.push("\n[bilgi] CSS selector eslesmedi; tam sayfa metni donduruldu.\n")
+        }
+        if field_truthy(inf.clone(), "remote_skipped") {
+            out.push("\n[bilgi] Uzak API atlandi (")
+            out.push(field_or_empty(inf.clone(), "remote_skipped"))
+            out.push(" modu).\n")
+        }
+        if field_truthy(inf.clone(), "size_capped") {
+            out.push("\n[bilgi] Yanit boyut siniri (")
+            out.push("${max_bytes / 1024u64}")
+            out.push(" KB); ilk kisim kullanildi.\n")
+        }
+        if field_truthy(inf.clone(), "unsupported") {
+            out.push("\n[bilgi] Desteklenmeyen icerik turu: ")
+            out.push(field_or_empty(inf.clone(), "unsupported"))
+            out.push("\n")
+        }
+        if field_truthy(inf.clone(), "error") {
+            out.push("\n[hata] ")
+            out.push(field_or_empty(inf.clone(), "error"))
+            out.push("\n")
+        }
+        if field_truthy(r.clone(), "truncated") {
+            out.push("\n[bilgi] Metin kirpildi: ${max_chars}/")
+            out.push(field_text(r.clone(), "chars", "None"))
+            out.push(" karakter (--max-chars 0 = sinirsiz)\n")
+        }
+        if links && field_truthy(r.clone(), "links") {
+            let lv_opt = bloodjson.get(r.clone(), "links")
+            if lv_opt is .Some(lv) && lv.kind == .Arr {
+                let total = lv.arr.len()
+                let lim = if links_limit > 0u64 { links_limit } else { total }
+                let shown = std.num.min(lim, total)
+                out.push("\n## Linkler (${total}, gosterilen ${shown}):\n")
+                for j in 0..shown {
+                    let x = lv.arr[j].clone()
+                    let raw_text = field_text(x.clone(), "text", "")
+                    let sliced = bloodtext.truncate_chars(raw_text.clone(), 50u64)
+                    let clen = bloodtext.char_len(sliced.clone())
+                    let line = "  "
+                    line.push(sliced)
+                    if clen < 50u64 {
+                        for _ in 0..(50u64 - clen) { line.push(" ") }
+                    }
+                    line.push(" -> ")
+                    line.push(field_text(x, "url", ""))
+                    out.push(line)
+                    out.push("\n")
+                }
+            }
+        }
+        if debug && field_truthy(r.clone(), "attempts") {
+            let av_opt = bloodjson.get(r.clone(), "attempts")
+            if av_opt is .Some(av) && av.kind == .Arr && av.arr.len() > 0u64 {
+                out.push("\n## Denemeler:\n")
+                for at in av.arr {
+                    out.push("  ")
+                    out.push(bloodjson.dump(at.clone()))
+                    out.push("\n")
+                }
+            }
+        }
+        if results.len() > 1u64 && n_ < results.len() - 1u64 {
+            out.push("\n")
+            for _ in 0..70u64 { out.push("=") }
+            out.push("\n")
+            out.push("\n")
+        }
+    }
+    out
+}
+
+pub fn format_cache_stats(st: bloodjson.JVal) -> str {
+    let out = ""
+    if st.kind == .Obj {
+        for f in st.obj {
+            let s = f.val.clone()
+            let line = bloodweb.doctor.pad_right(f.key.clone(), 6u64)
+            line.push(" ")
+            line.push(field_text(s.clone(), "files", "0"))
+            line.push(" dosya, ")
+            let bytes = bloodjson.get_u64(s.clone(), "bytes") ?? 0u64
+            line.push(bloodweb.doctor.format_kb(bytes))
+            line.push(" KB, taze=")
+            line.push(field_text(s.clone(), "fresh", "0"))
+            line.push(", expired=")
+            line.push(field_text(s.clone(), "expired", "0"))
+            line.push(", bos=")
+            line.push(field_text(s, "empty", "0"))
+            out.push(line)
+            out.push("\n")
+        }
+    }
+    out
+}
+
+pub fn format_cache_clear(r: bloodjson.JVal) -> str {
+    let out = "silindi: "
+    if r.kind == .Obj {
+        for i in 0..r.obj.len() {
+            if i > 0u64 { out.push(", ") }
+            out.push(r.obj[i].key.clone())
+            out.push("=")
+            out.push(bloodjson.as_text(r.obj[i].val.clone()))
+        }
+    }
+    out.push("\n")
+    out
+}
+
+// ---------------- IO / context ----------------
+
+priv fn out_str(s: str) needs { std.sys.Stdio } {
+    let _ = try { std.sys.Stdio.write_out(std.bytes.of_str(s.clone()))? } catch {
+        std.sys.IoError { .. } => (),
+    }
+}
+
+priv fn out_line(s: str) needs { std.sys.Stdio } {
+    let line = s.clone()
+    line.push("\n")
+    out_str(line)
+}
+
+priv fn err_str(s: str) needs { std.sys.Stdio } {
+    let _ = try { std.sys.Stdio.write_err_bytes(std.bytes.of_str(s.clone()))? } catch {
+        std.sys.IoError { .. } => (),
+    }
+}
+
+pub fn ctx_with_debug(ctx: bloodweb.core.Ctx, dbg: bool) -> bloodweb.core.Ctx {
+    bloodweb.core.Ctx {
+        cache_root: ctx.cache_root.clone(),
+        search_cache: ctx.search_cache.clone(),
+        fetch_cache: ctx.fetch_cache.clone(),
+        browse_cache: ctx.browse_cache.clone(),
+        provider_cache: ctx.provider_cache.clone(),
+        prune_mark: ctx.prune_mark.clone(),
+        debug: dbg,
+        max_bytes: ctx.max_bytes,
+        cache_max_bytes: ctx.cache_max_bytes,
+        http_timeout: ctx.http_timeout,
+        cffi_timeout: ctx.cffi_timeout,
+        api_timeout: ctx.api_timeout,
+        remote_timeout: ctx.remote_timeout,
+    }
+}
+
+priv fn status_to_code(st: std.sys.Exit) -> u64 {
+    match st {
+        .Code { code } => code.to_u64(),
+        .Signal { number } => 128u64 + number.to_u64(),
+        .Unknown => 1u64,
+    }
+}
+
+// ---------------- run ----------------
+
+/// CLI entry: implements `web.py main(argv)` semantics and returns the exit code.
+pub fn run(args: Vec<str>, ctx: bloodweb.core.Ctx) -> u64
+    needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, std.sys.Clock,
+            std.sys.Process, std.sys.Dns, bloodtransport.Transport } {
+    let a = try { parse_args(args.clone())? } catch {
+        ArgError { msg } => {
+            err_str("web.py: ${msg}\n")
+            return 2u64
+        },
+    }
+    let ctx2 = ctx_with_debug(ctx, a.debug)
+
+    if a.cmd == "search" {
+        let res = bloodweb.search.search(ctx2, a.query.clone(), a.n, a.engine.clone(),
+            a.time_range.clone(), a.site.clone(), a.country.clone(), a.lang.clone(), a.deadline)
+        let jarr = bloodjson.arrv(res.clone())
+        out_line(bloodjson.dump_indent(jarr, 1u64))
+        if res.len() == 0u64 {
+            err_str("web.py: sonuc yok. --debug ile saglayici denemelerini gorebilirsin.\n")
+            return 2u64
+        }
+        return 0u64
+    }
+
+    if a.cmd == "render" {
+        let script = std.sys.Env.var_non_empty("BLOODWEB_BROWSER_USE_SCRIPT")
+            ?? "/root/.freehand/tools/browser_use.py"
+        let exists = std.sys.Fs.exists(script.clone()) ?? false
+        if !exists {
+            err_str("browser_use.py bulunamadi: ${script}\n")
+            return 2u64
+        }
+        let py = std.sys.Env.var_non_empty("BLOODWEB_BROWSER_USE")
+            ?? "/root/.freehand/tools/.venv/bin/python"
+        let argv = Vec.new<str>()
+        argv.push(py.clone())
+        argv.push(script.clone())
+        argv.push("render")
+        for x in a.rest.clone() { argv.push(x.clone()) }
+        let cmd = std.sys.Command {
+            program: py.clone(),
+            args: argv,
+            cwd: "",
+            stdout: std.sys.Stream.Inherit,
+            stderr: std.sys.Stream.Inherit,
+            timeout_ns: 0u64,
+        }
+        let out_opt: Option<std.sys.Output> = try { Option.Some(std.sys.Process.run_status(cmd)?) } catch {
+            std.sys.IoError { .. } => Option.None,
+        }
+        match out_opt {
+            .Some(o) => return status_to_code(o.status),
+            .None => {
+                err_str("web.py: browser_use.py baslatilamadi\n")
+                return 1u64
+            },
+        }
+    }
+
+    if a.cmd == "doctor" {
+        let d = bloodweb.doctor.doctor(ctx2, a.live)
+        if a.json {
+            out_line(bloodjson.dump_indent(d, 1u64))
+        } else {
+            out_str(bloodweb.doctor.format_doctor(d))
+        }
+        return 0u64
+    }
+
+    if a.cmd == "cache" {
+        if a.cache_cmd == "stats" {
+            let st = bloodweb.cache.cache_stats(ctx2)
+            if a.json {
+                out_line(bloodjson.dump_indent(st, 1u64))
+            } else {
+                out_str(format_cache_stats(st))
+            }
+        } else {
+            let r = bloodweb.cache.cache_clear(ctx2, a.which.clone(), a.expired)
+            if a.json {
+                out_line(bloodjson.dump(r))
+            } else {
+                out_str(format_cache_clear(r))
+            }
+        }
+        return 0u64
+    }
+
+    // fetch
+    let results = if a.async_mode {
+        bloodweb.batch.run_batch_async(ctx2, a.urls.clone(), a.max_chars, a.selector.clone(),
+            a.raw, a.remote, a.links, !a.no_cache, a.workers, a.deadline,
+            a.allow_private, a.robots)
+    } else {
+        bloodweb.batch.run_batch(ctx2, a.urls.clone(), a.max_chars, a.selector.clone(),
+            a.raw, a.remote, a.links, !a.no_cache, a.workers, a.deadline,
+            a.allow_private, a.robots)
+    }
+    let out_j = if results.len() == 1u64 {
+        results[0u64].clone()
+    } else {
+        bloodjson.arrv(results.clone())
+    }
+    if a.json {
+        out_line(bloodjson.dump(out_j.clone()))
+    } else {
+        out_str(format_results(results.clone(), a.max_chars, a.links, a.links_limit,
+            a.debug, ctx2.max_bytes))
+    }
+    if a.output is .Some(out_path) {
+        let text = bloodjson.dump_indent(out_j.clone(), 1u64)
+        let wrote = try {
+            std.sys.Fs.write_atomic(out_path.clone(), std.bytes.of_str(text.clone()))?
+            true
+        } catch {
+            std.sys.IoError { kind, .. } => {
+                err_str("web.py: ${out_path} yazilamadi: ${std.sys.IoKind.message(kind)}\n")
+                false
+            },
+        }
+        if !wrote { return 4u64 }
+        err_str("\n[kaydedildi] ${out_path}\n")
+    }
+    let code = exit_code(results.clone())
+    if code != 0u64 {
+        let n_ok = result_ok_count(results.clone())
+        err_str("web.py: ${results.len() - n_ok}/${results.len()} URL basarisiz (exit ${code})\n")
+        return code
+    }
+    0u64
+}

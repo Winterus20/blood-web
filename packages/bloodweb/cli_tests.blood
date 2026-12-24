@@ -1,0 +1,697 @@
+namespace bloodweb.cli_tests
+
+// ---------------- helpers ----------------
+
+priv layer NoNet: bloodtransport.Transport {
+    fn request(req: bloodtransport.HttpRequest) -> bloodtransport.HttpResponse {
+        bloodtransport.HttpResponse { status: 0u64, error: Option.Some("no net in tests") }
+    }
+}
+
+priv layer FixedNet(move response: bloodtransport.HttpResponse): bloodtransport.Transport {
+    fn request(req: bloodtransport.HttpRequest) -> bloodtransport.HttpResponse {
+        response.clone()
+    }
+}
+
+priv layer FakeStdio(move out_cap: Shared<Mutex<Vec<u8>>>,
+                     move err_cap: Shared<Mutex<Vec<u8>>>): std.sys.Stdio {
+    fn read_in(mut into: std.bytes.Bytes) -> u64 fails { std.sys.IoError } { 0u64 }
+    fn write_out(bytes: [u8]) fails { std.sys.IoError } {
+        out_cap.with_mutex { mut xs => xs.push_bytes(bytes) }
+    }
+    fn write_err_bytes(bytes: [u8]) fails { std.sys.IoError } {
+        err_cap.with_mutex { mut xs => xs.push_bytes(bytes) }
+    }
+    fn eprintln(s: str) {
+        err_cap.with_mutex { mut xs => { xs.push_bytes(std.bytes.of_str(s.clone())); xs.push_byte(10u8) } }
+    }
+    fn is_tty(fd: i32) -> bool { false }
+}
+
+priv fn bytes_str(b: Vec<u8>) -> str {
+    try { std.text.from_utf8(b)? } catch { std.Malformed { .. } => "" }
+}
+
+priv fn repeat_str(s: str, n: u64) -> str {
+    let out = ""
+    for _ in 0..n { out.push(s) }
+    out
+}
+
+priv fn make_env(pairs: Vec<(str, str)>) -> std.sys.EnvPatch {
+    let p = std.sys.EnvPatch.new()
+        .unset("BRAVE_API_KEY")
+        .unset("BRAVE_SEARCH_API_KEY")
+        .unset("SERPER_API_KEY")
+        .unset("EXA_API_KEY")
+        .unset("TAVILY_API_KEY")
+        .unset("QUERIT_API_KEY")
+        .unset("LINKUP_API_KEY")
+        .unset("FIRECRAWL_API_KEY")
+        .unset("SEARXNG_URL")
+        .unset("WEBPY_API_ORDER")
+        .unset("WEBPY_ALLOW_PRIVATE")
+        .unset("BLOODWEB_BROWSER_USE")
+        .unset("BLOODWEB_BROWSER_USE_SCRIPT")
+    for kv in pairs {
+        p = p.set(kv.0, kv.1) ?? std.sys.EnvPatch.new()
+    }
+    p
+}
+
+priv fn parse_ok(argv: Vec<str>) -> Option<bloodweb.cli.Args> {
+    try { Option.Some(bloodweb.cli.parse_args(argv)?) } catch {
+        bloodweb.cli.ArgError { .. } => Option.None,
+    }
+}
+
+priv fn parse_fails(argv: Vec<str>) -> bool {
+    try { let _ = bloodweb.cli.parse_args(argv)?; false } catch {
+        bloodweb.cli.ArgError { .. } => true,
+    }
+}
+
+priv fn res_obj(url: str, title: str, text: str, engine: str, info: bloodjson.JVal) -> bloodjson.JVal {
+    let r = bloodjson.obj()
+    bloodjson.obj_push(mut r, "url", bloodjson.strv(url.clone()))
+    bloodjson.obj_push(mut r, "title", bloodjson.strv(title.clone()))
+    bloodjson.obj_push(mut r, "text", bloodjson.strv(text.clone()))
+    bloodjson.obj_push(mut r, "engine", bloodjson.strv(engine.clone()))
+    bloodjson.obj_push(mut r, "info", info.clone())
+    r
+}
+
+priv fn ok_result(url: str, text: str) -> bloodjson.JVal {
+    let info = bloodjson.obj()
+    bloodjson.obj_push(mut info, "status", bloodjson.u64v(200u64))
+    let r = res_obj(url, "T", text, "httpx", info)
+    bloodjson.obj_push(mut r, "api", bloodjson.arr())
+    bloodjson.obj_push(mut r, "links", bloodjson.arr())
+    bloodjson.obj_push(mut r, "attempts", bloodjson.arr())
+    r
+}
+
+// ---------------- parser tests ----------------
+
+test "parse search defaults and flags" {
+    let a = parse_ok(["search", "sorgu"]) ?? bloodweb.cli.default_args()
+    assert a.cmd == "search"
+    assert a.engine == "auto"
+    assert a.n == 8u64
+    assert !a.json
+    assert !a.debug
+    assert a.deadline == 60.0f64
+
+    let a2 = parse_ok(["search", "sorgu", "-n", "3", "--engine", "ddg-http", "--json", "--debug"]) ?? bloodweb.cli.default_args()
+    assert a2.engine == "ddg-http"
+    assert a2.n == 3u64
+    assert a2.json
+    assert a2.debug
+
+    for eng in ["auto", "all", "brave", "serper", "exa", "tavily", "querit", "linkup",
+                "firecrawl", "ddgs", "searxng", "ddg-http", "bing"] {
+        let ax = parse_ok(["search", "q", "--engine", eng.clone()]) ?? bloodweb.cli.default_args()
+        assert ax.engine == eng
+    }
+    // --opt=value form
+    let aeq = parse_ok(["search", "q", "--engine=bing", "-n=5"]) ?? bloodweb.cli.default_args()
+    assert aeq.engine == "bing"
+    assert aeq.n == 5u64
+
+    assert parse_fails(["search", "q", "--engine", "ddg"])
+    assert parse_fails(["search"])
+    assert parse_fails(["search", "q", "--nope"])
+    assert parse_fails(["bogus"])
+    assert parse_fails([])
+}
+
+test "parse fetch defaults and flags" {
+    let a = parse_ok(["fetch", "https://x.test/1", "https://x.test/2"]) ?? bloodweb.cli.default_args()
+    assert a.cmd == "fetch"
+    assert a.remote
+    assert a.max_chars == 20000u64
+    assert a.workers == 4u64
+    assert a.links_limit == 80u64
+    assert !a.links
+    assert !a.debug
+    assert a.urls.len() == 2u64
+    assert a.deadline == 90.0f64
+
+    let a2 = parse_ok(["fetch", "u", "--no-remote", "--max-chars", "0", "--workers", "1",
+                       "--links", "--links-limit", "5", "--no-cache", "--raw", "--json"]) ?? bloodweb.cli.default_args()
+    assert !a2.remote
+    assert a2.max_chars == 0u64
+    assert a2.workers == 1u64
+    assert a2.links
+    assert a2.links_limit == 5u64
+    assert a2.no_cache
+    assert a2.raw
+    assert a2.json
+
+    assert parse_fails(["fetch", "u", "--no-render"])
+    assert parse_fails(["fetch", "u", "--max-chars", "-1"])
+    assert parse_fails(["fetch", "u", "--max-chars", "abc"])
+    assert parse_fails(["fetch"])
+    let neg = parse_ok(["fetch", "u", "--workers", "-1", "--links-limit", "-5"]) ?? bloodweb.cli.default_args()
+    assert neg.workers == 0u64
+    assert neg.links_limit == 0u64
+}
+
+test "parse new search and fetch flags" {
+    let a = parse_ok(["search", "q", "--time", "week", "--site", "docs.python.org",
+                      "--country", "tr", "--lang", "tr", "--deadline", "30", "--engine", "all"]) ?? bloodweb.cli.default_args()
+    assert a.time_range == Option.Some("week")
+    assert a.site == Option.Some("docs.python.org")
+    assert a.country == Option.Some("tr")
+    assert a.lang == Option.Some("tr")
+    assert a.deadline == 30.0f64
+    assert a.engine == "all"
+    assert parse_fails(["search", "q", "--time", "decade"])
+
+    let a2 = parse_ok(["fetch", "https://x.test", "--async", "--robots", "--allow-private", "--deadline", "20"]) ?? bloodweb.cli.default_args()
+    assert a2.async_mode
+    assert a2.robots
+    assert a2.allow_private
+    assert a2.deadline == 20.0f64
+    assert parse_fails(["fetch", "https://x.test", "--deadline", "nope"])
+}
+
+test "parse doctor and cache commands" {
+    let a = parse_ok(["doctor", "--live", "--json"]) ?? bloodweb.cli.default_args()
+    assert a.cmd == "doctor"
+    assert a.live
+    assert a.json
+
+    let c1 = parse_ok(["cache", "stats", "--json"]) ?? bloodweb.cli.default_args()
+    assert c1.cache_cmd == "stats"
+    assert c1.json
+
+    let c2 = parse_ok(["cache", "clear", "fetch", "--expired"]) ?? bloodweb.cli.default_args()
+    assert c2.cache_cmd == "clear"
+    assert c2.which == "fetch"
+    assert c2.expired
+
+    let c3 = parse_ok(["cache", "clear"]) ?? bloodweb.cli.default_args()
+    assert c3.which == "all"
+    assert !c3.expired
+
+    let c4 = parse_ok(["cache", "--debug", "stats"]) ?? bloodweb.cli.default_args()
+    assert c4.cache_cmd == "stats"
+    assert c4.debug
+
+    assert parse_fails(["cache"])
+    assert parse_fails(["cache", "bogus"])
+    assert parse_fails(["cache", "clear", "bogus"])
+    assert parse_fails(["doctor", "extra"])
+    assert parse_fails(["doctor", "--bogus"])
+
+    let r = parse_ok(["render", "https://x.test", "--scroll"]) ?? bloodweb.cli.default_args()
+    assert r.cmd == "render"
+    assert r.rest.len() == 2u64
+    assert r.rest[0u64] == "https://x.test"
+    assert r.rest[1u64] == "--scroll"
+}
+
+// ---------------- exit code ----------------
+
+test "exit_code cases" {
+    let ok = ok_result("https://x.test/1", "metin")
+    let bad = ok_result("https://x.test/2", "  ")
+    let r0 = Vec.new<bloodjson.JVal>()
+    r0.push(ok.clone())
+    r0.push(ok_result("https://x.test/3", "metin2"))
+    assert bloodweb.cli.exit_code(r0) == 0u64
+
+    let r3 = Vec.new<bloodjson.JVal>()
+    r3.push(ok.clone())
+    r3.push(bad.clone())
+    assert bloodweb.cli.exit_code(r3) == 3u64
+
+    let r2 = Vec.new<bloodjson.JVal>()
+    r2.push(bad.clone())
+    assert bloodweb.cli.exit_code(r2) == 2u64
+}
+
+// ---------------- format_results ----------------
+
+test "format_results basic single result" {
+    let r = ok_result("https://x.test/1", "metin")
+    let rs = Vec.new<bloodjson.JVal>()
+    rs.push(r)
+    let got = bloodweb.cli.format_results(rs, 20000u64, false, 80u64, false, 5u64 * 1024u64 * 1024u64)
+    assert got == "# T\nURL: https://x.test/1 | engine: httpx | status: 200\n\nmetin\n"
+}
+
+test "format_results flags notes and truncation" {
+    let info = bloodjson.obj()
+    bloodjson.obj_push(mut info, "status", bloodjson.u64v(403u64))
+    bloodjson.obj_push(mut info, "needs_browser", bloodjson.boolv(true))
+    bloodjson.obj_push(mut info, "challenge", bloodjson.boolv(true))
+    bloodjson.obj_push(mut info, "not_found", bloodjson.boolv(false))
+    bloodjson.obj_push(mut info, "selector_found", bloodjson.boolv(false))
+    bloodjson.obj_push(mut info, "remote_skipped", bloodjson.strv("selector"))
+    bloodjson.obj_push(mut info, "size_capped", bloodjson.boolv(true))
+    bloodjson.obj_push(mut info, "unsupported", bloodjson.strv("image/png"))
+    bloodjson.obj_push(mut info, "error", bloodjson.strv("boom"))
+    let r = res_obj("https://x.test/1", "Baslik", "abcdefghij", "httpx", info)
+    bloodjson.obj_push(mut r, "cached", bloodjson.boolv(true))
+    bloodjson.obj_push(mut r, "revalidated", bloodjson.boolv(true))
+    bloodjson.obj_push(mut r, "truncated", bloodjson.boolv(true))
+    bloodjson.obj_push(mut r, "chars", bloodjson.u64v(10u64))
+    bloodjson.obj_push(mut r, "stale", bloodjson.boolv(false))
+    let rs = Vec.new<bloodjson.JVal>()
+    rs.push(r)
+    let got = bloodweb.cli.format_results(rs, 5u64, false, 80u64, false, 5u64 * 1024u64 * 1024u64)
+    let exp = ""
+    exp.push("# Baslik\nURL: https://x.test/1 | engine: httpx | status: 403 | cached | revalidated\n\nabcde\n")
+    exp.push("\n[bilgi] Yerel HTTP/API ile acilamadi (JS/engel). Browser-use icin: browser_use.py render URL\n")
+    exp.push("\n[bilgi] Challenge/guvenlik dogrulamasi tespit edildi; icerik guvenilir olmayabilir.\n")
+    exp.push("\n[bilgi] CSS selector eslesmedi; tam sayfa metni donduruldu.\n")
+    exp.push("\n[bilgi] Uzak API atlandi (selector modu).\n")
+    exp.push("\n[bilgi] Yanit boyut siniri (5120 KB); ilk kisim kullanildi.\n")
+    exp.push("\n[bilgi] Desteklenmeyen icerik turu: image/png\n")
+    exp.push("\n[hata] boom\n")
+    exp.push("\n[bilgi] Metin kirpildi: 5/10 karakter (--max-chars 0 = sinirsiz)\n")
+    assert got == exp
+}
+
+test "format_results stale separator links and debug attempts" {
+    let info = bloodjson.obj()
+    bloodjson.obj_push(mut info, "status", bloodjson.u64v(200u64))
+    let r1 = res_obj("https://x.test/1", "A", "txt1", "httpx", info.clone())
+    bloodjson.obj_push(mut r1, "stale", bloodjson.boolv(true))
+    let links = bloodjson.arr()
+    let l1 = bloodjson.obj()
+    bloodjson.obj_push(mut l1, "text", bloodjson.strv("link1"))
+    bloodjson.obj_push(mut l1, "url", bloodjson.strv("https://x.test/a"))
+    bloodjson.arr_push(mut links, l1)
+    let l2 = bloodjson.obj()
+    bloodjson.obj_push(mut l2, "text", bloodjson.strv(repeat_str("x", 60u64)))
+    bloodjson.obj_push(mut l2, "url", bloodjson.strv("https://x.test/b"))
+    bloodjson.arr_push(mut links, l2)
+    bloodjson.obj_push(mut r1, "links", links)
+    let atts = bloodjson.arr()
+    let at = bloodjson.obj()
+    bloodjson.obj_push(mut at, "engine", bloodjson.strv("httpx"))
+    bloodjson.obj_push(mut at, "ok", bloodjson.boolv(true))
+    bloodjson.arr_push(mut atts, at)
+    bloodjson.obj_push(mut r1, "attempts", atts)
+    let r2 = res_obj("https://x.test/2", "B", "txt2", "httpx", info)
+    let rs = Vec.new<bloodjson.JVal>()
+    rs.push(r1)
+    rs.push(r2)
+    let got = bloodweb.cli.format_results(rs, 0u64, true, 1u64, true, 5u64 * 1024u64 * 1024u64)
+    let exp = ""
+    exp.push("# A\nURL: https://x.test/1 | engine: httpx | status: 200 | STALE\n\ntxt1\n")
+    exp.push("\n[bilgi] Guncel icerik getirilemedi; bayat cache kullanildi.\n")
+    exp.push("\n## Linkler (2, gosterilen 1):\n")
+    exp.push("  link1")
+    exp.push(repeat_str(" ", 45u64))
+    exp.push(" -> https://x.test/a\n")
+    exp.push("\n## Denemeler:\n  {\"engine\": \"httpx\", \"ok\": true}\n")
+    exp.push("\n")
+    exp.push(repeat_str("=", 70u64))
+    exp.push("\n\n")
+    exp.push("# B\nURL: https://x.test/2 | engine: httpx | status: 200\n\ntxt2\n")
+    assert got == exp
+}
+
+// ---------------- doctor ----------------
+
+test "doctor offline report and api order" {
+    provide { std.sys.Host } {
+        let t = std.r#test.TempDir.with_prefix("wbcli")?
+        let ctx = bloodweb.core.ctx_with_cache(t.path())
+        let patch = make_env([("SERPER_API_KEY", "test"), ("BRAVE_SEARCH_API_KEY", "test"),
+                              ("WEBPY_API_ORDER", "serper,brave")])
+        provide { std.sys.Env.Overlay(patch) } {
+            provide { NoNet } {
+                let d = bloodweb.doctor.doctor(ctx, false)
+                assert bloodjson.str_or(d.clone(), "version", "") == "v11"
+                assert bloodjson.str_or(d.clone(), "python", "") == "blood"
+                let .Some(provs) = bloodjson.get(d.clone(), "providers") else { assert false; return }
+                let serper = bloodjson.get(provs.clone(), "serper") ?? bloodjson.obj()
+                assert bloodjson.get_bool(serper.clone(), "key") == Option.Some(true)
+                assert bloodjson.get_str(serper.clone(), "env") == Option.Some("SERPER_API_KEY")
+                let brave = bloodjson.get(provs.clone(), "brave") ?? bloodjson.obj()
+                assert bloodjson.get_bool(brave.clone(), "key") == Option.Some(true)
+                assert bloodjson.get_str(brave.clone(), "env") == Option.Some("BRAVE_SEARCH_API_KEY")
+                let exa = bloodjson.get(provs.clone(), "exa") ?? bloodjson.obj()
+                assert bloodjson.get_bool(exa.clone(), "key") == Option.Some(false)
+                assert bloodjson.get(exa.clone(), "live").is_none()
+                let deps = bloodjson.get(d.clone(), "deps") ?? bloodjson.obj()
+                let httpxd = bloodjson.get(deps, "httpx") ?? bloodjson.obj()
+                assert bloodjson.get_bool(httpxd, "installed") == Option.Some(true)
+                let cache = bloodjson.get(d.clone(), "cache") ?? bloodjson.obj()
+                assert cache.obj.len() == 3u64
+                let order = bloodjson.get(d, "api_order") ?? bloodjson.arr()
+                assert order.arr.len() == 2u64
+                assert bloodjson.as_text(order.arr[0u64].clone()) == "serper"
+                assert bloodjson.as_text(order.arr[1u64].clone()) == "brave"
+            }
+        }
+        std.r#test.TempDir.close_quiet(move t)
+    }
+}
+
+test "doctor cooldown and last ok fields" {
+    provide { std.sys.Host } {
+        let t = std.r#test.TempDir.with_prefix("wbclicd")?
+        let ctx = bloodweb.core.ctx_with_cache(t.path())
+        bloodweb.providers.provider_fail(ctx, "linkup", "429 kredi yok", Option.None)
+        bloodweb.providers.provider_fail(ctx, "brave", "x", Option.None)
+        bloodweb.providers.provider_ok(ctx, "brave")
+        let patch = make_env([])
+        provide { std.sys.Env.Overlay(patch) } {
+            provide { NoNet } {
+                let d = bloodweb.doctor.doctor(ctx, false)
+                let .Some(provs) = bloodjson.get(d.clone(), "providers") else { assert false; return }
+                let linkup = bloodjson.get(provs.clone(), "linkup") ?? bloodjson.obj()
+                let cd = bloodjson.get_u64(linkup.clone(), "cooldown_s") ?? 0u64
+                assert cd > 0u64
+                let reason = bloodjson.str_or(linkup, "cooldown_reason", "")
+                assert reason.contains("429")
+                let brave = bloodjson.get(provs, "brave") ?? bloodjson.obj()
+                assert bloodjson.get_u64(brave.clone(), "fails") == Option.Some(0u64)
+                assert bloodjson.get(brave, "last_ok_age_s").is_some()
+                let text = bloodweb.doctor.format_doctor(d.clone())
+                assert text.contains("cooldown")
+                assert text.contains("key yok")
+            }
+        }
+        std.r#test.TempDir.close_quiet(move t)
+    }
+}
+
+test "doctor live marks no key" {
+    provide { std.sys.Host } {
+        let t = std.r#test.TempDir.with_prefix("wbclilive")?
+        let ctx = bloodweb.core.ctx_with_cache(t.path())
+        let patch = make_env([])
+        provide { std.sys.Env.Overlay(patch) } {
+            provide { NoNet } {
+                let d = bloodweb.doctor.doctor(ctx, true)
+                let .Some(provs) = bloodjson.get(d, "providers") else { assert false; return }
+                for f in provs.obj {
+                    assert bloodjson.get_str(f.val.clone(), "live") == Option.Some("no key")
+                }
+            }
+        }
+        std.r#test.TempDir.close_quiet(move t)
+    }
+}
+
+test "doctor live ok and api error" {
+    provide { std.sys.Host } {
+        let t = std.r#test.TempDir.with_prefix("wbclilive2")?
+        let ctx = bloodweb.core.ctx_with_cache(t.path())
+        let patch = make_env([("BRAVE_API_KEY", "k")])
+        let h = Vec.new<(str, str)>()
+        h.push(("content-type", "application/json"))
+        let body = "{\"web\":{\"results\":[{\"title\":\"Python programming language\",\"url\":\"https://python.org\",\"description\":\"python\"}]}}"
+        let resp = bloodtransport.HttpResponse { status: 200u64, headers: h, body: std.bytes.of_str(body) }
+        provide { std.sys.Env.Overlay(patch) } {
+            provide { FixedNet(resp) } {
+                let d = bloodweb.doctor.doctor(ctx, true)
+                let .Some(provs) = bloodjson.get(d, "providers") else { assert false; return }
+                let brave = bloodjson.get(provs, "brave") ?? bloodjson.obj()
+                let .Some(lv) = bloodjson.get(brave.clone(), "live") else { assert false; return }
+                assert bloodjson.get_bool(lv.clone(), "ok") == Option.Some(true)
+                assert bloodjson.get_u64(lv, "results") == Option.Some(1u64)
+            }
+        }
+        let patch2 = make_env([("BRAVE_API_KEY", "k")])
+        let resp_err = bloodtransport.HttpResponse { status: 429u64, body: std.bytes.of_str("rate limit") }
+        provide { std.sys.Env.Overlay(patch2) } {
+            provide { FixedNet(resp_err) } {
+                let d2 = bloodweb.doctor.doctor(ctx, true)
+                let .Some(provs2) = bloodjson.get(d2, "providers") else { assert false; return }
+                let brave2 = bloodjson.get(provs2, "brave") ?? bloodjson.obj()
+                let .Some(lv2) = bloodjson.get(brave2, "live") else { assert false; return }
+                assert bloodjson.get_bool(lv2.clone(), "ok") == Option.Some(false)
+                let err = bloodjson.str_or(lv2, "error", "")
+                assert err.contains("ApiError")
+            }
+        }
+        std.r#test.TempDir.close_quiet(move t)
+    }
+}
+
+// ---------------- format_doctor / kb / cache formatting ----------------
+
+test "format_kb one decimal" {
+    assert bloodweb.doctor.format_kb(0u64) == "0.0"
+    assert bloodweb.doctor.format_kb(512u64) == "0.5"
+    assert bloodweb.doctor.format_kb(1536u64) == "1.5"
+    assert bloodweb.doctor.format_kb(52u64) == "0.1"
+    assert bloodweb.doctor.format_kb(5u64 * 1024u64 * 1024u64) == "5120.0"
+    assert bloodweb.doctor.format_kb(100u64 * 1024u64) == "100.0"
+}
+
+test "format_doctor exact text" {
+    let d = bloodjson.obj()
+    bloodjson.obj_push(mut d, "version", bloodjson.strv("v11"))
+    bloodjson.obj_push(mut d, "python", bloodjson.strv("blood"))
+    let deps = bloodjson.obj()
+    let e1 = bloodjson.obj()
+    bloodjson.obj_push(mut e1, "installed", bloodjson.boolv(true))
+    bloodjson.obj_push(mut e1, "version", bloodjson.strv("ver1"))
+    bloodjson.obj_push(mut deps, "httpx", e1)
+    let e2 = bloodjson.obj()
+    bloodjson.obj_push(mut e2, "installed", bloodjson.boolv(false))
+    bloodjson.obj_push(mut e2, "version", bloodjson.null())
+    bloodjson.obj_push(mut deps, "ddgs", e2)
+    bloodjson.obj_push(mut d, "deps", deps)
+    let order = bloodjson.arr()
+    bloodjson.arr_push(mut order, bloodjson.strv("brave"))
+    bloodjson.arr_push(mut order, bloodjson.strv("serper"))
+    bloodjson.obj_push(mut d, "api_order", order)
+    bloodjson.obj_push(mut d, "searxng", bloodjson.boolv(true))
+    let provs = bloodjson.obj()
+    let p = bloodjson.obj()
+    bloodjson.obj_push(mut p, "key", bloodjson.boolv(true))
+    bloodjson.obj_push(mut p, "env", bloodjson.strv("BRAVE_API_KEY"))
+    bloodjson.obj_push(mut p, "cooldown_s", bloodjson.u64v(30u64))
+    bloodjson.obj_push(mut p, "cooldown_reason", bloodjson.strv("429"))
+    bloodjson.obj_push(mut p, "fails", bloodjson.u64v(2u64))
+    bloodjson.obj_push(mut p, "last_error", bloodjson.strv(repeat_str("e", 80u64)))
+    let lv = bloodjson.obj()
+    bloodjson.obj_push(mut lv, "ok", bloodjson.boolv(true))
+    bloodjson.obj_push(mut lv, "results", bloodjson.u64v(2u64))
+    bloodjson.obj_push(mut lv, "ms", bloodjson.u64v(12u64))
+    bloodjson.obj_push(mut p, "live", lv)
+    bloodjson.obj_push(mut provs, "brave", p)
+    let p2 = bloodjson.obj()
+    bloodjson.obj_push(mut p2, "key", bloodjson.boolv(false))
+    bloodjson.obj_push(mut p2, "env", bloodjson.null())
+    bloodjson.obj_push(mut p2, "cooldown_s", bloodjson.null())
+    bloodjson.obj_push(mut p2, "cooldown_reason", bloodjson.null())
+    bloodjson.obj_push(mut p2, "fails", bloodjson.u64v(0u64))
+    bloodjson.obj_push(mut p2, "last_error", bloodjson.null())
+    bloodjson.obj_push(mut p2, "live", bloodjson.strv("no key"))
+    bloodjson.obj_push(mut provs, "exa", p2)
+    bloodjson.obj_push(mut d, "providers", provs)
+    let cache = bloodjson.obj()
+    let s = bloodjson.obj()
+    bloodjson.obj_push(mut s, "files", bloodjson.u64v(3u64))
+    bloodjson.obj_push(mut s, "bytes", bloodjson.u64v(1536u64))
+    bloodjson.obj_push(mut s, "fresh", bloodjson.u64v(2u64))
+    bloodjson.obj_push(mut s, "expired", bloodjson.u64v(1u64))
+    bloodjson.obj_push(mut s, "empty", bloodjson.u64v(0u64))
+    bloodjson.obj_push(mut cache, "search", s)
+    bloodjson.obj_push(mut d, "cache", cache)
+    let got = bloodweb.doctor.format_doctor(d)
+    let exp = ""
+    exp.push("web.py v11 | Python blood\n")
+    exp.push("Bagimliliklar:\n")
+    exp.push("  httpx        OK  ver1\n")
+    exp.push("  ddgs         YOK\n")
+    exp.push("Saglayici sirasi: brave,serper | SEARXNG_URL var\n")
+    exp.push("Saglayicilar:\n")
+    exp.push("  brave      key: BRAVE_API_KEY | cooldown 30sn (429) | fails=2 son hata: ")
+    exp.push(repeat_str("e", 60u64))
+    exp.push(" | canli: OK 2 sonuc 12ms\n")
+    exp.push("  exa        key yok | canli: no key\n")
+    exp.push("Cache:\n")
+    exp.push("  search 3 dosya, 1.5 KB, taze=2, expired=1, bos=0\n")
+    assert got == exp
+}
+
+test "format cache stats and clear text" {
+    let st = bloodjson.obj()
+    let s = bloodjson.obj()
+    bloodjson.obj_push(mut s, "files", bloodjson.u64v(2u64))
+    bloodjson.obj_push(mut s, "bytes", bloodjson.u64v(1536u64))
+    bloodjson.obj_push(mut s, "fresh", bloodjson.u64v(1u64))
+    bloodjson.obj_push(mut s, "expired", bloodjson.u64v(1u64))
+    bloodjson.obj_push(mut s, "empty", bloodjson.u64v(0u64))
+    bloodjson.obj_push(mut st, "search", s)
+    let s2 = bloodjson.obj()
+    bloodjson.obj_push(mut s2, "files", bloodjson.u64v(0u64))
+    bloodjson.obj_push(mut s2, "bytes", bloodjson.u64v(0u64))
+    bloodjson.obj_push(mut s2, "fresh", bloodjson.u64v(0u64))
+    bloodjson.obj_push(mut s2, "expired", bloodjson.u64v(0u64))
+    bloodjson.obj_push(mut s2, "empty", bloodjson.u64v(0u64))
+    bloodjson.obj_push(mut st, "fetch", s2)
+    let got = bloodweb.cli.format_cache_stats(st)
+    assert got == "search 2 dosya, 1.5 KB, taze=1, expired=1, bos=0\nfetch  0 dosya, 0.0 KB, taze=0, expired=0, bos=0\n"
+
+    let clr = bloodjson.obj()
+    bloodjson.obj_push(mut clr, "search", bloodjson.u64v(1u64))
+    bloodjson.obj_push(mut clr, "fetch", bloodjson.u64v(2u64))
+    bloodjson.obj_push(mut clr, "browse", bloodjson.u64v(0u64))
+    bloodjson.obj_push(mut clr, "providers", bloodjson.u64v(1u64))
+    assert bloodweb.cli.format_cache_clear(clr) == "silindi: search=1, fetch=2, browse=0, providers=1\n"
+}
+
+// ---------------- run (stdio + fake transport) ----------------
+
+test "run cache stats and clear json/text" {
+    let out = Shared.new_mutex(Vec.new<u8>())
+    let err = Shared.new_mutex(Vec.new<u8>())
+    provide { std.sys.SystemFs, std.sys.Clock.Live, std.sys.SystemProcess,
+               std.sys.Dns.Live, std.sys.SystemEnv, FakeStdio(out.share(), err.share()),
+               NoNet } {
+        let root = std.path.join("/tmp", "wbcli_run_${std.time.wall_ns()}")
+        let ctx = bloodweb.core.ctx_with_cache(root)
+        let o1 = bloodjson.obj()
+        bloodjson.obj_push(mut o1, "url", bloodjson.strv("https://x.test/1"))
+        bloodjson.obj_push(mut o1, "title", bloodjson.strv("A"))
+        bloodjson.obj_push(mut o1, "text", bloodjson.strv("metin bir"))
+        bloodjson.obj_push(mut o1, "engine", bloodjson.strv("httpx"))
+        bloodjson.obj_push(mut o1, "info", bloodjson.obj())
+        bloodjson.obj_push(mut o1, "api", bloodjson.arr())
+        bloodjson.obj_push(mut o1, "links", bloodjson.arr())
+        bloodjson.obj_push(mut o1, "attempts", bloodjson.arr())
+        let opts = bloodweb.cache.fetch_opts(Option.None, false, true, false)
+        bloodweb.cache.cache_put(ctx, "https://x.test/1", opts, o1)
+        let sp = bloodweb.cache.search_cache_path(ctx, "q", 8u64, "auto", bloodjson.null())
+        let sarr = bloodjson.arr()
+        let si = bloodjson.obj()
+        bloodjson.obj_push(mut si, "title", bloodjson.strv("t"))
+        bloodjson.arr_push(mut sarr, si)
+        bloodweb.cache.write_json(ctx, sp, sarr)
+
+        let code = bloodweb.cli.run(["cache", "stats", "--json"], ctx)
+        assert code == 0u64
+        let got_json = out.with_mutex { xs => bytes_str(xs.clone()) }
+        let exp_json = bloodjson.dump_indent(bloodweb.cache.cache_stats(ctx), 1u64)
+        let exp_json_nl = exp_json.clone()
+        exp_json_nl.push("\n")
+        assert got_json == exp_json_nl
+        let got_err = err.with_mutex { xs => bytes_str(xs.clone()) }
+        assert got_err == ""
+
+        out.with_mutex { mut xs => xs.clear() }
+        let code2 = bloodweb.cli.run(["cache", "clear", "all", "--json"], ctx)
+        assert code2 == 0u64
+        let clear_json = out.with_mutex { xs => bytes_str(xs.clone()) }
+        let exp_clear = "{\"search\": 1, \"fetch\": 1, \"browse\": 0, \"providers\": 0}\n"
+        assert clear_json == exp_clear
+
+        out.with_mutex { mut xs => xs.clear() }
+        let code3 = bloodweb.cli.run(["cache", "stats"], ctx)
+        assert code3 == 0u64
+        let stats_text = out.with_mutex { xs => bytes_str(xs.clone()) }
+        assert stats_text.starts_with("search ")
+        let code4 = bloodweb.cli.run(["cache", "clear", "all"], ctx)
+        assert code4 == 0u64
+        let clear_text = out.with_mutex { xs => bytes_str(xs.clone()) }
+        assert clear_text.ends_with("silindi: search=0, fetch=0, browse=0, providers=0\n")
+    }
+    Shared.release_mutex(move out)
+    Shared.release_mutex(move err)
+}
+
+test "run search empty exits 2" {
+    let out = Shared.new_mutex(Vec.new<u8>())
+    let err = Shared.new_mutex(Vec.new<u8>())
+    let patch = make_env([])
+    provide { std.sys.SystemFs, std.sys.Clock.Live, std.sys.SystemProcess,
+               std.sys.Dns.Live, std.sys.SystemEnv, FakeStdio(out.share(), err.share()),
+               NoNet } {
+        let root = std.path.join("/tmp", "wbcli_search_${std.time.wall_ns()}")
+        let ctx = bloodweb.core.ctx_with_cache(root)
+        provide { std.sys.Env.Overlay(patch) } {
+            let code = bloodweb.cli.run(["search", "bos"], ctx)
+            assert code == 2u64
+        }
+        let got_out = out.with_mutex { xs => bytes_str(xs.clone()) }
+        assert got_out == "[]\n"
+        let got_err = err.with_mutex { xs => bytes_str(xs.clone()) }
+        assert got_err.contains("sonuc yok")
+    }
+    Shared.release_mutex(move out)
+    Shared.release_mutex(move err)
+}
+
+test "run fetch cached json text and output file" {
+    let out = Shared.new_mutex(Vec.new<u8>())
+    let err = Shared.new_mutex(Vec.new<u8>())
+    provide { std.sys.SystemFs, std.sys.Clock.Live, std.sys.SystemProcess,
+               std.sys.Dns.Live, std.sys.SystemEnv, FakeStdio(out.share(), err.share()),
+               NoNet } {
+        let root = std.path.join("/tmp", "wbcli_fetch_${std.time.wall_ns()}")
+        let ctx = bloodweb.core.ctx_with_cache(root)
+        let cached = ok_result("https://x.test/1", "merhaba dunya")
+        let opts = bloodweb.cache.fetch_opts(Option.None, false, true, false)
+        bloodweb.cache.cache_put(ctx, "https://x.test/1", opts, cached)
+
+        let code = bloodweb.cli.run(["fetch", "https://x.test/1", "--json"], ctx)
+        assert code == 0u64
+        let got_json = out.with_mutex { xs => bytes_str(xs.clone()) }
+        assert got_json.contains("\"cached\": true")
+        assert got_json.contains("\"text\": \"merhaba dunya\"")
+        assert got_json.ends_with("\n")
+
+        out.with_mutex { mut xs => xs.clear() }
+        let code2 = bloodweb.cli.run(["fetch", "https://x.test/1"], ctx)
+        assert code2 == 0u64
+        let got_text = out.with_mutex { xs => bytes_str(xs.clone()) }
+        assert got_text.starts_with("# T\nURL: https://x.test/1 | engine: httpx | status: 200 | cached\n\nmerhaba dunya\n")
+
+        out.with_mutex { mut xs => xs.clear() }
+        err.with_mutex { mut xs => xs.clear() }
+        let outp = std.path.join(root.clone(), "out.json")
+        let code3 = bloodweb.cli.run(["fetch", "https://x.test/1", "--json", "-o", outp.clone()], ctx)
+        assert code3 == 0u64
+        let file_text = std.sys.Fs.read_text(outp.clone()) ?? ""
+        assert file_text.starts_with("{")
+        assert !file_text.ends_with("\n")
+        let got_err2 = err.with_mutex { xs => bytes_str(xs.clone()) }
+        assert got_err2.contains("[kaydedildi]")
+
+        out.with_mutex { mut xs => xs.clear() }
+        err.with_mutex { mut xs => xs.clear() }
+        let badp = std.path.join(root.clone(), "no")
+        let badp2 = std.path.join(badp, "dir")
+        let badp3 = std.path.join(badp2, "out.json")
+        let code4 = bloodweb.cli.run(["fetch", "https://x.test/1", "--json", "-o", badp3.clone()], ctx)
+        assert code4 == 4u64
+        let got_err3 = err.with_mutex { xs => bytes_str(xs.clone()) }
+        assert got_err3.contains("yazilamadi")
+    }
+    Shared.release_mutex(move out)
+    Shared.release_mutex(move err)
+}
+
+test "run render missing script exits 2" {
+    let out = Shared.new_mutex(Vec.new<u8>())
+    let err = Shared.new_mutex(Vec.new<u8>())
+    let patch = make_env([("BLOODWEB_BROWSER_USE_SCRIPT", "/no/such/browser_use.py")])
+    provide { std.sys.SystemFs, std.sys.Clock.Live, std.sys.SystemProcess,
+               std.sys.Dns.Live, std.sys.SystemEnv, FakeStdio(out.share(), err.share()),
+               NoNet } {
+        let root = std.path.join("/tmp", "wbcli_render_${std.time.wall_ns()}")
+        let ctx = bloodweb.core.ctx_with_cache(root)
+        provide { std.sys.Env.Overlay(patch) } {
+            let code = bloodweb.cli.run(["render", "https://x.test", "--scroll"], ctx)
+            assert code == 2u64
+        }
+        let got_err = err.with_mutex { xs => bytes_str(xs.clone()) }
+        assert got_err == "browser_use.py bulunamadi: /no/such/browser_use.py\n"
+    }
+    Shared.release_mutex(move out)
+    Shared.release_mutex(move err)
+}

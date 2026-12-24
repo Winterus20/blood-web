@@ -1,0 +1,719 @@
+namespace bloodweb.search_tests
+
+layer FakeNet(move responses: Vec<(str, bloodtransport.HttpResponse)>, move cap: Shared<Mutex<Vec<bloodtransport.HttpRequest>>>): bloodtransport.Transport {
+    fn request(req: bloodtransport.HttpRequest) -> bloodtransport.HttpResponse {
+        cap.with_mutex { mut xs => xs.push(req.clone()) }
+        for r in responses {
+            if req.url.contains(r.0) { return r.1.clone() }
+        }
+        bloodtransport.HttpResponse { status: 0u64, error: Option.Some("no canned response") }
+    }
+}
+
+priv fn res_item(url: str, title: str, snippet: str, engine: str) -> bloodjson.JVal {
+    let o = bloodjson.obj()
+    bloodjson.obj_push(mut o, "title", bloodjson.strv(title.clone()))
+    bloodjson.obj_push(mut o, "url", bloodjson.strv(url.clone()))
+    bloodjson.obj_push(mut o, "snippet", bloodjson.strv(snippet.clone()))
+    bloodjson.obj_push(mut o, "engine", bloodjson.strv(engine.clone()))
+    o
+}
+
+priv fn default_item() -> bloodjson.JVal {
+    res_item("https://docs.python.org/3/library/asyncio.html", "Python asyncio timeout", "asyncio timeout docs", "brave")
+}
+
+priv fn resp_ok(body: str) -> bloodtransport.HttpResponse {
+    bloodtransport.HttpResponse { status: 200u64, body: std.bytes.of_str(body), final_url: "" }
+}
+
+priv fn make_env(pairs: Vec<(str, str)>) -> std.sys.EnvPatch {
+    let p = std.sys.EnvPatch.new()
+    for kv in pairs {
+        p = p.set(kv.0, kv.1) ?? std.sys.EnvPatch.new()
+    }
+    p
+}
+
+priv fn search_default(ctx: bloodweb.core.Ctx, q: str, engine: str) -> Vec<bloodjson.JVal>
+    needs { bloodtransport.Transport, std.sys.Fs, std.sys.Env, std.sys.Clock, std.sys.Stdio } {
+    bloodweb.search.search(ctx, q, 8u64, engine, Option.None, Option.None, Option.None, Option.None, 60.0f64)
+}
+
+// ---------------- url helpers ----------------
+
+test "url_key strips tracking params and lowercases" {
+    assert bloodurl.url_key("https://A.TEST/x/?utm_source=1&a=2&fbclid=z#frag") == "https://a.test/x?a=2"
+    assert bloodurl.url_key("https://a.test/x?utm_source=1") == "https://a.test/x"
+    assert bloodurl.url_key("https://a.test") == "https://a.test/"
+}
+
+test "normalize_site and url_matches_site" {
+    assert bloodurl.normalize_site("https://Docs.Python.org/3/library") == "docs.python.org"
+    assert bloodurl.normalize_site("*.example.com") == "example.com"
+    assert bloodurl.url_matches_site("https://docs.python.org/a", "docs.python.org")
+    assert bloodurl.url_matches_site("https://sub.docs.python.org/a", "docs.python.org")
+    assert !bloodurl.url_matches_site("https://evil.test/b", "docs.python.org")
+}
+
+test "site filter post" {
+    let res = Vec.new<bloodjson.JVal>()
+    res.push(res_item("https://docs.python.org/a", "t", "s", "brave"))
+    res.push(res_item("https://evil.test/b", "t", "s", "brave"))
+    let out = bloodurl.filter_site(res, "docs.python.org")
+    assert out.len() == 1u64
+    assert bloodjson.str_or(out[0], "url", "") == "https://docs.python.org/a"
+}
+
+// ---------------- validate ----------------
+
+test "validate site operator" {
+    let q = "site:docs.python.org asyncio timeout"
+    let good = Vec.new<bloodjson.JVal>()
+    good.push(default_item())
+    good.push(res_item("https://docs.python.org/3/library/asyncio-task.html", "t", "s", "brave"))
+    assert bloodurl.validate(q, good)
+    let bad = Vec.new<bloodjson.JVal>()
+    bad.push(res_item("https://example.com/a", "t", "s", "brave"))
+    bad.push(res_item("https://example.org/b", "t", "s", "brave"))
+    assert !bloodurl.validate(q, bad)
+}
+
+test "validate terms" {
+    let one = Vec.new<bloodjson.JVal>()
+    one.push(default_item())
+    assert bloodurl.validate("python asyncio", one)
+    assert !bloodurl.validate("kubernetes helm", one)
+    assert !bloodurl.validate("python", Vec.new<bloodjson.JVal>())
+    let x = Vec.new<bloodjson.JVal>()
+    x.push(res_item("https://x.test/1", "x", "", "brave"))
+    assert bloodurl.validate("a b", x)
+}
+
+test "validate quoted and ratio" {
+    let q = "\"machine learning\" tutorial guide basics"
+    let good = Vec.new<bloodjson.JVal>()
+    good.push(res_item("https://a.test", "Machine learning tutorial", "guide", "brave"))
+    assert bloodurl.validate(q, good)
+    let bad = Vec.new<bloodjson.JVal>()
+    bad.push(res_item("https://a.test", "cooking tutorial", "guide recipes", "brave"))
+    assert !bloodurl.validate(q, bad)
+    let tr = Vec.new<bloodjson.JVal>()
+    tr.push(res_item("https://a.test", "En iyi Türk kahvesi markası", "", "brave"))
+    assert bloodurl.validate("ekşi turk kahvesi markasi", tr)
+}
+
+// ---------------- bing decode ----------------
+
+test "bing decode redirect" {
+    let url = "https://example.com/bir?x=1"
+    let enc = std.enc.base64_str(std.bytes.of_str(url), std.enc.Base64.UrlNoPad)
+    let got = bloodurl.bing_decode("https://www.bing.com/ck/a?!&&u=a1${enc}&ntb=1")
+    assert got == url
+}
+
+test "bing decode plain unchanged" {
+    assert bloodurl.bing_decode("https://example.com/x") == "https://example.com/x"
+}
+
+// ---------------- pack ----------------
+
+test "pack filters clips and limits" {
+    let good = Vec.new<(str, str, str, Option<str>)>()
+    good.push(("T1", "https://a.test", "snip 1", Option.None))
+    good.push(("bad", "ftp://x", "", Option.None))
+    good.push(("T2", "https://b.test", "  <b>snip</b> 2  ", Option.None))
+    good.push(("T3", "http://c.test", "snip 3", Option.None))
+    let out = bloodweb.providers.pack("brave", good, 2u64)
+    assert out.is_some()
+    let o = out ?? Vec.new<bloodjson.JVal>()
+    assert o.len() == 2u64
+    assert bloodjson.str_or(o[1], "snippet", "") == "snip 2"
+    assert bloodjson.str_or(o[0], "engine", "") == "brave"
+    let bad = Vec.new<(str, str, str, Option<str>)>()
+    bad.push(("x", "not-a-url", "", Option.None))
+    assert bloodweb.providers.pack("brave", bad, 5u64).is_none()
+    assert bloodweb.providers.pack("brave", Vec.new<(str, str, str, Option<str>)>(), 5u64).is_none()
+}
+
+test "pack dedupe and published" {
+    let rows = Vec.new<(str, str, str, Option<str>)>()
+    rows.push(("A", "https://a.test/x?utm_source=1", "s", Option.None))
+    rows.push(("B", "https://a.test/x", "s2", Option.None))
+    rows.push(("C", "https://c.test", "s3", Option.Some("2026-01-02")))
+    let out = bloodweb.providers.pack("brave", rows, 5u64)
+    let o = out ?? Vec.new<bloodjson.JVal>()
+    assert o.len() == 2u64
+    assert bloodjson.str_or(o[0], "url", "") == "https://a.test/x?utm_source=1"
+    assert bloodjson.str_or(o[1], "url", "") == "https://c.test"
+    assert bloodjson.str_or(o[1], "published_date", "") == "2026-01-02"
+    assert bloodweb.providers.pack("x", Vec.new<(str, str, str, Option<str>)>(), 0u64).is_none()
+}
+
+// ---------------- api errors ----------------
+
+test "api error classification and retry after" {
+    assert bloodweb.providers.api_error_permanent(429u64, "INSUFFICIENT_FUNDS_CREDITS")
+    assert !bloodweb.providers.api_error_permanent(429u64, "rate limited")
+    assert bloodweb.providers.api_error_permanent(403u64, "forbidden")
+    provide { std.sys.Host } {
+        let ra = bloodweb.providers.parse_retry_after("45")
+        assert ra.is_some()
+        assert (ra ?? 0u64) == 45u64
+        let rd = bloodweb.providers.parse_retry_after("Wed, 01 Jan 2026 00:00:00 GMT")
+        assert rd.is_some()
+        assert (rd ?? 99u64) == 0u64
+        assert bloodweb.providers.parse_retry_after("xyz").is_none()
+    }
+}
+
+// ---------------- provider breaker (needs cache) ----------------
+
+test "provider ok clears breaker" {
+    provide { std.sys.Host } {
+        let t = std.r#test.TempDir.with_prefix("wbprov")?
+        let ctx = bloodweb.core.ctx_with_cache(t.path())
+        bloodweb.providers.provider_fail(ctx, "serper", "gecici", Option.None)
+        assert bloodweb.providers.provider_skip(ctx, "serper").is_some()
+        bloodweb.providers.provider_ok(ctx, "serper")
+        assert bloodweb.providers.provider_skip(ctx, "serper").is_none()
+        std.r#test.TempDir.close_quiet(move t)
+    }
+}
+
+test "provider backoff and permanent" {
+    provide { std.sys.Host } {
+        let t = std.r#test.TempDir.with_prefix("wbprov2")?
+        let ctx = bloodweb.core.ctx_with_cache(t.path())
+        bloodweb.providers.provider_fail(ctx, "brave", "x", Option.None)
+        let st = bloodweb.providers.provider_state(ctx)
+        let b = bloodjson.get(st, "brave") ?? bloodjson.obj()
+        assert (bloodjson.get_u64(b, "fails") ?? 0u64) == 1u64
+        let u1 = bloodjson.get_f64(b, "until") ?? 0.0f64
+        assert u1 > bloodweb.core.now_secs() + 50.0f64
+        bloodweb.providers.provider_fail(ctx, "brave", "x", Option.None)
+        let st2 = bloodweb.providers.provider_state(ctx)
+        let b2 = bloodjson.get(st2, "brave") ?? bloodjson.obj()
+        assert (bloodjson.get_f64(b2, "until") ?? 0.0f64) - bloodweb.core.now_secs() > 250.0f64
+        bloodweb.providers.provider_fail(ctx, "brave", "x", Option.None)
+        bloodweb.providers.provider_fail(ctx, "brave", "x", Option.None)
+        let st4 = bloodweb.providers.provider_state(ctx)
+        let b4 = bloodjson.get(st4, "brave") ?? bloodjson.obj()
+        assert (bloodjson.get_f64(b4, "until") ?? 0.0f64) - bloodweb.core.now_secs() > 1700.0f64
+        let perm = bloodweb.providers.ApiFailure { status: 403u64, body: "forbidden", retry_after: Option.None }
+        bloodweb.providers.provider_fail(ctx, "exa", "bakiye yok", Option.Some(perm))
+        let stx = bloodweb.providers.provider_state(ctx)
+        let bx = bloodjson.get(stx, "exa") ?? bloodjson.obj()
+        assert (bloodjson.get_f64(bx, "until") ?? 0.0f64) - bloodweb.core.now_secs() > 5.0f64 * 3600.0f64
+        let sk = bloodweb.providers.provider_skip(ctx, "exa") ?? ""
+        assert sk.contains("bakiye")
+        let rl = bloodweb.providers.ApiFailure { status: 429u64, body: "x", retry_after: Option.Some(120u64) }
+        bloodweb.providers.provider_fail(ctx, "tavily", "rate", Option.Some(rl))
+        let stt = bloodweb.providers.provider_state(ctx)
+        let bt = bloodjson.get(stt, "tavily") ?? bloodjson.obj()
+        assert (bloodjson.get_f64(bt, "until") ?? 0.0f64) - bloodweb.core.now_secs() > 100.0f64
+        std.r#test.TempDir.close_quiet(move t)
+    }
+}
+
+// ---------------- rrf merge ----------------
+
+test "rrf merge ordering and score" {
+    let b1 = Vec.new<bloodjson.JVal>()
+    b1.push(res_item("https://shared.test/1", "S", "s", "brave"))
+    b1.push(res_item("https://only-a.test/2", "A", "s", "brave"))
+    let b2 = Vec.new<bloodjson.JVal>()
+    b2.push(res_item("https://shared.test/1", "S2", "s", "serper"))
+    b2.push(res_item("https://only-b.test/3", "B", "s", "serper"))
+    let batches = Vec.new<Vec<bloodjson.JVal>>()
+    batches.push(b1)
+    batches.push(b2)
+    let merged = bloodweb.search._rrf_merge(batches, 5u64)
+    assert merged.len() == 3u64
+    assert bloodjson.str_or(merged[0], "url", "") == "https://shared.test/1"
+    let engines = bloodjson.get(merged[0], "engines") ?? bloodjson.arr()
+    assert engines.arr.len() == 2u64
+    let score = bloodjson.get_f64(merged[0], "score") ?? 0.0f64
+    assert score > 0.03f64 && score < 0.04f64
+    let keys = ["title", "url", "snippet", "engine", "engines", "score"]
+    for i in 0..keys.len() {
+        assert merged[0].obj[i].key == keys[i]
+    }
+}
+
+// ---------------- provider params ----------------
+
+test "brave params and snippet" {
+    provide { std.sys.Host } {
+        let t = std.r#test.TempDir.with_prefix("wbbrave")?
+        let ctx = bloodweb.core.ctx_with_cache(t.path())
+        let patch = make_env([("BRAVE_API_KEY", "k")])
+        let responses = Vec.new<(str, bloodtransport.HttpResponse)>()
+        let body = "{\"web\":{\"results\":[{\"title\":\"T\",\"url\":\"https://x.test\",\"description\":\"d\",\"extra_snippets\":[\"e1\",\"e2\"],\"page_age\":\"2026-01-01\"}]}}"
+        responses.push(("api.search.brave.com", resp_ok(body)))
+        let cap = Shared.new_mutex(Vec.new<bloodtransport.HttpRequest>())
+        provide { std.sys.Env.Overlay(patch) } {
+            provide { FakeNet(responses, cap.share()) } {
+                let opts = bloodweb.providers.new_opts()
+                opts.time_range = Option.Some("week")
+                opts.country = Option.Some("tr")
+                opts.lang = Option.Some("tr")
+                let r = bloodweb.providers.api_brave(ctx, "q", 30u64, opts)
+                let rr = match r {
+                    .Ok(v) => v ?? Vec.new<bloodjson.JVal>(),
+                    .Err(_) => Vec.new<bloodjson.JVal>(),
+                }
+                assert rr.len() == 1u64
+                let snip = bloodjson.str_or(rr[0], "snippet", "")
+                assert snip.contains("e1")
+                assert bloodjson.str_or(rr[0], "published_date", "") == "2026-01-01"
+            }
+        }
+        cap.with_mutex { xs =>
+            assert xs.len() == 1u64
+            let u = xs[0].url.clone()
+            assert u.contains("count=20")
+            assert u.contains("freshness=pw")
+            assert u.contains("country=tr")
+            assert u.contains("search_lang=tr")
+            assert xs[0].timeout_ms == 12000u64
+        }
+        Shared.release_mutex(move cap)
+        std.r#test.TempDir.close_quiet(move t)
+    }
+}
+
+test "exa highlights" {
+    provide { std.sys.Host } {
+        let t = std.r#test.TempDir.with_prefix("wbexa")?
+        let ctx = bloodweb.core.ctx_with_cache(t.path())
+        let patch = make_env([("EXA_API_KEY", "k")])
+        let responses = Vec.new<(str, bloodtransport.HttpResponse)>()
+        let body = "{\"results\":[{\"title\":\"T\",\"url\":\"https://x.test\",\"highlights\":[\"h1\",\"h2\"],\"text\":\"fallback\",\"publishedDate\":\"2026-02-02\"}]}"
+        responses.push(("api.exa.ai", resp_ok(body)))
+        let cap = Shared.new_mutex(Vec.new<bloodtransport.HttpRequest>())
+        provide { std.sys.Env.Overlay(patch) } {
+            provide { FakeNet(responses, cap.share()) } {
+                let r = bloodweb.providers.api_exa(ctx, "q", 5u64, bloodweb.providers.new_opts())
+                let rr = match r {
+                    .Ok(v) => v ?? Vec.new<bloodjson.JVal>(),
+                    .Err(_) => Vec.new<bloodjson.JVal>(),
+                }
+                assert rr.len() == 1u64
+                assert bloodjson.str_or(rr[0], "snippet", "") == "h1 h2"
+                assert bloodjson.str_or(rr[0], "published_date", "") == "2026-01-02" || bloodjson.str_or(rr[0], "published_date", "") == "2026-02-02"
+            }
+        }
+        Shared.release_mutex(move cap)
+        std.r#test.TempDir.close_quiet(move t)
+    }
+}
+
+test "tavily and firecrawl params" {
+    provide { std.sys.Host } {
+        let t = std.r#test.TempDir.with_prefix("wbtf")?
+        let ctx = bloodweb.core.ctx_with_cache(t.path())
+        let patch = make_env([("TAVILY_API_KEY", "k"), ("FIRECRAWL_API_KEY", "k"), ("WEBPY_FIRECRAWL_CATEGORIES", "research,pdf")])
+        let responses = Vec.new<(str, bloodtransport.HttpResponse)>()
+        responses.push(("api.tavily.com", resp_ok("{\"results\":[{\"title\":\"T\",\"url\":\"https://x.test\",\"content\":\"c\",\"published_date\":\"2026-01-01\"}]}")))
+        responses.push(("api.firecrawl.dev", resp_ok("{\"data\":{\"web\":[{\"title\":\"F\",\"url\":\"https://f.test\",\"description\":\"d\"}]}}")))
+        let cap = Shared.new_mutex(Vec.new<bloodtransport.HttpRequest>())
+        provide { std.sys.Env.Overlay(patch) } {
+            provide { FakeNet(responses, cap.share()) } {
+                let topts = bloodweb.providers.new_opts()
+                topts.time_range = Option.Some("day")
+                topts.country = Option.Some("tr")
+                let rt = bloodweb.providers.api_tavily(ctx, "q", 30u64, topts)
+                assert rt is .Ok(_)
+                let fopts = bloodweb.providers.new_opts()
+                fopts.time_range = Option.Some("month")
+                let rf = bloodweb.providers.api_firecrawl(ctx, "q", 99u64, fopts)
+                assert rf is .Ok(_)
+            }
+        }
+        cap.with_mutex { xs =>
+            assert xs.len() == 2u64
+            let tb = std.text.from_utf8(xs[0].body.clone()) ?? ""
+            assert tb.contains("\"max_results\": 20")
+            assert tb.contains("\"time_range\": \"day\"")
+            assert tb.contains("\"country\": \"tr\"")
+            let fb = std.text.from_utf8(xs[1].body.clone()) ?? ""
+            assert fb.contains("\"limit\": 50")
+            assert fb.contains("\"tbs\": \"qdr:m\"")
+            assert fb.contains("research")
+            assert fb.contains("pdf")
+        }
+        Shared.release_mutex(move cap)
+        std.r#test.TempDir.close_quiet(move t)
+    }
+}
+
+test "searxng results mapping" {
+    provide { std.sys.Host } {
+        let t = std.r#test.TempDir.with_prefix("wbsx")?
+        let ctx = bloodweb.core.ctx_with_cache(t.path())
+        let patch = make_env([("SEARXNG_URL", "http://localhost:8888")])
+        let responses = Vec.new<(str, bloodtransport.HttpResponse)>()
+        responses.push(("localhost:8888/search", resp_ok("{\"results\":[{\"title\":\"T\",\"url\":\"https://x.test\",\"content\":\"C\",\"publishedDate\":\"2026-01-01\"}]}")))
+        let cap = Shared.new_mutex(Vec.new<bloodtransport.HttpRequest>())
+        provide { std.sys.Env.Overlay(patch) } {
+            provide { FakeNet(responses, cap.share()) } {
+                let opts = bloodweb.providers.new_opts()
+                opts.time_range = Option.Some("day")
+                let r = bloodweb.providers.searxng_results(ctx, "q", 3u64, opts)
+                assert r.is_some()
+                let rr = r ?? Vec.new<bloodjson.JVal>()
+                assert rr.len() == 1u64
+                assert bloodjson.str_or(rr[0], "engine", "") == "searxng"
+                assert bloodjson.str_or(rr[0], "published_date", "") == "2026-01-01"
+            }
+        }
+        cap.with_mutex { xs =>
+            assert xs.len() == 1u64
+            assert xs[0].url.contains("time_range=day")
+            assert xs[0].url.contains("format=json")
+        }
+        Shared.release_mutex(move cap)
+        std.r#test.TempDir.close_quiet(move t)
+    }
+}
+
+test "api order env" {
+    provide { std.sys.Host } {
+        let patch = make_env([("WEBPY_API_ORDER", "serper, exa ,bogus")])
+        provide { std.sys.Env.Overlay(patch) } {
+            let got = bloodweb.providers.api_order()
+            assert got.len() == 2u64
+            assert got[0] == "serper"
+            assert got[1] == "exa"
+        }
+        let patch2 = make_env([("WEBPY_API_ORDER", "")])
+        provide { std.sys.Env.Overlay(patch2) } {
+            let got = bloodweb.providers.api_order()
+            assert got.len() == 7u64
+            assert got[0] == "brave"
+        }
+    }
+}
+
+// ---------------- search ----------------
+
+test "search explicit engine without key" {
+    provide { std.sys.Host } {
+        let t = std.r#test.TempDir.with_prefix("wbnokey")?
+        let ctx = bloodweb.core.ctx_with_cache(t.path())
+        let patch = std.sys.EnvPatch.new().unset("BRAVE_API_KEY").unset("BRAVE_SEARCH_API_KEY")
+        let responses = Vec.new<(str, bloodtransport.HttpResponse)>()
+        let cap = Shared.new_mutex(Vec.new<bloodtransport.HttpRequest>())
+        provide { std.sys.Env.Overlay(patch) } {
+            provide { FakeNet(responses, cap.share()) } {
+                let r = search_default(ctx, "python", "brave")
+                assert r.len() == 0u64
+            }
+        }
+        cap.with_mutex { xs => assert xs.len() == 0u64 }
+        let files = bloodweb.cache.cache_files(ctx, ctx.search_cache)
+        assert files.len() == 0u64
+        Shared.release_mutex(move cap)
+        std.r#test.TempDir.close_quiet(move t)
+    }
+}
+
+test "search n zero clamped" {
+    provide { std.sys.Host } {
+        let t = std.r#test.TempDir.with_prefix("wbnzero")?
+        let ctx = bloodweb.core.ctx_with_cache(t.path())
+        let patch = make_env([("BRAVE_API_KEY", "k")])
+        let body = "{\"web\":{\"results\":[{\"title\":\"Python asyncio timeout\",\"url\":\"https://docs.python.org/3/library/asyncio.html\",\"description\":\"asyncio timeout docs\"}]}}"
+        let responses = Vec.new<(str, bloodtransport.HttpResponse)>()
+        responses.push(("api.search.brave.com", resp_ok(body)))
+        let cap = Shared.new_mutex(Vec.new<bloodtransport.HttpRequest>())
+        provide { std.sys.Env.Overlay(patch) } {
+            provide { FakeNet(responses, cap.share()) } {
+                let r = bloodweb.search.search(ctx, "python asyncio", 0u64, "auto", Option.None, Option.None, Option.None, Option.None, 60.0f64)
+                assert r.len() == 1u64
+            }
+        }
+        cap.with_mutex { xs =>
+            assert xs.len() >= 1u64
+            assert xs[0].url.contains("count=1&") || xs[0].url.contains("count=1")
+        }
+        Shared.release_mutex(move cap)
+        std.r#test.TempDir.close_quiet(move t)
+    }
+}
+
+test "search cached nonempty result" {
+    provide { std.sys.Host } {
+        let t = std.r#test.TempDir.with_prefix("wbcache")?
+        let ctx = bloodweb.core.ctx_with_cache(t.path())
+        let patch = make_env([("BRAVE_API_KEY", "k")])
+        let body = "{\"web\":{\"results\":[{\"title\":\"Python asyncio timeout\",\"url\":\"https://docs.python.org/3/library/asyncio.html\",\"description\":\"asyncio timeout docs\"}]}}"
+        let responses = Vec.new<(str, bloodtransport.HttpResponse)>()
+        responses.push(("api.search.brave.com", resp_ok(body)))
+        let cap = Shared.new_mutex(Vec.new<bloodtransport.HttpRequest>())
+        provide { std.sys.Env.Overlay(patch) } {
+            provide { FakeNet(responses, cap.share()) } {
+                let r1 = search_default(ctx, "python asyncio", "auto")
+                assert r1.len() == 1u64
+                let r2 = search_default(ctx, "python asyncio", "auto")
+                assert r2.len() == 1u64
+                let r3 = bloodweb.search.search(ctx, "python asyncio", 2u64, "auto", Option.None, Option.None, Option.None, Option.None, 60.0f64)
+                assert r3.len() == 1u64
+            }
+        }
+        cap.with_mutex { xs =>
+            // first query hits brave once, second served from cache, n=2 calls brave again
+            assert xs.len() == 2u64
+        }
+        let files = bloodweb.cache.cache_files(ctx, ctx.search_cache)
+        assert files.len() == 2u64
+        Shared.release_mutex(move cap)
+        std.r#test.TempDir.close_quiet(move t)
+    }
+}
+
+test "search legacy empty cache ignored" {
+    provide { std.sys.Host } {
+        let t = std.r#test.TempDir.with_prefix("wbempty")?
+        let ctx = bloodweb.core.ctx_with_cache(t.path())
+        let patch = make_env([("BRAVE_API_KEY", "k")])
+        let ck = bloodweb.cache.search_cache_path(ctx, "python asyncio", 8u64, "auto", bloodjson.null())
+        let _ = bloodweb.cache.write_json(ctx, ck.clone(), bloodjson.arrv(Vec.new<bloodjson.JVal>()))
+        let body = "{\"web\":{\"results\":[{\"title\":\"Python asyncio timeout\",\"url\":\"https://docs.python.org/3/library/asyncio.html\",\"description\":\"asyncio timeout docs\"}]}}"
+        let responses = Vec.new<(str, bloodtransport.HttpResponse)>()
+        responses.push(("api.search.brave.com", resp_ok(body)))
+        let cap = Shared.new_mutex(Vec.new<bloodtransport.HttpRequest>())
+        provide { std.sys.Env.Overlay(patch) } {
+            provide { FakeNet(responses, cap.share()) } {
+                let r = search_default(ctx, "python asyncio", "auto")
+                assert r.len() == 1u64
+            }
+        }
+        cap.with_mutex { xs => assert xs.len() >= 1u64 }
+        let updated = bloodweb.cache.read_json(ctx, ck) ?? bloodjson.null()
+        assert updated.kind == .Arr && updated.arr.len() == 1u64
+        Shared.release_mutex(move cap)
+        std.r#test.TempDir.close_quiet(move t)
+    }
+}
+
+test "search explicit engine skips cooldown and records ok" {
+    provide { std.sys.Host } {
+        let t = std.r#test.TempDir.with_prefix("wbcool")?
+        let ctx = bloodweb.core.ctx_with_cache(t.path())
+        bloodweb.providers.provider_fail(ctx, "brave", "gecici", Option.None)
+        let patch = make_env([("BRAVE_API_KEY", "k")])
+        let body = "{\"web\":{\"results\":[{\"title\":\"Python asyncio timeout\",\"url\":\"https://docs.python.org/3/library/asyncio.html\",\"description\":\"asyncio timeout docs\"}]}}"
+        let responses = Vec.new<(str, bloodtransport.HttpResponse)>()
+        responses.push(("api.search.brave.com", resp_ok(body)))
+        let cap = Shared.new_mutex(Vec.new<bloodtransport.HttpRequest>())
+        provide { std.sys.Env.Overlay(patch) } {
+            provide { FakeNet(responses, cap.share()) } {
+                let r0 = search_default(ctx, "python asyncio", "brave")
+                assert r0.len() == 0u64
+                bloodweb.providers.provider_ok(ctx, "brave")
+                let r1 = search_default(ctx, "python asyncio", "brave")
+                assert r1.len() == 1u64
+            }
+        }
+        cap.with_mutex { xs => assert xs.len() == 1u64 }
+        Shared.release_mutex(move cap)
+        std.r#test.TempDir.close_quiet(move t)
+    }
+}
+
+test "search opts passed to provider" {
+    provide { std.sys.Host } {
+        let t = std.r#test.TempDir.with_prefix("wbopts")?
+        let ctx = bloodweb.core.ctx_with_cache(t.path())
+        let patch = make_env([("BRAVE_API_KEY", "k")])
+        let body = "{\"web\":{\"results\":[{\"title\":\"Python asyncio timeout\",\"url\":\"https://docs.python.org/3/library/asyncio.html\",\"description\":\"asyncio timeout docs\"},{\"title\":\"Python asyncio task\",\"url\":\"https://docs.python.org/3/library/asyncio-task.html\",\"description\":\"asyncio timeout docs task\"}]}}"
+        let responses = Vec.new<(str, bloodtransport.HttpResponse)>()
+        responses.push(("api.search.brave.com", resp_ok(body)))
+        let cap = Shared.new_mutex(Vec.new<bloodtransport.HttpRequest>())
+        provide { std.sys.Env.Overlay(patch) } {
+            provide { FakeNet(responses, cap.share()) } {
+                let r = bloodweb.search.search(ctx, "python asyncio", 8u64, "auto", Option.Some("week"), Option.Some("docs.python.org"), Option.Some("tr"), Option.Some("tr"), 60.0f64)
+                assert r.len() == 2u64
+            }
+        }
+        cap.with_mutex { xs =>
+            assert xs.len() >= 1u64
+            let u = xs[0].url.clone()
+            assert u.contains("site%3Adocs.python.org")
+            assert u.contains("freshness=pw")
+            assert u.contains("country=TR")
+            assert u.contains("search_lang=tr")
+        }
+        let p1 = bloodweb.cache.search_cache_path(ctx, "q", 8u64, "auto", bloodjson.null())
+        let extra = bloodjson.obj()
+        bloodjson.obj_push(mut extra, "site", bloodjson.strv("a.test"))
+        let p2 = bloodweb.cache.search_cache_path(ctx, "q", 8u64, "auto", extra)
+        assert p1 != p2
+        Shared.release_mutex(move cap)
+        std.r#test.TempDir.close_quiet(move t)
+    }
+}
+
+test "search unvalidated fallback marked" {
+    provide { std.sys.Host } {
+        let t = std.r#test.TempDir.with_prefix("wbfallback")?
+        let ctx = bloodweb.core.ctx_with_cache(t.path())
+        let patch = make_env([("BRAVE_API_KEY", "k")])
+        let body = "{\"web\":{\"results\":[{\"title\":\"alakasiz\",\"url\":\"https://x.test\",\"description\":\"\"}]}}"
+        let responses = Vec.new<(str, bloodtransport.HttpResponse)>()
+        responses.push(("api.search.brave.com", resp_ok(body)))
+        let cap = Shared.new_mutex(Vec.new<bloodtransport.HttpRequest>())
+        provide { std.sys.Env.Overlay(patch) } {
+            provide { FakeNet(responses, cap.share()) } {
+                let r = search_default(ctx, "kubernetes helm chart", "auto")
+                assert r.len() == 1u64
+                let v = bloodjson.get_bool(r[0], "validated")
+                assert v.is_some()
+                assert (v ?? true) == false
+            }
+        }
+        Shared.release_mutex(move cap)
+        std.r#test.TempDir.close_quiet(move t)
+    }
+}
+
+test "search ddg-http explicit engine" {
+    provide { std.sys.Host } {
+        let t = std.r#test.TempDir.with_prefix("wbddg")?
+        let ctx = bloodweb.core.ctx_with_cache(t.path())
+        let html = "<div class=\"result\"><a class=\"result__a\" href=\"//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Fa&rut=x\">Title One</a><div class=\"result__snippet\">snip one</div></div>"
+        let responses = Vec.new<(str, bloodtransport.HttpResponse)>()
+        responses.push(("html.duckduckgo.com", resp_ok(html)))
+        let cap = Shared.new_mutex(Vec.new<bloodtransport.HttpRequest>())
+        provide { std.sys.Host } {
+            provide { FakeNet(responses, cap.share()) } {
+                let r = search_default(ctx, "python asyncio", "ddg-http")
+                assert r.len() == 1u64
+                assert bloodjson.str_or(r[0], "url", "") == "https://example.com/a"
+                assert bloodjson.str_or(r[0], "engine", "") == "ddg-http"
+            }
+        }
+        cap.with_mutex { xs =>
+            assert xs.len() == 1u64
+            assert xs[0].method == "POST"
+        }
+        Shared.release_mutex(move cap)
+        std.r#test.TempDir.close_quiet(move t)
+    }
+}
+
+test "search all rrf merge" {
+    provide { std.sys.Host } {
+        let t = std.r#test.TempDir.with_prefix("wball")?
+        let ctx = bloodweb.core.ctx_with_cache(t.path())
+        let patch = make_env([("BRAVE_API_KEY", "k"), ("SERPER_API_KEY", "k")])
+        let bbody = "{\"web\":{\"results\":[{\"title\":\"Python asyncio timeout\",\"url\":\"https://shared.test/1\",\"description\":\"asyncio timeout docs\"},{\"title\":\"Python asyncio timeout A\",\"url\":\"https://only-a.test/2\",\"description\":\"asyncio timeout docs\"}]}}"
+        let sbody = "{\"organic\":[{\"title\":\"Python asyncio timeout\",\"link\":\"https://shared.test/1\",\"snippet\":\"asyncio timeout docs\"},{\"title\":\"Python asyncio timeout B\",\"link\":\"https://only-b.test/3\",\"snippet\":\"asyncio timeout docs\"}]}"
+        let responses = Vec.new<(str, bloodtransport.HttpResponse)>()
+        responses.push(("api.search.brave.com", resp_ok(bbody)))
+        responses.push(("google.serper.dev", resp_ok(sbody)))
+        let cap = Shared.new_mutex(Vec.new<bloodtransport.HttpRequest>())
+        provide { std.sys.Env.Overlay(patch) } {
+            provide { FakeNet(responses, cap.share()) } {
+                let r = bloodweb.search.search(ctx, "python asyncio", 5u64, "all", Option.None, Option.None, Option.None, Option.None, 60.0f64)
+                assert r.len() == 3u64
+                assert bloodjson.str_or(r[0], "url", "") == "https://shared.test/1"
+                let engines = bloodjson.get(r[0], "engines") ?? bloodjson.arr()
+                assert engines.arr.len() == 2u64
+            }
+        }
+        Shared.release_mutex(move cap)
+        std.r#test.TempDir.close_quiet(move t)
+    }
+}
+
+test "search empty result not cached" {
+    provide { std.sys.Host } {
+        let t = std.r#test.TempDir.with_prefix("wbemptyres")?
+        let ctx = bloodweb.core.ctx_with_cache(t.path())
+        let patch = make_env([("BRAVE_API_KEY", "k")])
+        let responses = Vec.new<(str, bloodtransport.HttpResponse)>()
+        responses.push(("api.search.brave.com", resp_ok("{\"web\":{\"results\":[]}}")))
+        let cap = Shared.new_mutex(Vec.new<bloodtransport.HttpRequest>())
+        provide { std.sys.Env.Overlay(patch) } {
+            provide { FakeNet(responses, cap.share()) } {
+                let r1 = search_default(ctx, "bos sorgu", "auto")
+                assert r1.len() == 0u64
+                let r2 = search_default(ctx, "bos sorgu", "auto")
+                assert r2.len() == 0u64
+            }
+        }
+        cap.with_mutex { xs =>
+            let count: u64 = 0u64
+            for r in xs {
+                if r.url.contains("api.search.brave.com") { count += 1u64 }
+            }
+            assert count == 2u64
+        }
+        let files = bloodweb.cache.cache_files(ctx, ctx.search_cache)
+        assert files.len() == 0u64
+        Shared.release_mutex(move cap)
+        std.r#test.TempDir.close_quiet(move t)
+    }
+}
+
+test "url_key query and fragment semantics" {
+    assert bloodurl.url_key("https://a.test/x?a=hello%20world&utm_source=1") == "https://a.test/x?a=hello+world"
+    assert bloodurl.url_key("https://a.test/x#frag") == "https://a.test/x"
+    assert bloodurl.url_key("https://a.test/x///") == "https://a.test/x"
+    assert bloodurl.normalize_site("..example.com") == "example.com"
+    assert bloodurl.url_matches_site("https://docs.python.org:443/a", "docs.python.org")
+}
+
+test "provider time mapping constants" {
+    assert bloodweb.providers.TIME_MAP.len() == 4u64
+    assert (bloodweb.providers.time_value("brave", "week") ?? "") == "pw"
+    assert (bloodweb.providers.time_value("google", "year") ?? "") == "qdr:y"
+    assert (bloodweb.providers.time_value("ddgs", "day") ?? "") == "d"
+    assert bloodweb.providers.time_value("unknown", "day").is_none()
+    assert bloodweb.providers.time_days_public("month") == 31u64
+    assert bloodweb.providers.time_days_public("bogus") == 0u64
+    let names = bloodweb.providers.api_env_names("brave")
+    assert names.len() == 2u64
+    assert names[0] == "BRAVE_API_KEY"
+    assert names[1] == "BRAVE_SEARCH_API_KEY"
+    assert bloodweb.providers.PROVIDER_MAX_N[0] == 20u64
+    assert bloodweb.providers.req_n("serper", 500u64) == 100u64
+}
+
+test "parse retry after float value" {
+    provide { std.sys.Host } {
+        let r = bloodweb.providers.parse_retry_after("45.5")
+        assert r.is_some()
+        assert (r ?? 0u64) == 45u64
+    }
+}
+
+test "bing results parse" {
+    provide { std.sys.Host } {
+        let t = std.r#test.TempDir.with_prefix("wbbing")?
+        let ctx = bloodweb.core.ctx_with_cache(t.path())
+        let enc = std.enc.base64_str(std.bytes.of_str("https://example.com/page"), std.enc.Base64.UrlNoPad)
+        let html = "<li class=\"b_algo\"><h2><a href=\"https://www.bing.com/ck/a?!&&u=a1${enc}&ntb=1\">Bing Title</a></h2><div class=\"b_caption\"><p>Bing snippet</p></div></li>"
+        let responses = Vec.new<(str, bloodtransport.HttpResponse)>()
+        responses.push(("www.bing.com/search", resp_ok(html)))
+        let cap = Shared.new_mutex(Vec.new<bloodtransport.HttpRequest>())
+        provide { FakeNet(responses, cap.share()) } {
+            let r = bloodweb.providers.bing_results(ctx, "python asyncio", 5u64)
+            assert r.is_some()
+            let rr = r ?? Vec.new<bloodjson.JVal>()
+            assert rr.len() == 1u64
+            assert bloodjson.str_or(rr[0], "url", "") == "https://example.com/page"
+            assert bloodjson.str_or(rr[0], "engine", "") == "bing"
+        }
+        cap.with_mutex { xs =>
+            assert xs.len() == 1u64
+            assert xs[0].url.contains("q=python%20asyncio")
+            assert xs[0].url.contains("count=10")
+        }
+        Shared.release_mutex(move cap)
+        std.r#test.TempDir.close_quiet(move t)
+    }
+}

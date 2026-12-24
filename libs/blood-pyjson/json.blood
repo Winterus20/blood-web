@@ -1,0 +1,510 @@
+namespace bloodjson
+
+@derive(Copy, Eq)
+pub enum JKind { Null, Bool, U64, I64, F64, Str, Arr, Obj }
+
+pub struct JField { pub key: str, pub val: JVal }
+
+pub struct JVal {
+    pub kind: JKind = .Null,
+    pub b: bool = false,
+    pub u: u64 = 0u64,
+    pub i: i64 = 0i64,
+    pub f: f64 = 0.0f64,
+    pub s: str = "",
+    pub arr: Vec<JVal> = [],
+    pub obj: Vec<JField> = [],
+}
+
+pub fn null() -> JVal { JVal {} }
+pub fn boolv(b: bool) -> JVal { JVal { kind: .Bool, b: b } }
+pub fn u64v(n: u64) -> JVal { JVal { kind: .U64, u: n } }
+pub fn i64v(n: i64) -> JVal { JVal { kind: .I64, i: n } }
+pub fn f64v(x: f64) -> JVal { JVal { kind: .F64, f: x } }
+pub fn strv(move s: str) -> JVal { JVal { kind: .Str, s: s } }
+pub fn arr() -> JVal { JVal { kind: .Arr } }
+pub fn arrv(move xs: Vec<JVal>) -> JVal { JVal { kind: .Arr, arr: xs } }
+pub fn obj() -> JVal { JVal { kind: .Obj } }
+pub fn objv(move xs: Vec<JField>) -> JVal { JVal { kind: .Obj, obj: xs } }
+
+pub fn arr_push(mut a: JVal, move v: JVal) {
+    if a.kind == .Arr { a.arr.push(v) }
+}
+
+pub fn obj_push(mut o: JVal, key: str, move v: JVal) {
+    if o.kind == .Obj {
+        o.obj.push(JField { key: key.clone(), val: v })
+    }
+}
+
+/// Update an existing key in place (keeping its position) or append it.
+pub fn obj_set(mut o: JVal, key: str, move v: JVal) {
+    if o.kind != .Obj { return }
+    for i in 0..o.obj.len() {
+        if o.obj[i].key == key {
+            o.obj[i].val = v
+            return
+        }
+    }
+    o.obj.push(JField { key: key.clone(), val: v })
+}
+
+pub fn obj_del(mut o: JVal, key: str) {
+    if o.kind != .Obj { return }
+    let cur = o.obj.clone()
+    let kept = Vec.new<JField>()
+    let skipped = false
+    for f in move cur {
+        if !skipped && f.key == key {
+            skipped = true
+        } else {
+            kept.push(move f)
+        }
+    }
+    o.obj = kept
+}
+
+pub fn len(v: JVal) -> u64 {
+    if v.kind == .Arr { v.arr.len() }
+    else if v.kind == .Obj { v.obj.len() }
+    else { 0u64 }
+}
+
+pub fn get(v: JVal, key: str) -> Option<JVal> {
+    if v.kind != .Obj { return Option.None }
+    for f in v.obj {
+        if f.key == key { return Option.Some(f.val.clone()) }
+    }
+    Option.None
+}
+
+pub fn has(v: JVal, key: str) -> bool {
+    if v.kind != .Obj { return false }
+    for f in v.obj {
+        if f.key == key { return true }
+    }
+    false
+}
+
+pub fn at(v: JVal, idx: u64) -> Option<JVal> {
+    if v.kind == .Arr && idx < v.arr.len() { Option.Some(v.arr[idx].clone()) } else { Option.None }
+}
+
+pub fn get_str(v: JVal, key: str) -> Option<str> {
+    if v.kind != .Obj { return Option.None }
+    for f in v.obj {
+        if f.key == key {
+            if f.val.kind == .Str { return Option.Some(f.val.s.clone()) }
+            if f.val.kind != .Null { return Option.Some(as_text(f.val)) }
+            return Option.None
+        }
+    }
+    Option.None
+}
+
+pub fn get_u64(v: JVal, key: str) -> Option<u64> {
+    if v.kind != .Obj { return Option.None }
+    for f in v.obj {
+        if f.key == key {
+            if f.val.kind == .U64 { return Option.Some(f.val.u) }
+            if f.val.kind == .I64 && f.val.i >= 0i64 { return Option.Some(f.val.i.to_u64()) }
+            if f.val.kind == .F64 { return Option.Some(f.val.f.to_u64()) }
+            return Option.None
+        }
+    }
+    Option.None
+}
+
+pub fn get_i64(v: JVal, key: str) -> Option<i64> {
+    if v.kind != .Obj { return Option.None }
+    for f in v.obj {
+        if f.key == key {
+            if f.val.kind == .I64 { return Option.Some(f.val.i) }
+            if f.val.kind == .U64 { return Option.Some(f.val.u.to_i64()) }
+            if f.val.kind == .F64 { return Option.Some(f.val.f.to_i64()) }
+            return Option.None
+        }
+    }
+    Option.None
+}
+
+pub fn get_f64(v: JVal, key: str) -> Option<f64> {
+    if v.kind != .Obj { return Option.None }
+    for f in v.obj {
+        if f.key == key {
+            if f.val.kind == .F64 { return Option.Some(f.val.f) }
+            if f.val.kind == .U64 { return Option.Some(f.val.u.to_f64()) }
+            if f.val.kind == .I64 { return Option.Some(f.val.i.to_f64()) }
+            return Option.None
+        }
+    }
+    Option.None
+}
+
+pub fn get_bool(v: JVal, key: str) -> Option<bool> {
+    if v.kind != .Obj { return Option.None }
+    for f in v.obj {
+        if f.key == key {
+            if f.val.kind == .Bool { return Option.Some(f.val.b) }
+            return Option.None
+        }
+    }
+    Option.None
+}
+
+pub fn get_arr(v: JVal, key: str) -> Vec<JVal> {
+    if v.kind != .Obj { return Vec.new<JVal>() }
+    for f in v.obj {
+        if f.key == key {
+            if f.val.kind == .Arr { return f.val.arr.clone() }
+            return Vec.new<JVal>()
+        }
+    }
+    Vec.new<JVal>()
+}
+
+pub fn as_text(v: JVal) -> str {
+    if v.kind == .Str { v.s.clone() }
+    else if v.kind == .U64 { "${v.u}" }
+    else if v.kind == .I64 { "${v.i}" }
+    else if v.kind == .F64 { py_float_repr(v.f) }
+    else if v.kind == .Bool { if v.b { "true" } else { "false" } }
+    else if v.kind == .Null { "null" }
+    else { dump(v) }
+}
+
+pub fn as_str(v: JVal) -> Option<str> {
+    if v.kind == .Str { Option.Some(v.s.clone()) } else { Option.None }
+}
+
+pub fn as_u64(v: JVal) -> Option<u64> {
+    if v.kind == .U64 { Option.Some(v.u) }
+    else if v.kind == .I64 && v.i >= 0i64 { Option.Some(v.i.to_u64()) }
+    else if v.kind == .F64 { Option.Some(v.f.to_u64()) }
+    else { Option.None }
+}
+
+pub fn as_i64(v: JVal) -> Option<i64> {
+    if v.kind == .I64 { Option.Some(v.i) }
+    else if v.kind == .U64 { Option.Some(v.u.to_i64()) }
+    else if v.kind == .F64 { Option.Some(v.f.to_i64()) }
+    else { Option.None }
+}
+
+pub fn as_f64(v: JVal) -> Option<f64> {
+    if v.kind == .F64 { Option.Some(v.f) }
+    else if v.kind == .U64 { Option.Some(v.u.to_f64()) }
+    else if v.kind == .I64 { Option.Some(v.i.to_f64()) }
+    else { Option.None }
+}
+
+pub fn as_bool(v: JVal) -> Option<bool> {
+    if v.kind == .Bool { Option.Some(v.b) } else { Option.None }
+}
+
+pub fn is_null(v: JVal) -> bool { v.kind == .Null }
+
+pub fn str_or(v: JVal, key: str, fallback: str) -> str {
+    get_str(v, key) ?? fallback
+}
+
+pub fn u64_or(v: JVal, key: str, fallback: u64) -> u64 {
+    get_u64(v, key) ?? fallback
+}
+
+pub fn bool_or(v: JVal, key: str, fallback: bool) -> bool {
+    get_bool(v, key) ?? fallback
+}
+
+pub fn clone(v: JVal) -> JVal { v.clone() }
+
+// ---------------- Python-compatible dumping ----------------
+
+priv fn hex_digit(n: u8) -> u8 {
+    if n < 10u8 { 48u8 + n } else { 87u8 + n }
+}
+
+priv fn push_escaped(mut out: std.bytes.Bytes, s: str) {
+    out.push_byte(34u8)
+    for i in 0..s.len() {
+        let b: u8 = s.byte(i)
+        if b == 34u8 { out.push_str("\\\"") }
+        else if b == 92u8 { out.push_str("\\\\") }
+        else if b == 10u8 { out.push_str("\\n") }
+        else if b == 13u8 { out.push_str("\\r") }
+        else if b == 9u8 { out.push_str("\\t") }
+        else if b == 8u8 { out.push_str("\\b") }
+        else if b == 12u8 { out.push_str("\\f") }
+        else if b < 32u8 {
+            out.push_str("\\u00")
+            out.push_byte(hex_digit(b >> 4u8))
+            out.push_byte(hex_digit(b & 15u8))
+        } else {
+            out.push_byte(b)
+        }
+    }
+    out.push_byte(34u8)
+}
+
+/// Python repr(float) shape, including e+NN / e-NN exponents.
+pub fn py_float_repr(x: f64) -> str {
+    if std.f64.is_nan(x) { return "NaN" }
+    if std.f64.is_infinite(x) {
+        if x > 0.0f64 { return "Infinity" } else { return "-Infinity" }
+    }
+    let s: str = "${x}"
+    let idx: u64 = s.find("e") ?? s.len()
+    if idx >= s.len() { return s }
+    let mant: str = s[0..idx].clone()
+    let rest: str = s[idx + 1u64..].clone()
+    let out = ""
+    out.push(mant)
+    out.push("e")
+    let digits: str = rest
+    if digits.starts_with("-") {
+        out.push("-")
+        digits = digits[1..].clone()
+    } else if digits.starts_with("+") {
+        out.push("+")
+        digits = digits[1..].clone()
+    } else {
+        out.push("+")
+    }
+    if digits.len() == 1u64 {
+        out.push("0")
+    }
+    out.push(digits)
+    out
+}
+
+pub fn dump(v: JVal) -> str {
+    let out = std.bytes.Bytes.new()
+    write_compact(mut out, v)
+    out.to_str() ?? ""
+}
+
+priv fn write_compact(mut out: std.bytes.Bytes, v: JVal) {
+    if v.kind == .Null { out.push_str("null") }
+    else if v.kind == .Bool { if v.b { out.push_str("true") } else { out.push_str("false") } }
+    else if v.kind == .U64 { out.push_u64(v.u) }
+    else if v.kind == .I64 { out.push_i64(v.i) }
+    else if v.kind == .F64 { out.push_str(py_float_repr(v.f)) }
+    else if v.kind == .Str { push_escaped(mut out, v.s) }
+    else if v.kind == .Arr {
+        out.push_byte(91u8)
+        for i in 0..v.arr.len() {
+            if i > 0u64 { out.push_str(", ") }
+            write_compact(mut out, v.arr[i])
+        }
+        out.push_byte(93u8)
+    } else if v.kind == .Obj {
+        out.push_byte(123u8)
+        for i in 0..v.obj.len() {
+            if i > 0u64 { out.push_str(", ") }
+            push_escaped(mut out, v.obj[i].key)
+            out.push_str(": ")
+            write_compact(mut out, v.obj[i].val)
+        }
+        out.push_byte(125u8)
+    }
+}
+
+pub fn dump_indent(v: JVal, indent: u64) -> str {
+    let out = std.bytes.Bytes.new()
+    write_indent(mut out, v, indent, 0u64)
+    out.to_str() ?? ""
+}
+
+priv fn push_indent(mut out: std.bytes.Bytes, indent: u64, depth: u64) {
+    let total: u64 = indent * depth
+    for _ in 0..total { out.push_byte(32u8) }
+}
+
+priv fn write_indent(mut out: std.bytes.Bytes, v: JVal, indent: u64, depth: u64) {
+    if v.kind == .Arr {
+        if v.arr.len() == 0u64 { out.push_str("[]"); return }
+        out.push_str("[\n")
+        for i in 0..v.arr.len() {
+            push_indent(mut out, indent, depth + 1u64)
+            write_indent(mut out, v.arr[i], indent, depth + 1u64)
+            if i + 1u64 < v.arr.len() { out.push_str(",\n") } else { out.push_str("\n") }
+        }
+        push_indent(mut out, indent, depth)
+        out.push_byte(93u8)
+        return
+    }
+    if v.kind == .Obj {
+        if v.obj.len() == 0u64 { out.push_str("{}"); return }
+        out.push_str("{\n")
+        for i in 0..v.obj.len() {
+            push_indent(mut out, indent, depth + 1u64)
+            push_escaped(mut out, v.obj[i].key)
+            out.push_str(": ")
+            write_indent(mut out, v.obj[i].val, indent, depth + 1u64)
+            if i + 1u64 < v.obj.len() { out.push_str(",\n") } else { out.push_str("\n") }
+        }
+        push_indent(mut out, indent, depth)
+        out.push_byte(125u8)
+        return
+    }
+    write_compact(mut out, v)
+}
+
+// ---------------- parsing ----------------
+
+const NAN_SENTINEL: str = "__BLOODWEB_NONFINITE_NAN_0x9f3c2b71e6a4d8__"
+
+priv fn token_prev_ok(s: str, i: u64) -> bool {
+    if i == 0u64 { return true }
+    let j: u64 = i
+    while j > 0u64 {
+        j -= 1u64
+        let b: u8 = s.byte(j)
+        if b == 32u8 || b == 9u8 || b == 10u8 || b == 13u8 { continue }
+        return b == 44u8 || b == 91u8 || b == 123u8 || b == 58u8
+    }
+    true
+}
+
+priv fn token_next_ok(s: str, j0: u64) -> bool {
+    let n: u64 = s.len()
+    let j: u64 = j0
+    while j < n {
+        let b: u8 = s.byte(j)
+        if b == 32u8 || b == 9u8 || b == 10u8 || b == 13u8 { j += 1u64; continue }
+        return b == 44u8 || b == 93u8 || b == 125u8
+    }
+    true
+}
+
+priv fn starts_at(s: str, i: u64, tok: str) -> bool {
+    if i + tok.len() > s.len() { return false }
+    for k in 0..tok.len() {
+        if s.byte(i + k) != tok.byte(k) { return false }
+    }
+    true
+}
+
+/// Python's json.loads accepts NaN / Infinity / -Infinity (outside strings).
+/// Rewrite those bare tokens into forms std.json parses; NaN uses a sentinel string.
+priv fn clean_nonfinite(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let i: u64 = 0u64
+    let in_str = false
+    let esc = false
+    while i < s.len() {
+        let b: u8 = s.byte(i)
+        if in_str {
+            out.push_byte(b)
+            if esc { esc = false }
+            else if b == 92u8 { esc = true }
+            else if b == 34u8 { in_str = false }
+            i += 1u64
+            continue
+        }
+        if b == 34u8 { in_str = true; out.push_byte(b); i += 1u64; continue }
+        if b == 78u8 && starts_at(s, i, "NaN") && token_prev_ok(s, i) && token_next_ok(s, i + 3u64) {
+            out.push_str("\"")
+            out.push_str(NAN_SENTINEL)
+            out.push_str("\"")
+            i += 3u64
+            continue
+        }
+        if b == 73u8 && starts_at(s, i, "Infinity") && token_prev_ok(s, i) && token_next_ok(s, i + 8u64) {
+            out.push_str("1e999")
+            i += 8u64
+            continue
+        }
+        if b == 45u8 && starts_at(s, i, "-Infinity") && token_prev_ok(s, i) && token_next_ok(s, i + 9u64) {
+            out.push_str("-1e999")
+            i += 9u64
+            continue
+        }
+        out.push_byte(b)
+        i += 1u64
+    }
+    out.to_str() ?? ""
+}
+
+pub fn parse(s: str) -> JVal fails { std.json.Bad } {
+    let cleaned = clean_nonfinite(s)
+    let v = std.json.Value.parse(cleaned)?
+    value_to_jval(v)
+}
+
+pub fn parse_or_null(s: str) -> JVal {
+    try { parse(s)? } catch { std.json.Bad { .. } => null() }
+}
+
+fn number_to_jval(text: str) -> JVal {
+    if text.contains(".") || text.contains("e") || text.contains("E") {
+        let f = std.num.parse_f64(text) ?? 0.0f64
+        f64v(f)
+    } else if text.starts_with("-") {
+        try { i64v(std.num.parse_i64(text)?) } catch { std.Malformed { .. } => f64v(std.num.parse_f64(text) ?? 0.0f64), std.Overflow { .. } => f64v(std.num.parse_f64(text) ?? 0.0f64) }
+    } else {
+        try { u64v(std.num.parse_u64(text)?) } catch { std.Malformed { .. } => f64v(std.num.parse_f64(text) ?? 0.0f64), std.Overflow { .. } => f64v(std.num.parse_f64(text) ?? 0.0f64) }
+    }
+}
+
+fn value_to_jval(v: std.json.Value) -> JVal {
+    match v {
+        .Null => null(),
+        .Bool { value } => boolv(value),
+        .Number { value } => number_to_jval(value.text),
+        .Str { value } => if value == NAN_SENTINEL { f64v(std.f64.NAN) } else { strv(value.clone()) },
+        .List { items } => {
+            let a = arr()
+            let n: u64 = std.buf.len<std.json.Value>(items)
+            for i in 0..n {
+                let item: std.json.Value = std.buf.get<std.json.Value>(items, i)
+                arr_push(mut a, value_to_jval(item))
+            }
+            a
+        },
+        .Object { keys, values } => {
+            let o = obj()
+            let n: u64 = std.buf.len<str>(keys)
+            for i in 0..n {
+                let k: str = std.buf.get<str>(keys, i)
+                let vv: std.json.Value = std.buf.get<std.json.Value>(values, i)
+                obj_set(mut o, k, value_to_jval(vv))
+            }
+            o
+        },
+    }
+}
+
+// ---------------- sorted-key dump (Python sort_keys=True) ----------------
+
+pub fn dump_sorted(v: JVal) -> str {
+    let out = std.bytes.Bytes.new()
+    write_sorted(mut out, v)
+    out.to_str() ?? ""
+}
+
+priv fn write_sorted(mut out: std.bytes.Bytes, v: JVal) {
+    if v.kind == .Arr {
+        out.push_byte(91u8)
+        for i in 0..v.arr.len() {
+            if i > 0u64 { out.push_str(", ") }
+            write_sorted(mut out, v.arr[i])
+        }
+        out.push_byte(93u8)
+        return
+    }
+    if v.kind == .Obj {
+        let fs = v.obj.clone()
+        std.Vec.sort_by(mut fs, { a, b => std.text.cmp(a.key, b.key) })
+        out.push_byte(123u8)
+        for i in 0..fs.len() {
+            if i > 0u64 { out.push_str(", ") }
+            push_escaped(mut out, fs[i].key)
+            out.push_str(": ")
+            write_sorted(mut out, fs[i].val)
+        }
+        out.push_byte(125u8)
+        return
+    }
+    write_compact(mut out, v)
+}
