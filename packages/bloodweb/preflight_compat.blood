@@ -1,0 +1,92 @@
+namespace bloodweb.preflight_compat
+
+const ROBOTS_UA: str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36"
+const ROBOTS_TIMEOUT_MS: u64 = 5000u64
+
+priv fn default_headers() -> Vec<(str, str)> {
+    let h = Vec.new<(str, str)>()
+    h.push(("User-Agent", ROBOTS_UA))
+    h.push(("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8"))
+    h.push(("Accept-Language", "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"))
+    h.push(("Upgrade-Insecure-Requests", "1"))
+    h
+}
+
+priv fn compat_config(allow_private: bool, robots: bool) -> bloodpreflight.PreflightConfig {
+    bloodpreflight.PreflightConfig {
+        allow_private: allow_private,
+        check_robots: robots,
+        user_agent: "web.py",
+        robots_timeout_ms: ROBOTS_TIMEOUT_MS,
+        robots_headers: default_headers(),
+        ..bloodpreflight.PreflightConfig {}
+    }
+}
+
+/// Return true when `allow_private` is set, or `WEBPY_ALLOW_PRIVATE` is one of
+/// `1`, `true`, `yes`, `on` (trimmed, case-insensitive); otherwise false.
+pub fn allow_private_flag(allow_private: bool) -> bool needs { std.sys.Env } {
+    if allow_private { return true }
+    let v = std.sys.Env.var("WEBPY_ALLOW_PRIVATE") ?? ""
+    let t = std.text.lower(v.trim())
+    t == "1" || t == "true" || t == "yes" || t == "on"
+}
+
+/// Historical browser-compatible `robots_allowed(url)`: browser default headers,
+/// robots matching user agent `web.py`, and a 5 second timeout.
+pub fn robots_allowed(url: str) -> bool needs { bloodtransport.Transport } {
+    let cfg = compat_config(false, false)
+    bloodpreflight.robots_allowed(url, cfg)
+}
+
+/// Historical `preflight_info(url, allow_private, robots)` JSON compatibility
+/// adapter. Returns the ordered error object when the URL must be skipped, or
+/// `None` when fetching may proceed.
+pub fn preflight_info(url: str, allow_private: bool, robots: bool) -> Option<bloodjson.JVal>
+    needs { bloodtransport.Transport, std.sys.Env, std.sys.Dns } {
+    let cfg = compat_config(allow_private_flag(allow_private), robots)
+    let res = bloodpreflight.preflight(url, cfg)
+    if res.allowed { return Option.None }
+    match res.denial {
+        .Some(d) => match d {
+            .InvalidUrl => Option.Some(invalid_url_info("gecersiz URL", "gecersiz URL")),
+            .UnsupportedScheme => {
+                let shown = res.detail.replace("unsupported URL scheme: ", "")
+                let err = "desteklenmeyen URL semasi: ${shown}"
+                Option.Some(invalid_url_info(err, "gecersiz URL"))
+            },
+            .PrivateAddress => {
+                let err = "ozel/yerel adres engellendi: ${res.host} (--allow-private ile izin ver)"
+                let o = bloodjson.obj()
+                bloodjson.obj_push(mut o, "error", bloodjson.strv(err))
+                bloodjson.obj_push(mut o, "definitive", bloodjson.boolv(true))
+                bloodjson.obj_push(mut o, "tiny", bloodjson.boolv(true))
+                bloodjson.obj_push(mut o, "blocked", bloodjson.boolv(false))
+                bloodjson.obj_push(mut o, "blocked_url", bloodjson.boolv(true))
+                bloodjson.obj_push(mut o, "skip_reason", bloodjson.strv("private address blocked"))
+                Option.Some(o)
+            },
+            .RobotsDisallowed => {
+                let o = bloodjson.obj()
+                bloodjson.obj_push(mut o, "error", bloodjson.strv("robots.txt izin vermiyor"))
+                bloodjson.obj_push(mut o, "definitive", bloodjson.boolv(true))
+                bloodjson.obj_push(mut o, "tiny", bloodjson.boolv(true))
+                bloodjson.obj_push(mut o, "blocked", bloodjson.boolv(false))
+                bloodjson.obj_push(mut o, "robots_disallowed", bloodjson.boolv(true))
+                bloodjson.obj_push(mut o, "skip_reason", bloodjson.strv("robots.txt disallowed"))
+                Option.Some(o)
+            },
+        },
+        .None => Option.None,
+    }
+}
+
+fn invalid_url_info(error: str, reason: str) -> bloodjson.JVal {
+    let o = bloodjson.obj()
+    bloodjson.obj_push(mut o, "error", bloodjson.strv(error.clone()))
+    bloodjson.obj_push(mut o, "definitive", bloodjson.boolv(true))
+    bloodjson.obj_push(mut o, "tiny", bloodjson.boolv(true))
+    bloodjson.obj_push(mut o, "blocked", bloodjson.boolv(false))
+    bloodjson.obj_push(mut o, "skip_reason", bloodjson.strv(reason.clone()))
+    o
+}

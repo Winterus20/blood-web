@@ -2,12 +2,39 @@ namespace bloodpreflight.preflight_tests
 
 // ---------------- preflight tests ----------------
 
+priv fn denial_code(d: Option<bloodpreflight.PreflightDenial>) -> u64 {
+    match d {
+        .Some(kind) => match kind {
+            .InvalidUrl => 1u64,
+            .UnsupportedScheme => 2u64,
+            .PrivateAddress => 3u64,
+            .RobotsDisallowed => 4u64,
+        },
+        .None => 0u64,
+    }
+}
+
+priv fn headers_basic(ua: str) -> Vec<(str, str)> {
+    let h = Vec.new<(str, str)>()
+    h.push(("User-Agent", ua.clone()))
+    h
+}
+
 // A canned transport layer for robots.txt tests. mode 0 = response, mode 1 = transport error.
-priv layer FakeRobots(move mode: u64, move status: u64, move text: str, move expect_url: str): bloodtransport.Transport {
+priv layer FakeRobots(move mode: u64, move status: u64, move text: str, move expect_url: str,
+                      move expect_timeout_ms: u64, move expect_headers: Vec<(str, str)>): bloodtransport.Transport {
     fn request(req: bloodtransport.HttpRequest) -> bloodtransport.HttpResponse {
         assert req.url == expect_url
         assert req.method == "GET"
-        assert req.timeout_ms == 5000u64
+        assert req.timeout_ms == expect_timeout_ms
+        assert req.allow_private
+        assert req.follow_redirects
+        assert req.body.len() == 0u64
+        assert req.headers.len() == expect_headers.len()
+        for i in 0..expect_headers.len() {
+            assert req.headers[i].0 == expect_headers[i].0
+            assert req.headers[i].1 == expect_headers[i].1
+        }
         if mode == 1u64 {
             return bloodtransport.HttpResponse { error: Option.Some("boom") }
         }
@@ -19,17 +46,24 @@ priv layer FakeRobots(move mode: u64, move status: u64, move text: str, move exp
     }
 }
 
+priv layer NoRequest: bloodtransport.Transport {
+    fn request(req: bloodtransport.HttpRequest) -> bloodtransport.HttpResponse {
+        assert false
+        bloodtransport.HttpResponse { error: Option.Some("unexpected request") }
+    }
+}
+
 test "robots_permits reference parser cases" {
     let txt = "User-agent: *\nDisallow: /private\nAllow: /\n"
-    assert bloodpreflight.robots_permits(txt, "https://x.test/public", "web.py")
-    assert !bloodpreflight.robots_permits(txt, "https://x.test/private/x", "web.py")
+    assert bloodpreflight.robots_permits(txt, "https://x.test/public", "testbot/1.0")
+    assert !bloodpreflight.robots_permits(txt, "https://x.test/private/x", "testbot/1.0")
 }
 
 test "robots_permits specific agent and wildcard fallback" {
     let txt = "User-agent: BadBot\nDisallow: /\n\nUser-agent: *\nDisallow: /private\nAllow: /\n"
     assert !bloodpreflight.robots_permits(txt, "https://x.test/public", "BadBot/1.0")
-    assert bloodpreflight.robots_permits(txt, "https://x.test/public", "web.py")
-    assert !bloodpreflight.robots_permits(txt, "https://x.test/private/x", "web.py")
+    assert bloodpreflight.robots_permits(txt, "https://x.test/public", "testbot/1.0")
+    assert !bloodpreflight.robots_permits(txt, "https://x.test/private/x", "testbot/1.0")
 }
 
 test "robots_permits multiple agents in one group" {
@@ -40,18 +74,18 @@ test "robots_permits multiple agents in one group" {
 
 test "robots_permits empty disallow allows all and missing rules default allow" {
     let txt = "User-agent: *\nDisallow:\n"
-    assert bloodpreflight.robots_permits(txt, "https://x.test/anything", "web.py")
+    assert bloodpreflight.robots_permits(txt, "https://x.test/anything", "testbot/1.0")
     let txt2 = "User-agent: *\n"
-    assert bloodpreflight.robots_permits(txt2, "https://x.test/anything", "web.py")
+    assert bloodpreflight.robots_permits(txt2, "https://x.test/anything", "testbot/1.0")
     let txt3 = "Disallow: /private\n"
-    assert bloodpreflight.robots_permits(txt3, "https://x.test/public", "web.py")
+    assert bloodpreflight.robots_permits(txt3, "https://x.test/public", "testbot/1.0")
 }
 
 test "robots_permits first matching entry wins and first matching rule wins" {
-    let txt = "User-agent: web.py\nDisallow: /a\n\nUser-agent: *\nDisallow: /a\n"
-    assert !bloodpreflight.robots_permits(txt, "https://x.test/a/b", "web.py")
+    let txt = "User-agent: testbot\nDisallow: /a\n\nUser-agent: *\nDisallow: /a\n"
+    assert !bloodpreflight.robots_permits(txt, "https://x.test/a/b", "testbot/1.0")
     let txt2 = "User-agent: *\nAllow: /a\nDisallow: /a/b\n"
-    assert bloodpreflight.robots_permits(txt2, "https://x.test/a/b", "web.py")
+    assert bloodpreflight.robots_permits(txt2, "https://x.test/a/b", "testbot/1.0")
 }
 
 test "host_is_private detects private literals and globals" {
@@ -100,131 +134,228 @@ test "host_is_private resolves hostnames via Dns" {
     }
 }
 
-test "allow_private_flag honors argument and environment" {
-    provide { std.sys.Env.Fixed(std.sys.EnvMap.empty()) } {
-        assert bloodpreflight.allow_private_flag(true)
-        assert !bloodpreflight.allow_private_flag(false)
-    }
-    let yes_map = std.sys.EnvMap.from([("WEBPY_ALLOW_PRIVATE", "yes")]) ?? std.sys.EnvMap.empty()
-    provide { std.sys.Env.Fixed(move yes_map) } {
-        assert bloodpreflight.allow_private_flag(false)
-    }
-    let on_map = std.sys.EnvMap.from([("WEBPY_ALLOW_PRIVATE", " ON ")]) ?? std.sys.EnvMap.empty()
-    provide { std.sys.Env.Fixed(move on_map) } {
-        assert bloodpreflight.allow_private_flag(false)
-    }
-    let no_map = std.sys.EnvMap.from([("WEBPY_ALLOW_PRIVATE", "0")]) ?? std.sys.EnvMap.empty()
-    provide { std.sys.Env.Fixed(move no_map) } {
-        assert !bloodpreflight.allow_private_flag(false)
-    }
-}
+test "preflight classifies invalid and unsupported URLs" {
+    provide { std.sys.Dns.Memory } {
+        provide { NoRequest } {
+            let cfg = bloodpreflight.PreflightConfig {}
+            let r1 = bloodpreflight.preflight("http://[::1", cfg)
+            assert !r1.allowed
+            assert denial_code(r1.denial) == 1u64
+            assert r1.detail == "invalid URL"
+            assert r1.host == ""
 
-test "preflight_info invalid and unsupported URLs match key order" {
-    provide { std.sys.Env.Fixed(std.sys.EnvMap.empty()), std.sys.Dns.Memory } {
-        provide { FakeRobots(0u64, 404u64, "", "https://never.test/robots.txt") } {
-            let v1 = bloodpreflight.preflight_info("http://[::1", false, false)
-            let .Some(j1) = v1 else { assert false; return }
-            assert bloodjson.dump(j1) == r#"{"error": "gecersiz URL", "definitive": true, "tiny": true, "blocked": false, "skip_reason": "gecersiz URL"}"#
+            let r2 = bloodpreflight.preflight("file:///C:/Windows/win.ini", cfg)
+            assert !r2.allowed
+            assert denial_code(r2.denial) == 2u64
+            assert r2.detail == "unsupported URL scheme: file"
+            assert r2.host == ""
 
-            let v2 = bloodpreflight.preflight_info("file:///C:/Windows/win.ini", false, false)
-            let .Some(j2) = v2 else { assert false; return }
-            assert bloodjson.dump(j2) == r#"{"error": "desteklenmeyen URL semasi: file", "definitive": true, "tiny": true, "blocked": false, "skip_reason": "gecersiz URL"}"#
+            let r3 = bloodpreflight.preflight("//Example.COM/x", cfg)
+            assert !r3.allowed
+            assert denial_code(r3.denial) == 2u64
+            assert r3.detail == "unsupported URL scheme: ?"
+            assert r3.host == "example.com"
 
-            let v3 = bloodpreflight.preflight_info("//example.com/x", false, false)
-            let .Some(j3) = v3 else { assert false; return }
-            assert bloodjson.dump(j3) == r#"{"error": "desteklenmeyen URL semasi: ?", "definitive": true, "tiny": true, "blocked": false, "skip_reason": "gecersiz URL"}"#
+            let r4 = bloodpreflight.preflight("http://", cfg)
+            assert !r4.allowed
+            assert denial_code(r4.denial) == 2u64
+            assert r4.detail == "unsupported URL scheme: http"
+            assert r4.host == ""
 
-            let v4 = bloodpreflight.preflight_info("http://", false, false)
-            let .Some(j4) = v4 else { assert false; return }
-            assert bloodjson.dump(j4) == r#"{"error": "desteklenmeyen URL semasi: http", "definitive": true, "tiny": true, "blocked": false, "skip_reason": "gecersiz URL"}"#
+            let r5 = bloodpreflight.preflight("https://Example.COM:8443/path", cfg)
+            assert r5.allowed
+            assert denial_code(r5.denial) == 0u64
+            assert r5.detail == ""
+            assert r5.host == "example.com"
         }
     }
 }
 
-test "preflight_info blocks private addresses unless allowed" {
-    provide { std.sys.Env.Fixed(std.sys.EnvMap.empty()), std.sys.Dns.Memory } {
-        provide { FakeRobots(0u64, 404u64, "", "https://never.test/robots.txt") } {
-            let v = bloodpreflight.preflight_info("http://127.0.0.1:8080/secret", false, false)
-            let .Some(j) = v else { assert false; return }
-            assert bloodjson.dump(j) == r#"{"error": "ozel/yerel adres engellendi: 127.0.0.1 (--allow-private ile izin ver)", "definitive": true, "tiny": true, "blocked": false, "blocked_url": true, "skip_reason": "private address blocked"}"#
-            let v2 = bloodpreflight.preflight_info("http://127.0.0.1:8080/secret", true, false)
-            assert v2 is .None
+test "preflight blocks private addresses unless allow_private" {
+    provide { std.sys.Dns.Memory } {
+        std.sys.DnsTable.set("internal.test", ["10.0.0.1"])
+        provide { NoRequest } {
+            let cfg = bloodpreflight.PreflightConfig {}
+            let r1 = bloodpreflight.preflight("http://127.0.0.1:8080/secret", cfg)
+            assert !r1.allowed
+            assert denial_code(r1.denial) == 3u64
+            assert r1.detail == "private address blocked"
+            assert r1.host == "127.0.0.1"
+
+            let r2 = bloodpreflight.preflight("http://internal.test/x", cfg)
+            assert !r2.allowed
+            assert denial_code(r2.denial) == 3u64
+            assert r2.detail == "private address blocked"
+            assert r2.host == "internal.test"
+
+            let cfg_robots = bloodpreflight.PreflightConfig { check_robots: true }
+            let r3 = bloodpreflight.preflight("http://127.0.0.1:8080/secret", cfg_robots)
+            assert !r3.allowed
+            assert denial_code(r3.denial) == 3u64
+
+            let allow = bloodpreflight.PreflightConfig { allow_private: true }
+            let r4 = bloodpreflight.preflight("http://127.0.0.1:8080/secret", allow)
+            assert r4.allowed
+            assert denial_code(r4.denial) == 0u64
+            assert r4.detail == ""
+            assert r4.host == "127.0.0.1"
         }
     }
 }
 
-test "preflight_info robots denied, allowed, 403, 500, and error" {
-    provide { std.sys.Env.Fixed(std.sys.EnvMap.empty()), std.sys.Dns.Memory } {
-        // allowed robots
-        provide { FakeRobots(0u64, 200u64, "User-agent: *\nAllow: /\n", "https://x.test/robots.txt") } {
-            let v = bloodpreflight.preflight_info("https://x.test/page", false, true)
-            assert v is .None
+test "preflight runs robots check only when configured" {
+    provide { std.sys.Dns.Memory } {
+        provide { NoRequest } {
+            let r = bloodpreflight.preflight("https://x.test/page", bloodpreflight.PreflightConfig {})
+            assert r.allowed
+            assert r.host == "x.test"
         }
-        // disallowed robots
-        provide { FakeRobots(0u64, 200u64, "User-agent: *\nDisallow: /page\n", "https://x.test/robots.txt") } {
-            let v = bloodpreflight.preflight_info("https://x.test/page", false, true)
-            let .Some(j) = v else { assert false; return }
-            assert bloodjson.dump(j) == r#"{"error": "robots.txt izin vermiyor", "definitive": true, "tiny": true, "blocked": false, "robots_disallowed": true, "skip_reason": "robots.txt disallowed"}"#
+        let check = bloodpreflight.PreflightConfig { check_robots: true }
+        let basic = headers_basic("bloodpreflight/0.1")
+        provide { FakeRobots(0u64, 200u64, "User-agent: *\nAllow: /\n",
+            "https://x.test/robots.txt", 5000u64, basic.clone()) } {
+            let r = bloodpreflight.preflight("https://x.test/page", check)
+            assert r.allowed
+            assert r.host == "x.test"
         }
-        // 403 robots
-        provide { FakeRobots(0u64, 403u64, "", "https://x.test/robots.txt") } {
-            let v = bloodpreflight.preflight_info("https://x.test/page", false, true)
-            assert v is .Some
+        provide { FakeRobots(0u64, 200u64, "User-agent: *\nDisallow: /page\n",
+            "https://x.test/robots.txt", 5000u64, basic.clone()) } {
+            let r = bloodpreflight.preflight("https://x.test/page", check)
+            assert !r.allowed
+            assert denial_code(r.denial) == 4u64
+            assert r.detail == "robots.txt disallowed"
+            assert r.host == "x.test"
         }
-        // 500 robots -> allowed
-        provide { FakeRobots(0u64, 500u64, "", "https://x.test/robots.txt") } {
-            let v = bloodpreflight.preflight_info("https://x.test/page", false, true)
-            assert v is .None
+        provide { FakeRobots(0u64, 401u64, "",
+            "https://x.test/robots.txt", 5000u64, basic.clone()) } {
+            let r = bloodpreflight.preflight("https://x.test/page", check)
+            assert !r.allowed
+            assert denial_code(r.denial) == 4u64
         }
-        // transport error -> allowed
-        provide { FakeRobots(1u64, 200u64, "", "https://x.test/robots.txt") } {
-            let v = bloodpreflight.preflight_info("https://x.test/page", false, true)
-            assert v is .None
+        provide { FakeRobots(0u64, 403u64, "",
+            "https://x.test/robots.txt", 5000u64, basic.clone()) } {
+            let r = bloodpreflight.preflight("https://x.test/page", check)
+            assert !r.allowed
+            assert denial_code(r.denial) == 4u64
+        }
+        provide { FakeRobots(0u64, 404u64, "",
+            "https://x.test/robots.txt", 5000u64, basic.clone()) } {
+            let r = bloodpreflight.preflight("https://x.test/page", check)
+            assert r.allowed
+        }
+        provide { FakeRobots(0u64, 500u64, "",
+            "https://x.test/robots.txt", 5000u64, basic.clone()) } {
+            let r = bloodpreflight.preflight("https://x.test/page", check)
+            assert r.allowed
+        }
+        provide { FakeRobots(1u64, 200u64, "",
+            "https://x.test/robots.txt", 5000u64, basic.clone()) } {
+            let r = bloodpreflight.preflight("https://x.test/page", check)
+            assert r.allowed
         }
     }
 }
 
 test "robots_allowed fetches origin robots and respects status" {
-    provide { FakeRobots(0u64, 200u64, "User-agent: *\nDisallow: /\n", "https://x.test/robots.txt") } {
-        assert !bloodpreflight.robots_allowed("https://x.test/page")
+    let cfg = bloodpreflight.PreflightConfig {}
+    let basic = headers_basic("bloodpreflight/0.1")
+    provide { FakeRobots(0u64, 200u64, "User-agent: *\nDisallow: /\n",
+        "https://x.test/robots.txt", 5000u64, basic.clone()) } {
+        assert !bloodpreflight.robots_allowed("https://x.test/page", cfg)
     }
-    provide { FakeRobots(0u64, 401u64, "", "https://x.test/robots.txt") } {
-        assert !bloodpreflight.robots_allowed("https://x.test/page")
+    provide { FakeRobots(0u64, 200u64, "User-agent: *\nAllow: /\n",
+        "https://x.test/robots.txt", 5000u64, basic.clone()) } {
+        assert bloodpreflight.robots_allowed("https://x.test/page", cfg)
     }
-    provide { FakeRobots(0u64, 404u64, "", "https://x.test/robots.txt") } {
-        assert bloodpreflight.robots_allowed("https://x.test/page")
+    provide { FakeRobots(0u64, 401u64, "",
+        "https://x.test/robots.txt", 5000u64, basic.clone()) } {
+        assert !bloodpreflight.robots_allowed("https://x.test/page", cfg)
     }
-    provide { FakeRobots(1u64, 200u64, "", "https://x.test/robots.txt") } {
-        assert bloodpreflight.robots_allowed("https://x.test/page")
+    provide { FakeRobots(0u64, 403u64, "",
+        "https://x.test/robots.txt", 5000u64, basic.clone()) } {
+        assert !bloodpreflight.robots_allowed("https://x.test/page", cfg)
+    }
+    provide { FakeRobots(0u64, 404u64, "",
+        "https://x.test/robots.txt", 5000u64, basic.clone()) } {
+        assert bloodpreflight.robots_allowed("https://x.test/page", cfg)
+    }
+    provide { FakeRobots(0u64, 500u64, "",
+        "https://x.test/robots.txt", 5000u64, basic.clone()) } {
+        assert bloodpreflight.robots_allowed("https://x.test/page", cfg)
+    }
+    provide { FakeRobots(1u64, 200u64, "",
+        "https://x.test/robots.txt", 5000u64, basic.clone()) } {
+        assert bloodpreflight.robots_allowed("https://x.test/page", cfg)
+    }
+    provide { NoRequest } {
+        assert bloodpreflight.robots_allowed("http://[::1", cfg)
+        assert bloodpreflight.robots_allowed("//x.test/page", cfg)
+        assert bloodpreflight.robots_allowed("http:///robots", cfg)
     }
 }
 
-priv layer StrictRobots: bloodtransport.Transport {
-    fn request(req: bloodtransport.HttpRequest) -> bloodtransport.HttpResponse {
-        assert req.method == "GET"
-        assert req.url == "https://origin.test/robots.txt"
-        assert req.timeout_ms == 5000u64
-        assert req.allow_private
-        assert req.follow_redirects
-        assert req.body.len() == 0u64
-        assert req.headers.len() == 4u64
-        assert req.headers[0].0 == "User-Agent"
-        assert req.headers[0].1.starts_with("Mozilla/5.0")
-        assert req.headers[1].0 == "Accept"
-        assert req.headers[1].1 == "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8"
-        assert req.headers[2].0 == "Accept-Language"
-        assert req.headers[2].1 == "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
-        assert req.headers[3].0 == "Upgrade-Insecure-Requests"
-        assert req.headers[3].1 == "1"
-        bloodtransport.HttpResponse { status: 404u64 }
+test "robots_allowed uses configured headers user agent and timeout" {
+    // Defaults: user agent bloodpreflight/0.1, timeout 5000, one User-Agent header.
+    let default_cfg = bloodpreflight.PreflightConfig {}
+    let basic = headers_basic("bloodpreflight/0.1")
+    provide { FakeRobots(0u64, 200u64, "User-agent: bloodpreflight\nDisallow: /secret\n",
+        "https://x.test/robots.txt", 5000u64, basic) } {
+        assert !bloodpreflight.robots_allowed("https://x.test/secret", default_cfg)
+        assert bloodpreflight.robots_allowed("https://x.test/open", default_cfg)
+    }
+
+    // Configured user_agent drives both the basic header and robots matching.
+    let ua_cfg = bloodpreflight.PreflightConfig { user_agent: "custombot/2.0", robots_timeout_ms: 1234u64 }
+    let ua_headers = headers_basic("custombot/2.0")
+    provide { FakeRobots(0u64, 200u64, "User-agent: custombot\nDisallow: /\n",
+        "https://x.test/robots.txt", 1234u64, ua_headers) } {
+        assert !bloodpreflight.robots_allowed("https://x.test/page", ua_cfg)
+    }
+
+    // Non-empty robots_headers replace the default header vector verbatim; the
+    // configured user_agent is still used to match robots rules.
+    let explicit = Vec.new<(str, str)>()
+    explicit.push(("X-Custom", "one"))
+    explicit.push(("User-Agent", "Browser/9.0"))
+    let h_cfg = bloodpreflight.PreflightConfig {
+        user_agent: "testbot/1.0",
+        robots_timeout_ms: 4321u64,
+        robots_headers: explicit.clone(),
+    }
+    provide { FakeRobots(0u64, 200u64,
+        "User-agent: testbot\nDisallow: /private\nAllow: /\n",
+        "https://x.test/robots.txt", 4321u64, explicit) } {
+        assert !bloodpreflight.robots_allowed("https://x.test/private/x", h_cfg)
+        assert bloodpreflight.robots_allowed("https://x.test/public", h_cfg)
+    }
+}
+
+test "preflight forwards robots configuration" {
+    provide { std.sys.Dns.Memory } {
+        let hdrs = Vec.new<(str, str)>()
+        hdrs.push(("X-Trace", "cfg"))
+        let cfg = bloodpreflight.PreflightConfig {
+            check_robots: true,
+            user_agent: "mybot/1.0",
+            robots_timeout_ms: 2500u64,
+            robots_headers: hdrs.clone(),
+        }
+        provide { FakeRobots(0u64, 200u64, "User-agent: mybot\nDisallow: /\n",
+            "https://x.test/robots.txt", 2500u64, hdrs) } {
+            let r = bloodpreflight.preflight("https://x.test/page", cfg)
+            assert !r.allowed
+            assert denial_code(r.denial) == 4u64
+            assert r.detail == "robots.txt disallowed"
+            assert r.host == "x.test"
+        }
     }
 }
 
 test "robots_permits strips comments and percent-decodes paths" {
     let txt = "User-agent: * # all bots\nDisallow: /%70rivate # decoded to /private\n"
-    assert !bloodpreflight.robots_permits(txt, "https://x.test/private/page", "web.py")
-    assert !bloodpreflight.robots_permits(txt, "https://x.test/%70rivate/page", "web.py")
-    assert bloodpreflight.robots_permits(txt, "https://x.test/public", "web.py")
+    assert !bloodpreflight.robots_permits(txt, "https://x.test/private/page", "testbot/1.0")
+    assert !bloodpreflight.robots_permits(txt, "https://x.test/%70rivate/page", "testbot/1.0")
+    assert bloodpreflight.robots_permits(txt, "https://x.test/public", "testbot/1.0")
 }
 
 test "host_is_private covers documentation and IPv6 special ranges" {
@@ -241,11 +372,5 @@ test "host_is_private covers documentation and IPv6 special ranges" {
         assert !bloodpreflight.host_is_private("2001:1::1")
         assert !bloodpreflight.host_is_private("2001:3::1")
         assert !bloodpreflight.host_is_private("2606:4700:4700::1111")
-    }
-}
-
-test "robots_allowed sends default headers and request options" {
-    provide { StrictRobots } {
-        assert bloodpreflight.robots_allowed("https://origin.test/page")
     }
 }
