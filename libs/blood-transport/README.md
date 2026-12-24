@@ -99,14 +99,10 @@ Add the library to another Blood project by pointing at its workspace path
 inside the `blood-web` repository:
 
 ```sh
-blood pkg add github:<owner>/blood-web@v0.1.0 --path libs/blood-transport
+blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/blood-transport
 ```
 
-`<owner>` is a placeholder for the GitHub user or organization hosting this
-repository (or your fork); replace it with the real account name, for example
-`github:acme/blood-web@v0.1.0`. Keep the tag or revision pinned for
-reproducible builds and run `blood pkg lock` afterwards. `blood pkg add` prints
-the capability grants required by the dependency graph.
+The upstream repository is `github:Winterus20/blood-web`; replace the owner for your own fork. Keep the tag or revision pinned for reproducible builds.
 
 This package itself declares a dependency on the Blood `http` package:
 

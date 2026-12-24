@@ -59,13 +59,10 @@ let text = bloodhtml.charset.decode_bytes(bytes, Option.Some("text/html; charset
 Add the package from the `blood-web` repository at a pinned tag or revision:
 
 ```sh
-blood pkg add github:<owner>/blood-web@v0.1.0 --path libs/blood-html
+blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/blood-html
 ```
 
-`<owner>` is a placeholder for the GitHub user or organization hosting this
-repository (or your fork); replace it with the real account name, for example
-`github:acme/blood-web@v0.1.0`. Keep the tag or commit pinned for reproducible
-builds.
+The upstream repository is `github:Winterus20/blood-web`; replace the owner for your own fork. Keep the tag or revision pinned for reproducible builds.
 
 `package.blood` declares `blood-textcompat` as a sibling path dependency
 (`../blood-textcompat`). When consuming `blood-html` inside the repository

@@ -20,7 +20,7 @@ under `libs/` and the application package under `packages/bloodweb`. The root
 | `packages/bloodweb` | `bloodweb.*` | Application: `bloodweb.main` entry, CLI, cache, search/providers, fetch/remote/batch, PDF text and doctor. |
 
 Each library is independently consumable with
-`blood pkg add github:<owner>/blood-web@v0.1.0 --path libs/<name>`; the app
+`blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/<name>`; the app
 package composes them. Every member has a README with its full public API
 reference, a compiled example and test instructions; the complete list is in
 the [Library documentation](../README.md#library-documentation) section of the

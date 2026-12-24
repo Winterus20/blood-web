@@ -171,16 +171,10 @@ compact JSON), and missing keys or `null` fall back to `""`. Additional keys are
 Add the package to another Blood project with `blood pkg add`:
 
 ```sh
-blood pkg add github:<owner>/blood-web@v0.1.0 --path libs/blood-url
+blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/blood-url
 ```
 
-`<owner>` is a placeholder for the GitHub user or organization that hosts this
-repository (or your fork); replace it with the real account name, for example
-`github:acme/blood-web@v0.1.0`. Pin a tag or commit for reproducible builds.
-The package manifest declares its dependencies on the sibling libraries
-`../blood-textcompat` and `../blood-pyjson` in this repository plus the Blood
-`regex` package; keep the repository's `libs/` layout intact so those relative
-paths resolve, then run `blood pkg lock` if your project pins dependencies.
+The upstream repository is `github:Winterus20/blood-web`; replace the owner for your own fork. Keep the tag or revision pinned for reproducible builds.
 
 ### Local workspace use
 

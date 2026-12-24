@@ -65,12 +65,10 @@ Consume the package from this monorepo with a pinned Git tag and the package
 subdirectory path:
 
 ```sh
-blood pkg add github:<owner>/blood-web@v0.1.0 --path libs/blood-textcompat
+blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/blood-textcompat
 ```
 
-`<owner>` is a placeholder for the GitHub user or organization hosting this
-repository (or your fork); replace it with the real account name — do not
-copy it literally. Keep the tag or commit pinned for reproducible builds.
+The upstream repository is `github:Winterus20/blood-web`; replace the owner for your own fork. Keep the tag or revision pinned for reproducible builds.
 
 Local workspace use: `libs/blood-textcompat` is already a member of the root
 `workspace.blood`. A package inside this workspace declares its dependency in

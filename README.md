@@ -27,15 +27,10 @@ toolchain `0.0.22` with HTTP grants.
 Each library can be added to another Blood project on its own:
 
 ```sh
-blood pkg add github:<owner>/blood-web@v0.1.0 --path libs/blood-html
+blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/blood-html
 ```
 
-`<owner>` is a placeholder for the GitHub user or organization hosting this
-repository (or your fork); replace it with the real account name, for example
-`github:acme/blood-web@v0.1.0`. Keep the tag or revision pinned for
-reproducible builds, and change the `--path` to select a different workspace
-member (for example `libs/blood-pyjson`, `libs/blood-extract` or the
-application package at `packages/bloodweb`).
+The upstream repository is `github:Winterus20/blood-web`; replace the owner for your own fork. Keep the tag or revision pinned for reproducible builds.
 
 Local workspace use needs no package add: the root `workspace.blood` already
 lists `packages/*` and `libs/*` as members, so `blood check` and `blood test`

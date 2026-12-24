@@ -177,13 +177,10 @@ not fetch the target URL.
 Add the library to another Blood project with:
 
 ```sh
-blood pkg add github:<owner>/blood-web@v0.1.0 --path libs/blood-preflight
+blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/blood-preflight
 ```
 
-`<owner>` is a placeholder for the GitHub user or organization hosting this
-repository (or your fork); replace it with the real account name, for example
-`github:acme/blood-web@v0.1.0`. Keep the tag or revision pinned for
-reproducible builds and run `blood pkg lock` afterwards.
+The upstream repository is `github:Winterus20/blood-web`; replace the owner for your own fork. Keep the tag or revision pinned for reproducible builds.
 
 `blood-preflight` imports two sibling libraries from this repository through
 their relative paths, and declares this manifest:

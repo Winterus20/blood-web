@@ -83,16 +83,10 @@ The repository is not published to a central registry. Add the application
 package from a tagged checkout/remote using Blood's Git package syntax:
 
 ```sh
-blood pkg add github:<owner>/blood-web@v0.1.0 --path packages/bloodweb
+blood pkg add github:Winterus20/blood-web@v0.1.0 --path packages/bloodweb
 ```
 
-Replace `<owner>` with the GitHub user or organization hosting your copy of
-this repository (or your fork), for example
-`github:acme/blood-web@v0.1.0`. Keep the tag or revision pinned for
-reproducible builds. Because `packages/bloodweb` references its seven sibling
-libraries through relative `.Path` dependencies, its manifest expects the
-monorepo layout; if your package resolver flattens `--path` checkouts, also
-add the needed libraries (`--path libs/<package>`) at the same tag.
+The upstream repository is `github:Winterus20/blood-web`; replace the owner for your own fork. Keep the tag or revision pinned for reproducible builds.
 
 For local development without a remote, add a library package by path, for
 example `blood pkg add ../blood-web/libs/blood-url`, or use the workspace

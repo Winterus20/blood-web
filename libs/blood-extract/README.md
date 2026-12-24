@@ -41,13 +41,10 @@ Add this library to another Blood project with the repository URL, a pinned tag
 and the package path:
 
 ```sh
-blood pkg add github:<owner>/blood-web@v0.1.0 --path libs/blood-extract
+blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/blood-extract
 ```
 
-`<owner>` is a placeholder for the GitHub user or organization that hosts this
-repository (or your fork); replace it with the real account name, for example
-`github:acme/blood-web@v0.1.0`. Keep the tag or revision pinned for reproducible
-builds.
+The upstream repository is `github:Winterus20/blood-web`; replace the owner for your own fork. Keep the tag or revision pinned for reproducible builds.
 
 ### Locally from the workspace
 
