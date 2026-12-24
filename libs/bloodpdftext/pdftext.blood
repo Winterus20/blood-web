@@ -1,6 +1,25 @@
 namespace bloodpdftext
 
-// Skeleton: implementation is filled in by the Iteration 1 pdftext task.
-pub fn pdftext_version() -> str {
-    "0.1.0"
+/// Extract plain text from an in-memory PDF document.
+///
+/// The document is parsed and its page tree collected first. Each page is then
+/// extracted independently, and the per-page results are concatenated with
+/// `"\n\n"` between consecutive pages before the final result is trimmed.
+///
+/// Invalid or corrupt input, including documents whose page tree cannot be
+/// collected, returns the empty string. An extraction error on a single page
+/// does not abort the whole call: any text decoded before the error is kept.
+pub fn extract_text(data: Vec<u8>) -> str {
+    let doc = try { pdf.parse_doc(data)? } catch { _ => return "" }
+    let pages = try { pdf.collect_pages(data, mut doc)? } catch { _ => return "" }
+    let out = std.bytes.Bytes.new()
+    let n: u64 = pages.len()
+    for i in 0..n {
+        let pg = pages[i]
+        let buf = std.bytes.Bytes.new()
+        try { pdf.extract_all_text(data, mut doc, [pg], mut buf)? } catch { _ => () }
+        if i > 0u64 { out.push_str("\n\n") }
+        out.push_str(buf.to_str() ?? "")
+    }
+    std.text.trim(out.to_str() ?? "")
 }

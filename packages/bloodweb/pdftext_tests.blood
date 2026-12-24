@@ -6,10 +6,52 @@ fn assert_eq(a: str, b: str) fails { TestErr } {
     if a != b { fail TestErr.Failed { msg: "expected ${b} got ${a}" } }
 }
 
+priv fn add_obj(mut out: std.bytes.Bytes, mut offs: Vec<u64>, obj_num: u64, body: str) {
+    offs.push(out.len())
+    out.push_u64(obj_num)
+    out.push_str(" 0 obj\n")
+    out.push_str(body)
+    out.push_str("\nendobj\n")
+}
+
+/// Minimal valid one-page PDF with a single `Tj` text operator.
+priv fn single_page_pdf(text: str) -> Vec<u8> {
+    let out = std.bytes.Bytes.new()
+    out.push_str("%PDF-1.4\n")
+    let offs: Vec<u64> = [0]
+    add_obj(mut out, mut offs, 1u64, "<< /Type /Catalog /Pages 2 0 R >>")
+    add_obj(mut out, mut offs, 2u64, "<< /Type /Pages /Count 1 /MediaBox [0 0 612 792] /Kids [3 0 R] >>")
+    add_obj(mut out, mut offs, 3u64, "<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>")
+    let content = "BT (${text}) Tj ET"
+    add_obj(mut out, mut offs, 4u64, "<< /Length ${content.len()} >>\nstream\n${content}\nendstream")
+    let xref_off = out.len()
+    out.push_str("xref\n0 5\n0000000000 65535 f \n")
+    for i in 1..5u64 {
+        let s = "${offs[i]}"
+        let pad = 10u64 - s.len()
+        for _ in 0..pad { out.push_byte('0') }
+        out.push_str(s)
+        out.push_str(" 00000 n \n")
+    }
+    out.push_str("trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n")
+    out.push_u64(xref_off)
+    out.push_str("\n%%EOF\n")
+    out.into_vec()
+}
 
 test "pdf invalid returns empty" {
     let bytes = Vec.new<u8>()
     bytes.push(1u8); bytes.push(2u8); bytes.push(3u8)
     let txt = bloodweb.pdftext.pdf_text(bytes)
     assert_eq(txt, "")?
+}
+
+test "pdf empty returns empty" {
+    let bytes = Vec.new<u8>()
+    assert_eq(bloodweb.pdftext.pdf_text(bytes), "")?
+}
+
+test "pdf wrapper delegates valid document extraction" {
+    let pdf = single_page_pdf("Wrapper delegation")
+    assert_eq(bloodweb.pdftext.pdf_text(pdf), "Wrapper delegation")?
 }
