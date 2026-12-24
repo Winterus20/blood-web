@@ -1,0 +1,209 @@
+namespace bloodbatch.batch_tests
+
+pub enum TestErr { Failed { msg: str } }
+
+priv fn expect_u64(got: u64, want: u64) fails { TestErr } {
+    if got != want { fail TestErr.Failed { msg: "expected ${want} got ${got}" } }
+}
+
+priv fn expect_str(got: str, want: str) fails { TestErr } {
+    if got != want { fail TestErr.Failed { msg: "expected ${want} got ${got}" } }
+}
+
+priv fn indices_text(xs: Vec<u64>) -> str {
+    let parts = Vec.new<str>()
+    for i in 0..xs.len() { parts.push("${xs[i]}") }
+    std.text.join(parts, ",")
+}
+
+priv fn groups_text(groups: Vec<Vec<u64>>) -> str {
+    let parts = Vec.new<str>()
+    for i in 0..groups.len() { parts.push(indices_text(groups[i].clone())) }
+    std.text.join(parts, "|")
+}
+
+priv fn slots_text(slots: Vec<Option<u64>>) -> str {
+    let parts = Vec.new<str>()
+    for i in 0..slots.len() {
+        if slots[i] is .Some(v) { parts.push("${v}") } else { parts.push("-") }
+    }
+    std.text.join(parts, ",")
+}
+
+priv fn str_slots_text(slots: Vec<Option<str>>) -> str {
+    let parts = Vec.new<str>()
+    for i in 0..slots.len() {
+        if slots[i] is .Some(v) { parts.push(v.clone()) } else { parts.push("-") }
+    }
+    std.text.join(parts, ",")
+}
+
+priv fn ranges_text(ranges: Vec<(u64, u64)>) -> str {
+    let parts = Vec.new<str>()
+    for i in 0..ranges.len() {
+        parts.push("${ranges[i].0}-${ranges[i].1}")
+    }
+    std.text.join(parts, ",")
+}
+
+priv fn sample_items() -> Vec<str> {
+    let items = Vec.new<str>()
+    items.push("b")
+    items.push("a")
+    items.push("b")
+    items.push("c")
+    items.push("a")
+    items.push("b")
+    items
+}
+
+// ---------------- plan_dedupe ----------------
+
+test "plan_dedupe empty input" {
+    let plan = bloodbatch.plan_dedupe(Vec.new<str>())
+    expect_u64(plan.unique.len(), 0u64)?
+    expect_u64(plan.groups.len(), 0u64)?
+    expect_u64(plan.duplicate_count, 0u64)?
+}
+
+test "plan_dedupe single input" {
+    let items = Vec.new<str>()
+    items.push("only")
+    let plan = bloodbatch.plan_dedupe(items)
+    expect_u64(plan.unique.len(), 1u64)?
+    expect_str(plan.unique[0u64], "only")?
+    expect_u64(plan.groups.len(), 1u64)?
+    expect_str(groups_text(plan.groups.clone()), "0")?
+    expect_u64(plan.duplicate_count, 0u64)?
+}
+
+test "plan_dedupe preserves first-seen order and non-adjacent groups" {
+    let plan = bloodbatch.plan_dedupe(sample_items())
+    expect_u64(plan.unique.len(), 3u64)?
+    expect_str(plan.unique[0u64], "b")?
+    expect_str(plan.unique[1u64], "a")?
+    expect_str(plan.unique[2u64], "c")?
+    expect_u64(plan.groups.len(), 3u64)?
+    expect_str(groups_text(plan.groups.clone()), "0,2,5|1,4|3")?
+    expect_u64(plan.groups[0u64][0u64], 0u64)?
+    expect_u64(plan.groups[0u64][1u64], 2u64)?
+    expect_u64(plan.groups[0u64][2u64], 5u64)?
+    expect_u64(plan.groups[1u64][0u64], 1u64)?
+    expect_u64(plan.groups[1u64][1u64], 4u64)?
+    expect_u64(plan.groups[2u64][0u64], 3u64)?
+    expect_u64(plan.duplicate_count, 3u64)?
+}
+
+test "plan_dedupe all identical items" {
+    let items = Vec.new<str>()
+    items.push("x")
+    items.push("x")
+    items.push("x")
+    items.push("x")
+    let plan = bloodbatch.plan_dedupe(items)
+    expect_u64(plan.unique.len(), 1u64)?
+    expect_str(plan.unique[0u64], "x")?
+    expect_str(groups_text(plan.groups.clone()), "0,1,2,3")?
+    expect_u64(plan.duplicate_count, 3u64)?
+}
+
+// ---------------- config and effective_workers ----------------
+
+test "batch config defaults and overrides" {
+    let defaults = bloodbatch.BatchConfig {}
+    expect_u64(defaults.workers, 1u64)?
+    expect_u64(defaults.max_workers, 16u64)?
+    let custom = bloodbatch.BatchConfig { workers: 4u64 }
+    expect_u64(custom.workers, 4u64)?
+    expect_u64(custom.max_workers, 16u64)?
+    let capped = bloodbatch.BatchConfig { workers: 32u64, max_workers: 8u64 }
+    expect_u64(capped.workers, 32u64)?
+    expect_u64(capped.max_workers, 8u64)?
+}
+
+test "effective_workers clamps zero, below, above and zero items" {
+    expect_u64(bloodbatch.effective_workers(0u64, 5u64, 16u64), 1u64)?
+    expect_u64(bloodbatch.effective_workers(2u64, 5u64, 16u64), 2u64)?
+    expect_u64(bloodbatch.effective_workers(100u64, 5u64, 16u64), 5u64)?
+    expect_u64(bloodbatch.effective_workers(100u64, 50u64, 16u64), 16u64)?
+    expect_u64(bloodbatch.effective_workers(16u64, 50u64, 16u64), 16u64)?
+    expect_u64(bloodbatch.effective_workers(0u64, 0u64, 16u64), 0u64)?
+    expect_u64(bloodbatch.effective_workers(8u64, 0u64, 16u64), 0u64)?
+    expect_u64(bloodbatch.effective_workers(3u64, 5u64, 0u64), 1u64)?
+}
+
+// ---------------- chunk_ranges ----------------
+
+test "chunk_ranges splits half-open ranges and clamps zero chunk" {
+    expect_str(ranges_text(bloodbatch.chunk_ranges(10u64, 3u64)), "0-3,3-6,6-9,9-10")?
+    expect_str(ranges_text(bloodbatch.chunk_ranges(9u64, 3u64)), "0-3,3-6,6-9")?
+    expect_str(ranges_text(bloodbatch.chunk_ranges(4u64, 10u64)), "0-4")?
+    expect_str(ranges_text(bloodbatch.chunk_ranges(1u64, 1u64)), "0-1")?
+    expect_str(ranges_text(bloodbatch.chunk_ranges(5u64, 0u64)), "0-1,1-2,2-3,3-4,4-5")?
+    expect_u64(bloodbatch.chunk_ranges(0u64, 3u64).len(), 0u64)?
+    expect_u64(bloodbatch.chunk_ranges(0u64, 0u64).len(), 0u64)?
+}
+
+// ---------------- plan_stats ----------------
+
+test "plan_stats reports plan and caller counters" {
+    let plan = bloodbatch.plan_dedupe(sample_items())
+    let stats = bloodbatch.plan_stats(6u64, plan, 5u64, 1u64)
+    assert stats == bloodbatch.BatchStats {
+        total: 6u64,
+        unique: 3u64,
+        duplicates: 3u64,
+        processed: 5u64,
+        failed: 1u64,
+    }
+    let empty_plan = bloodbatch.plan_dedupe(Vec.new<str>())
+    let empty = bloodbatch.plan_stats(0u64, empty_plan, 0u64, 0u64)
+    assert empty == bloodbatch.BatchStats {}
+}
+
+// ---------------- result expansion ----------------
+
+test "expand_indices maps every original slot to its unique index" {
+    let plan = bloodbatch.plan_dedupe(sample_items())
+    let slots = bloodbatch.expand_indices(plan.clone(), 6u64)
+    expect_str(slots_text(slots), "0,1,0,2,1,0")?
+    let wider = bloodbatch.expand_indices(plan, 8u64)
+    expect_str(slots_text(wider), "0,1,0,2,1,0,-,-")?
+    let empty_plan = bloodbatch.plan_dedupe(Vec.new<str>())
+    expect_str(slots_text(bloodbatch.expand_indices(empty_plan, 3u64)), "-,-,-")?
+}
+
+test "expand_results fills groups in original order" {
+    let plan = bloodbatch.plan_dedupe(sample_items())
+    let unique_results = Vec.new<Option<str>>()
+    unique_results.push(Option.Some("R-b"))
+    unique_results.push(Option.None)
+    unique_results.push(Option.Some("R-c"))
+    let out = bloodbatch.expand_results(plan, unique_results)
+    expect_str(str_slots_text(out), "R-b,-,R-b,R-c,-,R-b")?
+}
+
+test "expand_results handles short result vectors and numeric values" {
+    let plan = bloodbatch.plan_dedupe(sample_items())
+    let short = Vec.new<Option<str>>()
+    short.push(Option.Some("first"))
+    let out = bloodbatch.expand_results(plan.clone(), short)
+    expect_str(str_slots_text(out), "first,-,first,-,-,first")?
+
+    let nums = Vec.new<Option<u64>>()
+    nums.push(Option.Some(10u64))
+    nums.push(Option.Some(20u64))
+    nums.push(Option.None)
+    let expanded = bloodbatch.expand_results(plan, nums)
+    expect_u64(expanded.len(), 6u64)?
+    expect_u64(expanded[0u64] ?? 0u64, 10u64)?
+    expect_u64(expanded[1u64] ?? 0u64, 20u64)?
+    expect_u64(expanded[2u64] ?? 0u64, 10u64)?
+    expect_u64(expanded[3u64] ?? 0u64, 0u64)?
+    expect_u64(expanded[4u64] ?? 0u64, 20u64)?
+    expect_u64(expanded[5u64] ?? 0u64, 10u64)?
+
+    let empty_plan = bloodbatch.plan_dedupe(Vec.new<str>())
+    let empty_out = bloodbatch.expand_results(empty_plan, Vec.new<Option<u64>>())
+    expect_u64(empty_out.len(), 0u64)?
+}
