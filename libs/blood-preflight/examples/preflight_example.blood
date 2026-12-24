@@ -1,0 +1,40 @@
+namespace bloodpreflight.examples
+
+/// Minimal transport returning a canned robots.txt response.
+priv layer FakeRobots(move status: u64, move body: str): bloodtransport.Transport {
+    fn request(req: bloodtransport.HttpRequest) -> bloodtransport.HttpResponse {
+        bloodtransport.HttpResponse {
+            status: status,
+            body: std.bytes.of_str(body),
+            final_url: req.url.clone(),
+        }
+    }
+}
+
+test "preflight example: robots, private hosts and preflight result" {
+    let robots = "User-agent: *\nDisallow: /private\nAllow: /public\n"
+    assert !bloodpreflight.robots_permits(robots, "https://example.test/private/page", "web.py")
+    assert bloodpreflight.robots_permits(robots, "https://example.test/public", "web.py")
+
+    provide { std.sys.Env.Fixed(std.sys.EnvMap.empty()), std.sys.Dns.Memory } {
+        std.sys.DnsTable.set("internal.example", ["10.0.0.5"])
+        assert bloodpreflight.host_is_private("internal.example")
+        assert bloodpreflight.host_is_private("127.0.0.1")
+        assert !bloodpreflight.host_is_private("93.184.216.34")
+        assert !bloodpreflight.allow_private_flag(false)
+        assert bloodpreflight.allow_private_flag(true)
+
+        provide { FakeRobots(200u64, robots) } {
+            let denied = bloodpreflight.preflight_info("https://example.test/private/page", false, true)
+            let .Some(info) = denied else { assert false; return }
+            assert bloodjson.dump(info) == r#"{"error": "robots.txt izin vermiyor", "definitive": true, "tiny": true, "blocked": false, "robots_disallowed": true, "skip_reason": "robots.txt disallowed"}"#
+
+            let all_clear = bloodpreflight.preflight_info("https://example.test/public", false, true)
+            assert all_clear is .None
+
+            let blocked = bloodpreflight.preflight_info("http://127.0.0.1:8080/secret", false, false)
+            let .Some(private_info) = blocked else { assert false; return }
+            assert bloodjson.dump(private_info) == r#"{"error": "ozel/yerel adres engellendi: 127.0.0.1 (--allow-private ile izin ver)", "definitive": true, "tiny": true, "blocked": false, "blocked_url": true, "skip_reason": "private address blocked"}"#
+        }
+    }
+}

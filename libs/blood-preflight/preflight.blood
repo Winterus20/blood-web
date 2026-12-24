@@ -224,6 +224,8 @@ priv fn ip_is_global(ip: std.sys.IpAddr) -> bool {
 
 // ---------------- Public preflight API ----------------
 
+/// Return true when `host` is empty, localhost, a private/non-global IP literal, or a
+/// hostname resolving to any non-global address. DNS failures return false.
 pub fn host_is_private(host: str) -> bool needs { std.sys.Dns } {
     let h0 = strip_brackets(host.trim())
     let h1 = std.text.lower(h0)
@@ -248,6 +250,8 @@ pub fn host_is_private(host: str) -> bool needs { std.sys.Dns } {
     false
 }
 
+/// Return true when `allow_private` is set, or `WEBPY_ALLOW_PRIVATE` is one of
+/// `1`, `true`, `yes`, `on` (trimmed, case-insensitive); otherwise false.
 pub fn allow_private_flag(allow_private: bool) -> bool needs { std.sys.Env } {
     if allow_private { return true }
     let v = std.sys.Env.var("WEBPY_ALLOW_PRIVATE") ?? ""
@@ -312,6 +316,7 @@ priv fn push_entry(mut entries: Vec<RobotEntry>, move agents: Vec<str>, move rul
     entries.push(RobotEntry { agents: agents, rules: rules })
 }
 
+/// Return whether `robots_text` permits fetching `url` for user agent `ua`.
 pub fn robots_permits(robots_text: str, url: str, ua: str) -> bool {
     let parts = parse_url_parts(url)
     let path = match parts {
@@ -383,6 +388,9 @@ pub fn robots_permits(robots_text: str, url: str, ua: str) -> bool {
 
 // ---------------- robots_allowed / preflight_info ----------------
 
+/// Fetch `<origin>/robots.txt` for `url` and evaluate it for user agent `web.py`.
+/// Makes a fresh request on every call; transport errors and statuses other than
+/// 200/401/403 allow the fetch.
 pub fn robots_allowed(url: str) -> bool needs { bloodtransport.Transport } {
     let parts = match parse_url_parts(url) {
         .Some(p) => p,
@@ -413,6 +421,8 @@ pub fn robots_allowed(url: str) -> bool needs { bloodtransport.Transport } {
     true
 }
 
+/// Run URL scheme, private-host and optional robots.txt checks. Returns `Some` with an
+/// ordered JSON error object when the URL must not be fetched, or `None` to proceed.
 pub fn preflight_info(url: str, allow_private: bool, robots: bool) -> Option<bloodjson.JVal>
     needs { bloodtransport.Transport, std.sys.Env, std.sys.Dns } {
     let parts = match parse_url_parts(url) {

@@ -1,0 +1,72 @@
+namespace bloodtransport.examples
+
+/// Summarize a response for a log line. Pure helper showing the response accessors.
+pub fn response_summary(resp: bloodtransport.HttpResponse) -> str {
+    if bloodtransport.is_net_error(resp) {
+        let msg = resp.error.clone() ?? "unknown error"
+        return "error: ${msg}"
+    }
+    let ct = bloodtransport.header_get(resp, "content-type") ?? "unknown"
+    let cs = resp.charset_hint.clone() ?? "unknown"
+    "${resp.status} ${ct} (charset=${cs})"
+}
+
+/// Minimal in-memory transport returning one canned response and rejecting empty URLs.
+priv layer FakeTransport(move response: bloodtransport.HttpResponse): bloodtransport.Transport {
+    fn request(req: bloodtransport.HttpRequest) -> bloodtransport.HttpResponse {
+        if req.url.len() == 0u64 {
+            return bloodtransport.HttpResponse { status: 0u64, error: Option.Some("missing url") }
+        }
+        response.clone()
+    }
+}
+
+test "transport example: fake transport and helpers" {
+    assert bloodtransport.parse_content_type_charset("text/html; charset=UTF-8") == .Some("utf-8")
+    assert bloodtransport.method_from_str("post") == http.Method.Post
+
+    let headers = Vec.new<(str, str)>()
+    headers.push(("Content-Type", "text/html; charset=UTF-8"))
+    headers.push(("X-Trace", "demo"))
+    let canned = bloodtransport.HttpResponse {
+        status: 200u64,
+        headers: headers,
+        body: std.bytes.of_str("hello"),
+        final_url: "https://example.test/final",
+        charset_hint: Option.Some("utf-8"),
+    }
+    provide { FakeTransport(canned) } {
+        let req = bloodtransport.HttpRequest {
+            method: "GET",
+            url: "https://example.test/start",
+            headers: [("Accept", "text/html")],
+            timeout_ms: 5000u64,
+            max_bytes: 1024u64,
+        }
+        let resp = bloodtransport.Transport.request(req)
+        assert !bloodtransport.is_net_error(resp)
+        assert bloodtransport.header_get(resp, "content-type") == .Some("text/html; charset=UTF-8")
+        assert resp.final_url == "https://example.test/final"
+        assert response_summary(resp) == "200 text/html; charset=UTF-8 (charset=utf-8)"
+    }
+}
+
+test "transport example: live layer over http.Client.Stub" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()) } {
+        http.ClientStubCtrl.on_get("/hello", 200u16, "hello")
+        provide { bloodtransport.Transport.Live } {
+            let req = bloodtransport.HttpRequest {
+                method: "GET",
+                url: "https://example.test/hello",
+                timeout_ms: 2000u64,
+                max_bytes: 64u64,
+            }
+            let resp = bloodtransport.Transport.request(req)
+            assert resp.status == 200u64
+            assert !resp.size_capped
+            assert resp.final_url == "https://example.test/hello"
+            assert std.text.from_utf8_lossy(resp.body) == "hello"
+            assert resp.error is .None
+        }
+    }
+}

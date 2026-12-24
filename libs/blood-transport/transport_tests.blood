@@ -142,3 +142,65 @@ test "production provide stack compiles with redirects and plain http" {
         }
     }
 }
+
+test "header_get is case-insensitive and is_net_error reflects error" {
+    let headers = Vec.new<(str, str)>()
+    headers.push(("Content-Type", "text/html; charset=UTF-8"))
+    headers.push(("X-Trace", "abc"))
+    let resp = bloodtransport.HttpResponse { status: 200u64, headers: headers }
+    assert bloodtransport.header_get(resp, "content-type") == .Some("text/html; charset=UTF-8")
+    assert bloodtransport.header_get(resp, "CONTENT-TYPE") == .Some("text/html; charset=UTF-8")
+    assert bloodtransport.header_get(resp, "missing") == .None
+    assert !bloodtransport.is_net_error(resp)
+    let failed = bloodtransport.HttpResponse { status: 0u64, error: .Some("boom") }
+    assert bloodtransport.is_net_error(failed)
+}
+
+test "short_err keeps short errors and truncates on a UTF-8 boundary" {
+    let short = http.ClientError.Request {
+        method: http.Method.Get,
+        url: "https://x.test",
+        kind: http.RequestError.Transport { detail: "tiny" },
+    }
+    let short_msg = bloodtransport.short_err(short)
+    assert short_msg.len() < 160u64
+    assert short_msg.contains("tiny")
+
+    let detail = ""
+    for _ in 0..120u64 { std.text.push(mut detail, "é") }
+    let long = http.ClientError.Request {
+        method: http.Method.Get,
+        url: "https://x.test",
+        kind: http.RequestError.Transport { detail: detail },
+    }
+    let msg = bloodtransport.short_err(long)
+    assert msg.len() <= 160u64
+    assert msg.len() > 0u64
+    assert msg.contains("transport")
+}
+
+test "Transport.Live caps bodies at the max_bytes boundary" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()) } {
+        http.ClientStubCtrl.on_bytes(http.Method.Get, http.StubMatch.Exact { path: "/exact" }, 200u16, std.bytes.of_str("abcd"))
+        http.ClientStubCtrl.on_bytes(http.Method.Get, http.StubMatch.Exact { path: "/over" }, 200u16, std.bytes.of_str("abcde"))
+        provide { bloodtransport.Transport.Live } {
+            let exact = bloodtransport.Transport.request(bloodtransport.HttpRequest {
+                method: "GET",
+                url: "https://example.test/exact",
+                max_bytes: 4u64,
+            })
+            assert exact.status == 200u64
+            assert !exact.size_capped
+            assert std.text.from_utf8_lossy(exact.body) == "abcd"
+
+            let over = bloodtransport.Transport.request(bloodtransport.HttpRequest {
+                method: "GET",
+                url: "https://example.test/over",
+                max_bytes: 4u64,
+            })
+            assert over.status == 200u64
+            assert over.size_capped
+            assert std.text.from_utf8_lossy(over.body) == "abcd"
+        }
+    }
+}
