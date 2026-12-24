@@ -1,6 +1,144 @@
 namespace bloodbatch
 
-// Skeleton: implementation is filled in by the Iteration 1 batch task.
-pub fn batch_version() -> str {
-    "0.1.0"
+/// Deduplication plan that preserves first-seen order while retaining every
+/// original input position.
+pub struct DedupePlan {
+    pub unique: Vec<str> = []
+    pub groups: Vec<Vec<u64>> = []
+    pub duplicate_count: u64 = 0u64
+}
+
+/// Worker-count defaults for batch execution. `max_workers` caps the effective
+/// worker count computed by `effective_workers`.
+@derive(Copy, Eq)
+pub struct BatchConfig {
+    pub workers: u64 = 1u64
+    pub max_workers: u64 = 16u64
+}
+
+/// Counters describing a deduplicated batch and its processing outcome.
+@derive(Copy, Eq)
+pub struct BatchStats {
+    pub total: u64 = 0u64
+    pub unique: u64 = 0u64
+    pub duplicates: u64 = 0u64
+    pub processed: u64 = 0u64
+    pub failed: u64 = 0u64
+}
+
+/// Deduplicate `items` in first-seen order.
+///
+/// `unique[i]` holds the first occurrence value, and `groups[i]` holds every
+/// original input index belonging to that value in ascending order.
+/// `duplicate_count` equals the number of input occurrences not kept as the
+/// first occurrence (that is, `items.len() - unique.len()`).
+pub fn plan_dedupe(items: Vec<str>) -> DedupePlan {
+    let unique = Vec.new<str>()
+    let groups = Vec.new<Vec<u64>>()
+    let seen = Map.new<str, u64>()
+    let duplicate_count: u64 = 0u64
+    for i in 0..items.len() {
+        let item = items[i].clone()
+        let found = seen.lookup(item.clone())
+        if found is .Some(k) {
+            groups[k].push(i)
+            duplicate_count += 1u64
+        } else {
+            let k = unique.len()
+            unique.push(item.clone())
+            let group = Vec.new<u64>()
+            group.push(i)
+            groups.push(group)
+            seen.insert(item, k)
+        }
+    }
+    DedupePlan {
+        unique: unique,
+        groups: groups,
+        duplicate_count: duplicate_count,
+    }
+}
+
+/// Compute the effective batch worker count.
+///
+/// Returns `0` when `unique_items == 0`. Otherwise a requested count of `0`
+/// becomes `1`, the count is capped at `max_workers` (a zero cap is treated as
+/// `1`), and the result is clamped to `unique_items`.
+pub fn effective_workers(requested: u64, unique_items: u64, max_workers: u64) -> u64 {
+    if unique_items == 0u64 { return 0u64 }
+    let wanted = if requested == 0u64 { 1u64 } else { requested }
+    let cap = if max_workers == 0u64 { 1u64 } else { max_workers }
+    std.num.min(std.num.min(wanted, cap), unique_items)
+}
+
+/// Split `0..total` into half-open `(start, end)` ranges of at most
+/// `chunk_size` items. A `chunk_size` of `0` is treated as `1`; `total == 0`
+/// produces an empty vector.
+pub fn chunk_ranges(total: u64, chunk_size: u64) -> Vec<(u64, u64)> {
+    let out = Vec.new<(u64, u64)>()
+    let step = if chunk_size == 0u64 { 1u64 } else { chunk_size }
+    let start: u64 = 0u64
+    while start < total {
+        let remaining = total - start
+        let len = if remaining < step { remaining } else { step }
+        let end = start + len
+        out.push((start, end))
+        start = end
+    }
+    out
+}
+
+/// Build batch statistics from the original `total`, a deduplication `plan`,
+/// and caller-supplied `processed` / `failed` counters. Counters are recorded
+/// as given without clamping.
+pub fn plan_stats(total: u64, plan: DedupePlan, processed: u64, failed: u64) -> BatchStats {
+    BatchStats {
+        total: total,
+        unique: plan.unique.len(),
+        duplicates: plan.duplicate_count,
+        processed: processed,
+        failed: failed,
+    }
+}
+
+/// Map every original input slot `0..total` to the index of its unique entry
+/// in `plan.unique`, or `None` when the slot is not covered by `plan`.
+pub fn expand_indices(plan: DedupePlan, total: u64) -> Vec<Option<u64>> {
+    let out = Vec.new<Option<u64>>()
+    for _ in 0..total { out.push(Option.None) }
+    for k in 0..plan.groups.len() {
+        for p in 0..plan.groups[k].len() {
+            let idx = plan.groups[k][p]
+            if idx < total { out[idx] = Option.Some(k) }
+        }
+    }
+    out
+}
+
+/// Expand per-unique results back into original input order using `plan`.
+///
+/// The output contains one slot for each original input position encoded by
+/// `plan.groups` (its largest index plus one). `unique_results[k]` is cloned
+/// into every slot of `plan.groups[k]`; missing or `None` unique results leave
+/// the corresponding slots as `None`.
+pub fn expand_results<T: std.Clone>(plan: DedupePlan, unique_results: Vec<Option<T>>) -> Vec<Option<T>> {
+    let total: u64 = 0u64
+    for k in 0..plan.groups.len() {
+        for p in 0..plan.groups[k].len() {
+            let idx = plan.groups[k][p]
+            if idx + 1u64 > total { total = idx + 1u64 }
+        }
+    }
+    let out = Vec.new<Option<T>>()
+    for _ in 0..total { out.push(Option.None) }
+    for k in 0..plan.groups.len() {
+        if k < unique_results.len() {
+            let slot = unique_results[k].clone()
+            for p in 0..plan.groups[k].len() {
+                let idx = plan.groups[k][p]
+                if idx < total { out[idx] = slot.clone() }
+            }
+        }
+    }
+    out
 }

@@ -36,13 +36,6 @@ pub fn error_result(url: str, err: str) -> bloodjson.JVal {
     res
 }
 
-priv fn find_map_index(map: Vec<(str, Vec<u64>)>, key: str) -> Option<u64> {
-    for i in 0..map.len() {
-        if map[i].0 == key { return Option.Some(i) }
-    }
-    Option.None
-}
-
 priv fn stale_for(map: Vec<(str, bloodjson.JVal)>, key: str) -> Option<bloodjson.JVal> {
     for i in 0..map.len() {
         if map[i].0 == key { return Option.Some(map[i].1.clone()) }
@@ -50,9 +43,8 @@ priv fn stale_for(map: Vec<(str, bloodjson.JVal)>, key: str) -> Option<bloodjson
     Option.None
 }
 
-priv fn store_one(ctx: bloodweb.core.Ctx, mut results: Vec<Option<bloodjson.JVal>>,
-                  url: str, res: bloodjson.JVal, indices: Vec<u64>,
-                  opts: bloodjson.JVal, use_cache: bool, max_chars: u64)
+priv fn store_cache(ctx: bloodweb.core.Ctx, url: str, res: bloodjson.JVal,
+                    opts: bloodjson.JVal, use_cache: bool)
     needs { std.sys.Fs, std.sys.Clock } {
     let revalidated = bloodjson.get_bool(res.clone(), "revalidated") ?? false
     let stale = bloodjson.get_bool(res.clone(), "stale") ?? false
@@ -60,17 +52,6 @@ priv fn store_one(ctx: bloodweb.core.Ctx, mut results: Vec<Option<bloodjson.JVal
         let _ = bloodweb.cache.touch_cache(ctx, url.clone(), opts.clone())
     } else if use_cache && !stale {
         bloodweb.cache.cache_put(ctx, url.clone(), opts.clone(), res.clone())
-    }
-    if indices.len() == 1u64 {
-        let one = res.clone()
-        let fin = bloodweb.fetch.finalize_fetch(mut one, max_chars)
-        results[indices[0u64]] = Option.Some(fin)
-    } else {
-        for idx in indices {
-            let cp = res.clone()
-            let fin = bloodweb.fetch.finalize_fetch(mut cp, max_chars)
-            results[idx] = Option.Some(fin)
-        }
     }
 }
 
@@ -83,11 +64,12 @@ pub fn run_batch(ctx: bloodweb.core.Ctx, urls: Vec<str>, max_chars: u64,
     let _ = bloodweb.cache.maybe_prune(ctx)
     let opts = bloodweb.cache.fetch_opts(selector, raw, remote, links)
     let n = urls.len()
-    let results = Vec.new<Option<bloodjson.JVal>>()
-    for _ in 0..n { results.push(Option.None) }
-    let unique = Vec.new<str>()
-    let index_map = Vec.new<(str, Vec<u64>)>()
-    let stale_map = Vec.new<(str, bloodjson.JVal)>()
+    let plan = bloodbatch.plan_dedupe(urls.clone())
+    let slot_unique = bloodbatch.expand_indices(plan.clone(), n)
+    let unique_results = Vec.new<Option<bloodjson.JVal>>()
+    for _ in 0..plan.unique.len() { unique_results.push(Option.None) }
+
+    // Check fresh cache in original input order before scheduling fetches.
     for i in 0..n {
         let u = urls[i].clone()
         if use_cache {
@@ -96,21 +78,23 @@ pub fn run_batch(ctx: bloodweb.core.Ctx, urls: Vec<str>, max_chars: u64,
                 let cc = cv.clone()
                 bloodjson.obj_set(mut cc, "cached", bloodjson.boolv(true))
                 let fin = bloodweb.fetch.finalize_fetch(mut cc, max_chars)
-                results[i] = Option.Some(fin)
-                continue
+                if slot_unique[i] is .Some(uidx) {
+                    if uidx < unique_results.len() {
+                        unique_results[uidx] = Option.Some(fin)
+                    }
+                }
             }
         }
-        let found = find_map_index(index_map.clone(), u.clone())
-        if found is .Some(j) {
-            let entry = index_map[j].clone()
-            entry.1.push(i)
-            index_map[j] = entry
-        } else {
-            unique.push(u.clone())
-            let idxs = Vec.new<u64>()
-            idxs.push(i)
-            index_map.push((u.clone(), idxs))
+    }
+
+    // Collect cache-miss uniques in first-seen order and their stale cache entries.
+    let pending = Vec.new<u64>()
+    let stale_map = Vec.new<(str, bloodjson.JVal)>()
+    for k in 0..plan.unique.len() {
+        if unique_results[k].is_none() {
+            pending.push(k)
             if use_cache {
+                let u = plan.unique[k].clone()
                 let st = bloodweb.cache.cache_get(ctx, u.clone(), opts.clone(), true)
                 if st is .Some(stv) {
                     stale_map.push((u.clone(), stv.clone()))
@@ -118,24 +102,24 @@ pub fn run_batch(ctx: bloodweb.core.Ctx, urls: Vec<str>, max_chars: u64,
             }
         }
     }
-    if unique.len() > 0u64 {
-        let _workers_eff = std.num.max(1u64,
-            std.num.min(std.num.min(if workers == 0u64 { 1u64 } else { workers },
-                bloodweb.core.MAX_WORKERS_CAP), unique.len()))
-        for u in unique {
-            let stale_opt = stale_for(stale_map.clone(), u.clone())
-            let res = bloodweb.fetch.fetch(ctx, u.clone(), selector.clone(), raw, remote, links,
-                stale_opt, deadline, allow_private, robots)
-            let idx_opt = find_map_index(index_map.clone(), u.clone())
-            if idx_opt is .Some(j) {
-                let entry = index_map[j].clone()
-                store_one(ctx, mut results, u.clone(), res, entry.1.clone(), opts.clone(),
-                          use_cache, max_chars)
-            }
-        }
+
+    let _workers_eff = bloodbatch.effective_workers(workers, pending.len(),
+        bloodweb.core.MAX_WORKERS_CAP)
+    for p in 0..pending.len() {
+        let k = pending[p]
+        let u = plan.unique[k].clone()
+        let stale_opt = stale_for(stale_map.clone(), u.clone())
+        let res = bloodweb.fetch.fetch(ctx, u.clone(), selector.clone(), raw, remote, links,
+            stale_opt, deadline, allow_private, robots)
+        store_cache(ctx, u.clone(), res.clone(), opts.clone(), use_cache)
+        let one = res.clone()
+        let fin = bloodweb.fetch.finalize_fetch(mut one, max_chars)
+        unique_results[k] = Option.Some(fin)
     }
+
+    let expanded = bloodbatch.expand_results(plan, unique_results)
     let out = Vec.new<bloodjson.JVal>()
-    for o in results {
+    for o in expanded {
         if o is .Some(v) { out.push(v.clone()) } else { out.push(bloodjson.null()) }
     }
     out
