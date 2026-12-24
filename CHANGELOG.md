@@ -1,5 +1,57 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Universal library extraction and expansion:
+  - `bloodurl` generalized to pure URL helpers (`url_key`, `normalize_query`,
+    `normalize_site`, `url_host`, `url_matches_site`); search validation,
+    filtering, search-term extraction and Bing decoding moved to the
+    `bloodweb.url_search` adapter.
+  - `bloodpreflight` generalized with config-driven `PreflightConfig`,
+    `PreflightResult`, `PreflightDenial`, `preflight`, `robots_allowed`,
+    `robots_permits` and `host_is_private`; historical policy moved to the
+    `bloodweb.preflight_compat` adapter.
+  - `bloodextract` exposes `ExtractOptions`/`Extracted` with selector scoping,
+    optional metadata and truncation; legacy metadata shape, key order and
+    title promotion live in the `bloodweb.extract_compat` adapter.
+  - New `bloodcache` (TTL JSON/gzip file cache, quota eviction, prune, stats and
+    low-level path helpers), `bloodbatch` (dedupe plans, worker/chunk planning,
+    stats and result expansion), `bloodpdftext` (PDF bytes to plain text) and
+    `bloodfetch` (universal single-URL fetch/extract/link/ETag-cache core).
+- Application compatibility wrappers: `bloodweb.cache` over `bloodcache`,
+  `bloodweb.batch` planning over `bloodbatch`, `bloodweb.pdftext.pdf_text` over
+  `bloodpdftext.extract_text`, plus the `bloodweb.url_search`,
+  `bloodweb.preflight_compat` and `bloodweb.extract_compat` adapters. The
+  universal `bloodfetch` core is merged and declared by the application
+  package; `bloodweb.fetch` retains the historical fetch pipeline in this tree
+  (app fetch mapping is not yet wired).
+- Documentation: `docs/UNIVERSAL_LIBRARIES.md` with the library boundary and
+  actual public APIs, per-library READMEs for the new universal libraries, and
+  updated workspace/application documentation.
+- Test expansion: the workspace suite grows from 536 to 635 tests, adding
+  universal-library tests and application compatibility adapter tests.
+
+### Changed
+
+- `packages/bloodweb` delegates cache storage, batch planning, PDF text,
+  preflight, extraction and URL/search helpers to the universal libraries.
+  Historical CLI output, JSON key order, cache layout, Turkish messages and
+  provider behavior are preserved through the compatibility adapters; CLI
+  behavior is unchanged (40/40 golden harness).
+- Universal libraries are English, configuration-driven and independent of
+  `bloodweb` application context, `WEBPY_*` environment variables and Turkish
+  diagnostics.
+
+### Verified
+
+- `blood check` is clean and the offline Blood test suite passes **635/635**
+  tests.
+- The golden-only differential harness passes **40/40** cases against the
+  Blood binary (`python3 harness/run_diff.py --golden-only --all --blood-bin ./bloodweb`),
+  confirming unchanged CLI behavior.
+
 ## 0.1.0 - 2026-12-24
 
 First public release of the pure-Blood port of Python `web.py` v11.

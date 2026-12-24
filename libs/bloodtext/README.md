@@ -155,8 +155,7 @@ structs, enums or constants, and no function declares `needs` or `fails`.
 - From the repository root: `blood check` and `blood test`
 - The package tests include generated Python-oracle vectors for every function
   (MD5, code-point length/truncation, HTML stripping, clipping, whitespace
-  collapse, folding, plus challenge/header app vectors under
-  `packages/bloodweb`) and hand-written edge tests.
+  collapse, folding) and hand-written edge tests.
 - `python3 tools/gen_compat_vectors.py` (run from the repository root)
   refreshes only the block between `// BEGIN GENERATED` and
   `// END GENERATED` in `textcompat_tests.blood`; hand-written tests below the

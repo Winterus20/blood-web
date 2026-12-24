@@ -13,7 +13,8 @@ exit codes follow the Python v11 implementation.
 - **Entry point:** `bloodweb.main`
 - **Public namespaces:** `bloodweb.cli`, `bloodweb.core`, `bloodweb.cache`,
   `bloodweb.search`, `bloodweb.providers`, `bloodweb.remote`,
-  `bloodweb.fetch`, `bloodweb.batch`, `bloodweb.doctor`,
+  `bloodweb.fetch`, `bloodweb.batch`, `bloodweb.url_search`,
+  `bloodweb.preflight_compat`, `bloodweb.extract_compat`, `bloodweb.doctor`,
   `bloodweb.pdftext`, `bloodweb.main`, `bloodweb.examples`
 
 ## Features
@@ -39,28 +40,42 @@ exit codes follow the Python v11 implementation.
   provider probes) and `--debug` tracing to stderr.
 - **Browser rendering delegation** via `render`, which launches an external
   browser-use script; the script is not bundled with this repository.
+- **Universal library foundation:** eleven reusable, clean English and
+  configuration-driven libraries under `libs/`; application parity (Turkish
+  messages, JSON shapes, `WEBPY_*` environment handling, historical cache keys
+  and extraction metadata) lives in compatibility adapters. See
+  [`../../docs/UNIVERSAL_LIBRARIES.md`](../../docs/UNIVERSAL_LIBRARIES.md).
 
 ## Workspace dependencies
 
 `packages/bloodweb/package.blood` declares the entry point `bloodweb.main` and
-depends on the seven reusable workspace libraries plus Blood's `http` and
-`pdf` packages:
+depends on all eleven universal workspace libraries plus Blood's `http`, `pdf`
+and `regex` packages:
 
 | Dependency | Source | Role in `bloodweb` |
 |---|---|---|
 | `bloodtext` | `../../libs/bloodtext` | MD5 cache keys, Unicode character lengths/truncation, whitespace and Turkish folding helpers. |
 | `bloodjson` | `../../libs/bloodjson` | Ordered JSON value model and Python-compatible parse/dump formatting. |
 | `bloodhtml` | `../../libs/bloodhtml` | HTML tokenizer/tree builder, entities, CSS selectors, link extraction and charset detection. |
-| `bloodextract` | `../../libs/bloodextract` | Readability-style main-content extraction, metadata/JSON-LD recovery and Markdown/text output. |
+| `bloodurl` | `../../libs/bloodurl` | Pure URL canonical keys, query/site normalization, host extraction and site matching; search validation and filtering live in `bloodweb.url_search`. |
+| `bloodextract` | `../../libs/bloodextract` | General main-content extraction, metadata/JSON-LD recovery and Markdown/text output; legacy metadata shape lives in `bloodweb.extract_compat`. |
 | `bloodtransport` | `../../libs/bloodtransport` | Transport service interface and the live streaming HTTP client. |
-| `bloodpreflight` | `../../libs/bloodpreflight` | URL scheme checks, private-address/DNS classification and robots.txt evaluation. |
-| `bloodurl` | `../../libs/bloodurl` | URL normalization, site filtering, search validation and result deduplication helpers. |
-| `http` | Blood package | HTTP client reactor/DNS/transport primitives used by the entry point. |
-| `pdf` | Blood package | PDF document parsing and per-page text extraction. |
+| `bloodpreflight` | `../../libs/bloodpreflight` | Config-driven URL scheme checks, private-address/DNS classification and robots.txt evaluation; app parity policy lives in `bloodweb.preflight_compat`. |
+| `bloodcache` | `../../libs/bloodcache` | TTL JSON/gzip file cache, quota eviction, pruning, stats and low-level helpers; `bloodweb.cache` keeps historical keys and eligibility. |
+| `bloodbatch` | `../../libs/bloodbatch` | Dedupe planning, worker/chunk helpers, stats and result expansion used by `bloodweb.batch`. |
+| `bloodpdftext` | `../../libs/bloodpdftext` | PDF byte-buffer text extraction; `bloodweb.pdftext.pdf_text` is a historical wrapper. |
+| `bloodfetch` | `../../libs/bloodfetch` | Universal single-URL fetch/extract/link/ETag-cache core. The library is merged and declared here; `bloodweb.fetch` still runs the historical pipeline in this tree (app fetch mapping not yet wired). |
+| `http` | Blood package | HTTP client reactor/DNS/transport primitives used by the entry point and transport stack. |
+| `pdf` | Blood package | PDF document parsing used by `bloodpdftext`. |
+| `regex` | Blood package | Regular expressions for search-term extraction, validation and Bing URL decoding in `bloodweb.url_search`. |
 
-`http` and `bloodtransport`/`bloodpreflight` declare clock, filesystem, net,
-process, random and scheduler capabilities; `workspace.blood` grants those
-through the workspace toolchain `0.0.22`.
+`http`, `regex`, `bloodtransport`, `bloodpreflight` and `bloodfetch` declare
+clock, filesystem, net, process, random and scheduler capabilities (`bloodcache`
+needs clock and filesystem); `workspace.blood` grants those through the
+workspace toolchain `0.0.22`. The universal libraries are clean English,
+configuration-driven code; application parity lives in the compatibility
+adapters described in
+[`../../docs/UNIVERSAL_LIBRARIES.md`](../../docs/UNIVERSAL_LIBRARIES.md).
 
 ## Installation and use
 
@@ -82,21 +97,23 @@ blood build bloodweb.main -o bloodweb
 The repository is not published to a central registry. The recommended way to
 use the CLI is to clone the repository and build from the workspace root as
 shown above (or use a binary built from that checkout). The reusable library
-packages can be added individually to other Blood projects, for example:
+packages can be added individually to other Blood projects with `blood pkg add`
+using the repository remote `github:Winterus20/blood-web`, the library path
+(`libs/<name>`) and a pinned commit or tag that contains that library. The
+existing `v0.1.0` tag predates the universal-library extraction and does not
+include the newer library directories; replace the owner for your own fork and
+keep the revision pinned for reproducible builds.
 
-```sh
-blood pkg add github:Winterus20/blood-web@v0.1.0 --path libs/bloodhtml
-```
-
-The upstream repository is `github:Winterus20/blood-web`; replace the owner for your own fork. Keep the tag or revision pinned for reproducible builds.
 `blood pkg add` fetches the library's transitive workspace members
 (`bloodtext`, `bloodjson`, etc.) from the same repository revision. HTTP
-libraries (`bloodtransport`, `bloodpreflight`) require capability grants in the
-consumer workspace, as printed by `blood pkg add` and documented in their
-READMEs. The `packages/bloodweb` application package itself is intended to be
-built from this workspace: it composes all libraries plus `http`/`pdf` and
-relies on the workspace-level grants in `workspace.blood`. Each library has
-its own README with its complete API reference.
+libraries (`bloodtransport`, `bloodpreflight`, `bloodfetch`) require capability
+grants in the consumer workspace, as printed by `blood pkg add` and documented
+in their READMEs. The `packages/bloodweb` application package itself is
+intended to be built from this workspace: it composes all libraries plus
+`http`/`pdf`/`regex` and relies on the workspace-level grants in
+`workspace.blood`. Each library has its own README with its complete API
+reference; the universal/application boundary is documented in
+[`../../docs/UNIVERSAL_LIBRARIES.md`](../../docs/UNIVERSAL_LIBRARIES.md).
 
 ## Build, test and verify
 
@@ -113,24 +130,31 @@ python3 harness/run_diff.py --golden-only --all --blood-bin ./bloodweb
 Inside `packages/bloodweb` itself, `blood check` checks that package in the
 workspace context. The differential harness in `harness/` contains a
 deterministic localhost fixture server and 40 recorded golden cases; golden
-mode needs only Python 3's standard library. An optional Python oracle
-comparison can be enabled with `--oracle <path-to-web.py>`; see
-[`harness/README.md`](../../harness/README.md) for all modes and flags.
+mode needs only Python 3's standard library. Optional Python oracle comparison
+modes (`--check`, `--python-only`, `--record`) require a separate oracle copy;
+see [`harness/README.md`](../../harness/README.md) for oracle setup and all
+modes and flags.
 
 The package tests live beside their sources:
 
-- `cache_tests.blood` — gzip/legacy cache files, fetch/search keys, quota,
-  stats, expiry, clears, pruning and touch behavior.
+- `cache_tests.blood` — gzip/legacy cache files through `bloodcache`,
+  fetch/search keys, quota, stats, expiry, clears, pruning and touch behavior.
 - `cli_tests.blood` — argument parsing, formatting, exit codes, cache/doctor
   output, CLI dispatch and render delegation/script lookup.
 - `core_app_tests.blood` — generated challenge/header/status compatibility
   vectors (leave this file to its generator).
+- `extract_compat_tests.blood` — legacy metadata/order, title promotion and
+  selector metadata around `bloodextract`.
 - `fetch_tests.blood` — fetch stages, content types, selector/challenge/tiny
   handling, remote providers, stale/304 fallbacks, robots/private preflight,
   batch dedupe/order and caching.
-- `pdftext_tests.blood` — invalid PDF handling.
+- `pdftext_tests.blood` — `pdf_text` wrapper behavior and invalid PDF handling.
+- `preflight_compat_tests.blood` — `WEBPY_ALLOW_PRIVATE`, Turkish/ordered JSON
+  preflight errors and browser robots headers.
 - `search_tests.blood` — URL/site/query helpers, provider parameter mapping,
   validation, breaker/backoff, RRF merge, search cache and explicit engines.
+- `url_search_tests.blood` — search terms, validation, site filtering and Bing
+  redirect decoding.
 - `examples/app.blood` — compiled usage example plus a test that exercises
   the example helpers offline.
 
@@ -496,13 +520,16 @@ Fetch behavior around the cache:
 | `main.blood` | `bloodweb.main` entry point: wires the host stack, HTTP reactor/DNS, live transport and runs the CLI with the environment context. |
 | `cli.blood` | Argument parser (`Args`, `parse_args`), result/cache/doctor text formatting, exit-code mapping and `run` command dispatcher. |
 | `core.blood` | Version/UA/limits/TTL constants, `Ctx` cache/timeout configuration, default headers, clock helpers and challenge/status detection. |
-| `cache.blood` | JSON/gzip cache read/write, search/fetch cache keys, fetch cache get/put/touch, stats, clear, quota enforcement and age pruning. |
-| `search.blood` | Search cache lookup, provider chains (`auto`/`all`/explicit), site/query helpers, validation integration and RRF result merging. |
-| `providers.blood` | Seven keyed search API clients, time-range/parameter mappings, key/order resolution, breaker persistence and free SearXNG/DDG/Bing engines plus the `ddgs` stub. |
+| `cache.blood` | Historical cache keys/paths (`[url, opts, "v11"]` MD5), gzip fetch preference, legacy plain-JSON fallback, fetch eligibility, stats/clear JSON, quota and age pruning; storage helpers delegate to `bloodcache`. |
+| `search.blood` | Search cache lookup, provider chains (`auto`/`all`/explicit), site/query helpers, validation integration via `bloodweb.url_search` and RRF result merging. |
+| `providers.blood` | Seven keyed search API clients, time-range/parameter mappings, key/order resolution, breaker persistence and free SearXNG/DDG/Bing engines plus the `ddgs` stub; uses `bloodurl.url_key` and `bloodweb.url_search.bing_decode`. |
 | `remote.blood` | Firecrawl/Tavily/Exa remote article extraction (markdown/raw text, metadata, attempt and breaker bookkeeping). |
-| `fetch.blood` | Preflight caching, local HTTP/`curl_cffi` stages, content-type extraction, PDF/JSON/text/XML handling, selector/raw/link modes, revalidation/stale fallback and result finalization. |
-| `batch.blood` | Batch URL deduplication/order preservation, cache hits/stale handoff, sequential worker loop and `*_async` alias. |
-| `pdftext.blood` | PDF byte-buffer text extraction via `pkg/pdf` (per-page text joined by blank lines). |
+| `fetch.blood` | Historical CLI fetch pipeline: preflight via `preflight_compat`, local HTTP/`curl_cffi` stages, content dispatch through `extract_compat`/`pdftext`, remote fallback, revalidation/stale fallback and finalization. `bloodfetch` is declared as a dependency, but app fetch mapping is not yet wired in this tree. |
+| `batch.blood` | Batch fetch pipeline using `bloodbatch.plan_dedupe`/`expand_indices`/`expand_results`/`effective_workers` for order-preserving dedupe, cache hits/stale handoff, sequential worker loop and `*_async` alias. |
+| `url_search.blood` | Historical search parity adapter: search-term extraction, result validation, site result filtering and Bing redirect decoding over `bloodurl` helpers. |
+| `preflight_compat.blood` | Historical preflight adapter: `WEBPY_ALLOW_PRIVATE`, Turkish/ordered JSON `preflight_info`, browser robots headers and `web.py` robots user agent. |
+| `extract_compat.blood` | Historical extraction adapter around `bloodextract`: metadata key order/truncation, title promotion at 200 chars, selector metadata and legacy `{title, text, meta}` result. |
+| `pdftext.blood` | Historical `pdf_text` wrapper delegating to `bloodpdftext.extract_text`. |
 | `doctor.blood` | Offline/live environment report, provider/cache inspection and exact human-readable formatting helpers. |
 | `examples/app.blood` | Compiled example namespace `bloodweb.examples` exercising CLI parsing/formatting, cache round-trip and exit-code helpers. |
 | `package.blood` | Package manifest, entry point and dependency declarations. |
@@ -708,6 +735,13 @@ Constants:
 
 ### `bloodweb.cache`
 
+`bloodweb.cache` is the historical cache compatibility layer: it keeps the
+application's key/path policy, gzip fetch entries, legacy plain-JSON fallback,
+fetch eligibility rules and stats/clear JSON while delegating storage and
+directory helpers to `bloodcache` (`read_json`, `write_json`, `read_entry`,
+`write_entry`, `is_fresh`, `list_entry_names`, `prune_dir`,
+`enforce_dir_quota`, `dir_stats`, `remove_dir_entries`).
+
 - `pub fn read_json(ctx: bloodweb.core.Ctx, path: str) -> Option<bloodjson.JVal>
   needs { std.sys.Fs }` — reads and parses a plain JSON file; `None` on
   I/O/parse errors.
@@ -912,6 +946,14 @@ Functions:
 
 ### `bloodweb.fetch`
 
+`bloodweb.fetch` is the historical CLI fetch pipeline: it retains the exact
+result JSON shape, attempts, remote provider stages, challenge/tiny heuristics,
+cache eligibility and stale-cache behavior. Content extraction delegates to
+`bloodweb.extract_compat` and `bloodweb.pdftext`; preflight delegates to
+`bloodweb.preflight_compat`. The universal `bloodfetch` core is merged and
+declared as a package dependency, but app fetch-result mapping to it is not
+yet wired in this tree.
+
 - `pub fn short_err_msg(err: str) -> str` — collapses whitespace, trims and
   truncates an error string to 160 characters.
 - `pub fn merge_headers(base: Vec<(str, str)>, extra: Vec<(str, str)>) ->
@@ -989,6 +1031,11 @@ Functions:
 
 ### `bloodweb.batch`
 
+`bloodweb.batch` keeps the application fetch batch pipeline, error shapes,
+cache integration and sequential/async API while using `bloodbatch` for
+dedupe planning (`plan_dedupe`, `expand_indices`, `expand_results`) and worker
+calculation (`effective_workers`).
+
 - `pub fn error_result(url: str, err: str) -> bloodjson.JVal` — builds the
   `fetch-error` result object with empty title/text/links and one failed
   attempt.
@@ -1005,6 +1052,52 @@ Functions:
   Vec<bloodjson.JVal> needs { std.sys.Clock, std.sys.Fs, std.sys.Env,
   std.sys.Stdio, std.sys.Dns, bloodtransport.Transport }` — alias that delegates
   to `run_batch` (sequential execution).
+
+### `bloodweb.url_search`
+
+Parity adapter for search query/result handling over `bloodurl` helpers.
+
+- `pub fn search_terms(q: str) -> Vec<str>` — folds the query, strips search
+  operators (`site:`, `intitle:`, `inurl:`, `filetype:`, `ext:`) and returns
+  unique word terms of at least three word characters.
+- `pub fn validate(q: str, res: Vec<bloodjson.JVal>) -> bool` — validates the
+  first results against explicit `site:` constraints, quoted phrases and
+  query terms (Turkish-aware folding).
+- `pub fn filter_site(move res: Vec<bloodjson.JVal>, site: str) -> Vec<bloodjson.JVal>`
+  — keeps results whose URL matches the normalized site or a subdomain.
+- `pub fn bing_decode(u: str) -> str` — decodes Bing `bing.com/ck/a` redirect
+  URLs from their base64 `u=a1...` parameter.
+
+### `bloodweb.preflight_compat`
+
+Historical preflight adapter around `bloodpreflight`.
+
+- `pub fn allow_private_flag(allow_private: bool) -> bool needs { std.sys.Env }`
+  — returns `true` when the flag is set or `WEBPY_ALLOW_PRIVATE` is a truthy
+  value (`1`, `true`, `yes`, `on`, trimmed and case-insensitive).
+- `pub fn robots_allowed(url: str) -> bool needs { bloodtransport.Transport }`
+  — browser-compatible robots check using default browser headers, the
+  `web.py` robots user agent and a 5-second timeout.
+- `pub fn preflight_info(url: str, allow_private: bool, robots: bool) ->
+  Option<bloodjson.JVal> needs { bloodtransport.Transport, std.sys.Env,
+  std.sys.Dns }` — runs `bloodpreflight.preflight` with the compatibility
+  policy and returns the ordered error object when the URL must be skipped
+  (invalid URL, unsupported scheme, private address or robots denial), or
+  `None` when fetching may proceed.
+
+### `bloodweb.extract_compat`
+
+Historical extraction adapter around `bloodextract`.
+
+- `pub struct Extracted { pub title: str, pub text: str, pub meta:
+  bloodjson.JVal }` — legacy extraction result carrying `title`, `text` and
+  the ordered `meta` object.
+- `pub fn extract(html: str, url: str, selector: Option<str>, raw: bool) ->
+  Extracted` — calls `bloodextract.extract` and reconstructs parity behavior:
+  metadata key order (`title`, `author`, `published_date`, `sitename`,
+  `language`, `image`) with legacy lengths, title promotion from `meta.title`
+  when extracted text is at least 200 characters, `{selector_found}` metadata
+  when a selector was supplied, and empty metadata for raw mode.
 
 ### `bloodweb.doctor`
 
@@ -1026,9 +1119,10 @@ Functions:
 
 ### `bloodweb.pdftext`
 
-- `pub fn pdf_text(data: Vec<u8>) -> str` — parses PDF bytes with `pkg/pdf`,
-  extracts each page's text, joins pages with a blank line and trims; returns
-  an empty string on parse/extraction failure.
+- `pub fn pdf_text(data: Vec<u8>) -> str` — historical wrapper delegating to
+  `bloodpdftext.extract_text`: parses PDF bytes, extracts each page's text,
+  joins pages with a blank line and trims; returns an empty string on
+  parse/extraction failure.
 
 ### `bloodweb.main`
 
