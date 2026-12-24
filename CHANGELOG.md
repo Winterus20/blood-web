@@ -1,6 +1,28 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-12-24
+
+### Changed
+
+- Universal libraries split into standalone public GitHub repositories at tag
+  `v0.1.0`: `bloodtext`, `bloodjson`, `bloodhtml`, `bloodtransport`,
+  `bloodurl`, `bloodextract`, `bloodpreflight`, `bloodcache`, `bloodbatch`,
+  `bloodpdftext` and `bloodfetch` (all under
+  `https://github.com/Winterus20/<name>`). The `blood-web` repository is now
+  app-only: `libs/` was removed and `workspace.blood` lists only `packages/*`
+  as members.
+- `packages/bloodweb` version bumped to `0.2.0` and its eleven library
+  dependencies converted from workspace members to pinned `.Git` dependencies
+  (`tag: "v0.1.0"`) with their direct capability caps preserved. The root
+  `package.lock` now pins the full fetched dependency graph (11 libraries plus
+  transitive Git and Blood `.Blood` dependencies) to tag refs; run
+  `blood pkg fetch` on fresh clones.
+- `tools/gen_compat_vectors.py` now regenerates only
+  `packages/bloodweb/core_app_tests.blood`; JSON and text library compatibility
+  vectors live in their standalone library repositories. CI cache hash globs
+  no longer reference removed library manifests.
+- Documentation updated for the app-only repository, standalone library
+  repositories/tags and the split test suite.
 
 ### Added
 
@@ -16,44 +38,41 @@
   - `bloodextract` exposes `ExtractOptions`/`Extracted` with selector scoping,
     optional metadata and truncation; legacy metadata shape, key order and
     title promotion live in the `bloodweb.extract_compat` adapter.
-  - New `bloodcache` (TTL JSON/gzip file cache, quota eviction, prune, stats and
+  - `bloodcache` (TTL JSON/gzip file cache, quota eviction, prune, stats and
     low-level path helpers), `bloodbatch` (dedupe plans, worker/chunk planning,
     stats and result expansion), `bloodpdftext` (PDF bytes to plain text) and
-    `bloodfetch` (universal single-URL fetch/extract/link/ETag-cache core).
+    `bloodfetch` (universal single-URL fetch/extract/link/ETag-cache core) are
+    available as standalone packages.
 - Application compatibility wrappers: `bloodweb.cache` over `bloodcache`,
   `bloodweb.batch` planning over `bloodbatch`, `bloodweb.pdftext.pdf_text` over
   `bloodpdftext.extract_text`, plus the `bloodweb.url_search`,
   `bloodweb.preflight_compat` and `bloodweb.extract_compat` adapters. The
-  universal `bloodfetch` core is now wired into `bloodweb.fetch` content
+  universal `bloodfetch` core is wired into `bloodweb.fetch` content
   processing: dispatch, charset decoding, PDF/JSON/XML/text/HTML extraction,
   links and truncation delegate to `bloodfetch.process_response`, while legacy
   result JSON, attempts, remote stages, challenge/tiny flags and cache policy
   remain in the application adapter.
 - Documentation: `docs/UNIVERSAL_LIBRARIES.md` with the library boundary and
-  actual public APIs, per-library READMEs for the new universal libraries, and
+  actual public APIs, per-library READMEs in the standalone repositories, and
   updated workspace/application documentation.
-- Test expansion: the workspace suite grows from 536 to 637 tests, adding
-  universal-library tests, application compatibility adapter tests and fetch
-  integration regression tests.
-
-### Changed
-
-- `packages/bloodweb` delegates cache storage, batch planning, PDF text,
-  preflight, extraction and URL/search helpers to the universal libraries.
-  Historical CLI output, JSON key order, cache layout, Turkish messages and
-  provider behavior are preserved through the compatibility adapters; CLI
-  behavior is unchanged (40/40 golden harness, golden-only and Python oracle).
-- Universal libraries are English, configuration-driven and independent of
-  `bloodweb` application context, `WEBPY_*` environment variables and Turkish
-  diagnostics.
+- Test expansion: the application suite has 178 tests covering the
+  compatibility adapters, fetch integration regressions and CLI; the universal
+  libraries keep their own suites in their standalone repositories.
 
 ### Verified
 
-- `blood check` is clean and the offline Blood test suite passes **637/637**
-  tests.
+- `blood pkg fetch` fetches and verifies 17 dependencies from GitHub.
+- `blood pkg lock` succeeds; `package.lock` contains no local/file paths and
+  pins every library to `refs/tags/v0.1.0`.
+- `blood check` is clean.
+- `blood test` passes **178/178** application tests (fetched library tests and
+  examples are not part of this workspace's test count).
+- `python3 tools/gen_compat_vectors.py && git diff --exit-code` is idempotent.
+- `blood build bloodweb.main -o ./bloodweb` produces the native CLI.
 - The golden-only differential harness passes **40/40** cases against the
   Blood binary (`python3 harness/run_diff.py --golden-only --all --blood-bin ./bloodweb`),
-  confirming unchanged CLI behavior.
+  and oracle `--check --all` mode also passes **40/40**, confirming unchanged
+  CLI behavior.
 
 ## 0.1.0 - 2026-12-24
 

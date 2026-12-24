@@ -1,8 +1,0 @@
-Package {
-    name: "bloodcache"
-    version: "0.1.0"
-    entry: "bloodcache.cache"
-    deps: [
-        Dep { name: "bloodjson" }
-    ]
-}

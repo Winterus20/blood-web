@@ -1,38 +1,47 @@
 # blood-web
 
-A pure-Blood (0.0.22) port of the Python `web.py` v11 search and browserless
-fetch tool. `blood-web` ships a native `bloodweb` CLI whose subcommands,
-JSON/text output shapes, exit codes, cache layout and fetch/search pipeline
-mirror the Python original, organized as a Blood workspace of reusable
-universal libraries and one application package.
+The `bloodweb` CLI application: a pure-Blood (0.0.22) port of the Python
+`web.py` v11 search and browserless fetch tool, together with its differential
+harness, documentation and tooling. `blood-web` ships a native `bloodweb` CLI
+whose subcommands, JSON/text output shapes, exit codes, cache layout and
+fetch/search pipeline mirror the Python original. This repository contains the
+application package (`packages/bloodweb`), harness, docs and tools only.
 
-The eleven libraries under `libs/` are clean, configuration-driven and written
-in English with no dependency on the `bloodweb` application, its `Ctx`,
-`WEBPY_*` environment variables or Turkish diagnostics. Application parity
-(historical output shapes, Turkish messages, cache keys and provider behavior)
-lives in the `packages/bloodweb` compatibility adapters. See
+The eleven reusable universal libraries are maintained in standalone public
+GitHub repositories at tag `v0.1.0` and are consumed here as pinned Git
+dependencies. They are clean, configuration-driven and written in English with
+no dependency on the `bloodweb` application, its `Ctx`, `WEBPY_*` environment
+variables or Turkish diagnostics. Application parity (historical output shapes,
+Turkish messages, cache keys and provider behavior) lives in the
+`packages/bloodweb` compatibility adapters. See
 [docs/UNIVERSAL_LIBRARIES.md](docs/UNIVERSAL_LIBRARIES.md) for the boundary,
 dependency overview and actual public APIs.
 
 ## Workspace layout
 
-The root `workspace.blood` lists `packages/*` and `libs/*` as members and pins
-toolchain `0.0.22` with HTTP grants.
+The root `workspace.blood` lists only `packages/*` as members and pins
+toolchain `0.0.22` with HTTP stack grants. Library sources are not vendored in
+this repository; they are fetched from their standalone repositories at
+`v0.1.0`.
 
-| Package | Namespace(s) | Depends on | Role |
+| Package / repository | Namespace(s) | Depends on | Role |
 |---|---|---|---|
-| [`libs/bloodtext`](libs/bloodtext) | `bloodtext` | — | Python-compatible md5 keys, character lengths, truncation, strip/whitespace collapsing, HTML stripping and Turkish-aware text folding. |
-| [`libs/bloodjson`](libs/bloodjson) | `bloodjson` | — | Ordered JSON value model with Python-compatible parse/dump formatting, sorting, duplicate keys and NaN/Infinity handling. |
-| [`libs/bloodhtml`](libs/bloodhtml) | `bloodhtml`, `bloodhtml.links`, `bloodhtml.charset` | `bloodtext` | HTML tokenizer/tree builder, entities, CSS selector subset, link extraction and charset detection. |
-| [`libs/bloodurl`](libs/bloodurl) | `bloodurl` | — | Pure URL utilities: canonical dedupe keys, query normalization, site normalization, host extraction and site matching. |
-| [`libs/bloodextract`](libs/bloodextract) | `bloodextract` | `bloodhtml`, `bloodjson`, `bloodtext` | General readability-style HTML content extraction, metadata/JSON-LD recovery, boilerplate pruning and Markdown/text rendering. |
-| [`libs/bloodtransport`](libs/bloodtransport) | `bloodtransport` | `http` | Transport service types plus the live streaming HTTP transport. |
-| [`libs/bloodpreflight`](libs/bloodpreflight) | `bloodpreflight` | `bloodtransport` | Config-driven URL scheme checks, private/link-local IP and DNS classification, and robots.txt evaluation. |
-| [`libs/bloodcache`](libs/bloodcache) | `bloodcache` | `bloodjson` | TTL file cache with JSON/gzip entries, MD5 keys, quota eviction, pruning, stats and low-level path helpers. |
-| [`libs/bloodbatch`](libs/bloodbatch) | `bloodbatch` | — | Deterministic batch planning: ordered dedupe, worker caps, chunk ranges, stats and result expansion. |
-| [`libs/bloodpdftext`](libs/bloodpdftext) | `bloodpdftext` | `pdf` | In-memory PDF bytes to plain text, one page at a time. |
-| [`libs/bloodfetch`](libs/bloodfetch) | `bloodfetch` | `bloodtransport`, `bloodpreflight`, `bloodcache`, `bloodextract`, `bloodpdftext`, `bloodhtml`, `bloodjson`, `bloodtext` | Universal single-URL fetch core: preflight, transport, content dispatch, link extraction, truncation and ETag/Last-Modified cache. |
-| [`packages/bloodweb`](packages/bloodweb) | `bloodweb.*` | all 11 libraries + `regex`, `http`, `pdf` | Application package: CLI, search/providers, fetch/remote/batch, cache, PDF wrapper, preflight/extraction/url adapters and doctor. |
+| [`bloodtext`](https://github.com/Winterus20/bloodtext) | `bloodtext` | — | Python-compatible md5 keys, character lengths, truncation, strip/whitespace collapsing, HTML stripping and Turkish-aware text folding. |
+| [`bloodjson`](https://github.com/Winterus20/bloodjson) | `bloodjson` | — | Ordered JSON value model with Python-compatible parse/dump formatting, sorting, duplicate keys and NaN/Infinity handling. |
+| [`bloodhtml`](https://github.com/Winterus20/bloodhtml) | `bloodhtml`, `bloodhtml.links`, `bloodhtml.charset` | `bloodtext` | HTML tokenizer/tree builder, entities, CSS selector subset, link extraction and charset detection. |
+| [`bloodurl`](https://github.com/Winterus20/bloodurl) | `bloodurl` | — | Pure URL utilities: canonical dedupe keys, query normalization, site normalization, host extraction and site matching. |
+| [`bloodextract`](https://github.com/Winterus20/bloodextract) | `bloodextract` | `bloodhtml`, `bloodjson`, `bloodtext` | General readability-style HTML content extraction, metadata/JSON-LD recovery, boilerplate pruning and Markdown/text rendering. |
+| [`bloodtransport`](https://github.com/Winterus20/bloodtransport) | `bloodtransport` | `http` | Transport service types plus the live streaming HTTP transport. |
+| [`bloodpreflight`](https://github.com/Winterus20/bloodpreflight) | `bloodpreflight` | `bloodtransport` | Config-driven URL scheme checks, private/link-local IP and DNS classification, and robots.txt evaluation. |
+| [`bloodcache`](https://github.com/Winterus20/bloodcache) | `bloodcache` | `bloodjson` | TTL file cache with JSON/gzip entries, MD5 keys, quota eviction, pruning, stats and low-level path helpers. |
+| [`bloodbatch`](https://github.com/Winterus20/bloodbatch) | `bloodbatch` | — | Deterministic batch planning: ordered dedupe, worker caps, chunk ranges, stats and result expansion. |
+| [`bloodpdftext`](https://github.com/Winterus20/bloodpdftext) | `bloodpdftext` | `pdf` | In-memory PDF bytes to plain text, one page at a time. |
+| [`bloodfetch`](https://github.com/Winterus20/bloodfetch) | `bloodfetch` | `bloodtransport`, `bloodpreflight`, `bloodcache`, `bloodextract`, `bloodpdftext`, `bloodhtml`, `bloodjson`, `bloodtext` | Universal single-URL fetch core: preflight, transport, content dispatch, link extraction, truncation and ETag/Last-Modified cache. |
+| [`packages/bloodweb`](packages/bloodweb) | `bloodweb.*` | all 11 libraries (Git `v0.1.0`) + `regex`, `http`, `pdf` | Application package: CLI, search/providers, fetch/remote/batch, cache, PDF wrapper, preflight/extraction/url adapters and doctor. |
+
+All eleven library repositories are linked at
+`https://github.com/Winterus20/<name>` and pinned to tag `v0.1.0` in
+`packages/bloodweb/package.blood`.
 
 ### Dependency overview
 
@@ -46,23 +55,33 @@ toolchain `0.0.22` with HTTP grants.
 - `bloodfetch` composes `bloodtransport`, `bloodpreflight`, `bloodcache`,
   `bloodextract`, `bloodpdftext`, `bloodhtml`, `bloodjson` and `bloodtext`.
 - `packages/bloodweb` composes all eleven libraries plus `regex`, `http` and
-  `pdf`; `workspace.blood` grants the HTTP/clock/filesystem capabilities those
-  stacks declare.
+  `pdf`; `workspace.blood` grants the transitive HTTP/clock/filesystem
+  capabilities (`http` → `schedule`, `http` → `tls`, `http` → `tls.io`) those
+  stacks declare. The root `package.lock` pins the full fetched dependency
+  graph (including libraries' Git and Blood dependencies) to tag refs.
 
-### Consuming individual libraries
+### Fetching dependency packages
 
-Local workspace use needs no package add: the root `workspace.blood` already
-lists `packages/*` and `libs/*` as members, so `blood check` and `blood test`
-from the repository root build and test every library in place, and the
-application package references the libraries through local workspace
-dependencies.
+Run `blood pkg fetch` from the repository root to fetch the libraries pinned in
+`package.lock` from GitHub:
 
-Each library can also be added to another Blood project on its own with
-`blood pkg add` using the repository remote `github:Winterus20/blood-web` and
-the library path (`libs/<name>`), pinned to a commit or tag that contains that
-library. The existing `v0.1.0` tag predates the universal-library extraction
-and does not contain the newer library directories; replace the owner for your
-own fork and keep the revision pinned for reproducible builds.
+```sh
+blood pkg fetch
+```
+
+Each library can also be added to another Blood project directly from its own
+repository:
+
+```sh
+blood pkg add github:Winterus20/<name>@v0.1.0
+```
+
+Replace `<name>` with one of the eleven library names and keep the tag pinned
+for reproducible builds. HTTP libraries (`bloodtransport`, `bloodpreflight`,
+`bloodfetch`) need capability grants in the consumer workspace, as printed by
+`blood pkg add`; `bloodcache` needs clock and filesystem capabilities. See each
+standalone repository's README for its API reference, example and test
+instructions.
 
 ## Requirements
 
@@ -77,11 +96,12 @@ own fork and keep the revision pinned for reproducible builds.
 
 ## Build, check and test
 
-Run these from the workspace root:
+Run these from the repository root:
 
 ```sh
+blood pkg fetch             # fetch pinned Git library dependencies
 blood check
-blood test                  # 637 tests
+blood test                  # 178 application tests
 blood build bloodweb.main -o bloodweb
 ./bloodweb doctor --json
 python3 harness/run_diff.py --golden-only --all --blood-bin ./bloodweb
@@ -186,21 +206,22 @@ a separate Python oracle copy and are documented in
 
 ### Library documentation
 
-Each workspace member has a README with a complete API reference, a compiled
-usage example and test instructions. The workspace suite currently has 637
-passing tests.
+Each standalone library repository has a README with a complete API reference,
+a compiled usage example and test instructions. The application package also
+has its own README; the workspace suite currently has 178 passing application
+tests (library tests live in their standalone repositories).
 
-- [`libs/bloodtext/README.md`](libs/bloodtext/README.md) — `bloodtext` text compatibility helpers.
-- [`libs/bloodjson/README.md`](libs/bloodjson/README.md) — `bloodjson` ordered JSON model and Python-compatible codec.
-- [`libs/bloodhtml/README.md`](libs/bloodhtml/README.md) — `bloodhtml`, `bloodhtml.links`, `bloodhtml.charset` HTML parsing, selectors, links and charset detection.
-- [`libs/bloodurl/README.md`](libs/bloodurl/README.md) — `bloodurl` URL canonical keys, query/site normalization and host matching.
-- [`libs/bloodextract/README.md`](libs/bloodextract/README.md) — `bloodextract` main-content extraction and Markdown/text rendering.
-- [`libs/bloodtransport/README.md`](libs/bloodtransport/README.md) — `bloodtransport` transport service types and live HTTP client.
-- [`libs/bloodpreflight/README.md`](libs/bloodpreflight/README.md) — `bloodpreflight` URL safety preflight and robots.txt evaluation.
-- [`libs/bloodcache/README.md`](libs/bloodcache/README.md) — `bloodcache` TTL JSON/gzip file cache, quota/prune/stats and path helpers.
-- [`libs/bloodbatch/README.md`](libs/bloodbatch/README.md) — `bloodbatch` dedupe plans, worker/chunk planning, stats and result expansion.
-- [`libs/bloodpdftext/README.md`](libs/bloodpdftext/README.md) — `bloodpdftext` PDF bytes to plain text.
-- [`libs/bloodfetch/README.md`](libs/bloodfetch/README.md) — `bloodfetch` universal single-URL fetch/extract/link/ETag-cache core.
+- [`bloodtext`](https://github.com/Winterus20/bloodtext) — `bloodtext` text compatibility helpers.
+- [`bloodjson`](https://github.com/Winterus20/bloodjson) — `bloodjson` ordered JSON model and Python-compatible codec.
+- [`bloodhtml`](https://github.com/Winterus20/bloodhtml) — `bloodhtml`, `bloodhtml.links`, `bloodhtml.charset` HTML parsing, selectors, links and charset detection.
+- [`bloodurl`](https://github.com/Winterus20/bloodurl) — `bloodurl` URL canonical keys, query/site normalization and host matching.
+- [`bloodextract`](https://github.com/Winterus20/bloodextract) — `bloodextract` main-content extraction and Markdown/text rendering.
+- [`bloodtransport`](https://github.com/Winterus20/bloodtransport) — `bloodtransport` transport service types and live HTTP client.
+- [`bloodpreflight`](https://github.com/Winterus20/bloodpreflight) — `bloodpreflight` URL safety preflight and robots.txt evaluation.
+- [`bloodcache`](https://github.com/Winterus20/bloodcache) — `bloodcache` TTL JSON/gzip file cache, quota/prune/stats and path helpers.
+- [`bloodbatch`](https://github.com/Winterus20/bloodbatch) — `bloodbatch` dedupe plans, worker/chunk planning, stats and result expansion.
+- [`bloodpdftext`](https://github.com/Winterus20/bloodpdftext) — `bloodpdftext` PDF bytes to plain text.
+- [`bloodfetch`](https://github.com/Winterus20/bloodfetch) — `bloodfetch` universal single-URL fetch/extract/link/ETag-cache core.
 - [`packages/bloodweb/README.md`](packages/bloodweb/README.md) — `bloodweb.*` CLI application, providers, cache, fetch/batch, PDF text, adapters and doctor.
 
 ## Known deviations
@@ -231,5 +252,6 @@ MIT — see [LICENSE](LICENSE). Copyright (c) 2026 blood-web contributors.
 
 Issues and pull requests are welcome. Keep `blood check`, `blood test` and the
 golden-only harness green, document behavioural changes and parity deviations,
-and update `CHANGELOG.md` for user-visible changes. Do not commit API keys,
-local caches or a private Python oracle copy.
+and update `CHANGELOG.md` for user-visible changes. Library changes belong in
+their standalone repositories and are consumed here through pinned Git tags.
+Do not commit API keys, local caches or a private Python oracle copy.

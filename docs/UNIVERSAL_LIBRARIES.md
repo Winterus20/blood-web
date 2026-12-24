@@ -1,11 +1,14 @@
 # Universal libraries and the bloodweb application
 
 This document defines the boundary between the eleven reusable,
-general-purpose Blood libraries under `libs/` and the `bloodweb` CLI
-application under `packages/bloodweb`. The universal libraries expose
-configuration structs, structured results and English diagnostics; they are
-configuration-driven and do not depend on `bloodweb`, its `Ctx`, `web.py`
-parity formats, Turkish diagnostics or `WEBPY_*` environment variables.
+general-purpose Blood libraries and the `bloodweb` CLI application under
+`packages/bloodweb`. The libraries are published in standalone public GitHub
+repositories at tag `v0.1.0` and are consumed by this app-only repository as
+pinned Git dependencies; their sources are not vendored here. The universal
+libraries expose configuration structs, structured results and English
+diagnostics; they are configuration-driven and do not depend on `bloodweb`,
+its `Ctx`, `web.py` parity formats, Turkish diagnostics or `WEBPY_*`
+environment variables.
 
 The `bloodweb` application remains the reference CLI product built on top of
 these libraries. Application-side compatibility adapters preserve historical
@@ -21,24 +24,24 @@ attempts, remote stages, challenge/tiny flags and cache policy.
 
 ## Packages and dependencies
 
-| Package | Responsibility | Dependencies |
-|---|---|---|
-| `bloodtext` | text compatibility helpers | — (stdlib only) |
-| `bloodjson` | ordered JSON model/codec | — (stdlib only) |
-| `bloodhtml` | HTML parser/selectors/links/charset | `bloodtext` |
-| `bloodurl` | URL canonicalization, query/site normalization, host matching | — (stdlib only) |
-| `bloodextract` | general HTML content extraction | `bloodhtml`, `bloodjson`, `bloodtext` |
-| `bloodtransport` | transport request/response types and HTTP service | `http` |
-| `bloodpreflight` | URL safety and robots.txt policy | `bloodtransport` |
-| `bloodcache` | TTL file cache with gzip/JSON, quota, prune, stats and path helpers | `bloodjson` |
-| `bloodbatch` | ordered dedupe/planning/chunking/worker/stats/result helpers | — (stdlib only) |
-| `bloodpdftext` | PDF bytes to plain text | `pdf` |
-| `bloodfetch` | reusable single-URL fetch/extract/link/ETag cache core | `bloodtransport`, `bloodpreflight`, `bloodcache`, `bloodextract`, `bloodpdftext`, `bloodhtml`, `bloodjson`, `bloodtext` |
-| `bloodweb` (application) | CLI, search/providers/remote/doctor, historical fetch pipeline, compat adapters | all 11 libraries + `regex`, `http`, `pdf` |
+| Package | Standalone source | Responsibility | Dependencies |
+|---|---|---|---|
+| `bloodtext` | [`github:Winterus20/bloodtext@v0.1.0`](https://github.com/Winterus20/bloodtext) | text compatibility helpers | — (stdlib only) |
+| `bloodjson` | [`github:Winterus20/bloodjson@v0.1.0`](https://github.com/Winterus20/bloodjson) | ordered JSON model/codec | — (stdlib only) |
+| `bloodhtml` | [`github:Winterus20/bloodhtml@v0.1.0`](https://github.com/Winterus20/bloodhtml) | HTML parser/selectors/links/charset | `bloodtext` |
+| `bloodurl` | [`github:Winterus20/bloodurl@v0.1.0`](https://github.com/Winterus20/bloodurl) | URL canonicalization, query/site normalization, host matching | — (stdlib only) |
+| `bloodextract` | [`github:Winterus20/bloodextract@v0.1.0`](https://github.com/Winterus20/bloodextract) | general HTML content extraction | `bloodhtml`, `bloodjson`, `bloodtext` |
+| `bloodtransport` | [`github:Winterus20/bloodtransport@v0.1.0`](https://github.com/Winterus20/bloodtransport) | transport request/response types and HTTP service | `http` |
+| `bloodpreflight` | [`github:Winterus20/bloodpreflight@v0.1.0`](https://github.com/Winterus20/bloodpreflight) | URL safety and robots.txt policy | `bloodtransport` |
+| `bloodcache` | [`github:Winterus20/bloodcache@v0.1.0`](https://github.com/Winterus20/bloodcache) | TTL file cache with gzip/JSON, quota, prune, stats and path helpers | `bloodjson` |
+| `bloodbatch` | [`github:Winterus20/bloodbatch@v0.1.0`](https://github.com/Winterus20/bloodbatch) | ordered dedupe/planning/chunking/worker/stats/result helpers | — (stdlib only) |
+| `bloodpdftext` | [`github:Winterus20/bloodpdftext@v0.1.0`](https://github.com/Winterus20/bloodpdftext) | PDF bytes to plain text | `pdf` |
+| `bloodfetch` | [`github:Winterus20/bloodfetch@v0.1.0`](https://github.com/Winterus20/bloodfetch) | reusable single-URL fetch/extract/link/ETag cache core | `bloodtransport`, `bloodpreflight`, `bloodcache`, `bloodextract`, `bloodpdftext`, `bloodhtml`, `bloodjson`, `bloodtext` |
+| `bloodweb` (application) | this repository (`packages/bloodweb`) | CLI, search/providers/remote/doctor, historical fetch pipeline, compat adapters | all 11 libraries + `regex`, `http`, `pdf` |
 
 ## Public APIs
 
-Signatures below match the actual `pub` declarations in `libs/*/*.blood`.
+Signatures below match the actual `pub` declarations in the standalone library repositories at tag `v0.1.0`.
 
 ### bloodurl
 
@@ -389,8 +392,9 @@ case-sensitive merge separately.
 - Universal library sources contain no `bloodweb` references, `Ctx`,
   `WEBPY_*`, `web.py` parity text or Turkish diagnostics.
 - Application CLI behavior is unchanged: 40/40 golden harness cases pass.
-- The workspace test suite passes 637/637 tests, covering the universal
-  libraries, compatibility adapters and application package.
+- The application test suite passes 178/178 tests, covering the compatibility
+  adapters and application package; universal library suites run in their
+  standalone repositories.
 - Every library has English README/API docs, a compiled example, and
   deterministic offline tests. Existing test coverage is preserved or moved to
   the corresponding application compat test file, never silently dropped.
