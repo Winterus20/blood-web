@@ -1,0 +1,759 @@
+namespace bloodhtml
+
+// ---------------- Entities ----------------
+
+pub fn decode_entities(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let i: u64 = 0u64
+    while i < s.len() {
+        let b: u8 = s.byte(i)
+        if b == 38u8 && i + 1u64 < s.len() {
+            let j: u64 = i + 1u64
+            while j < s.len() && s.byte(j) != 59u8 { j += 1u64 }
+            if j < s.len() && s.byte(j) == 59u8 {
+                let ent: str = s[i + 1u64..j].clone()
+                let repl: str = entity_repl(ent)
+                if repl.len() > 0u64 {
+                    out.push_str(repl)
+                    i = j + 1u64
+                    continue
+                }
+            }
+        }
+        out.push_byte(b)
+        i += 1u64
+    }
+    out.to_str() ?? ""
+}
+
+fn entity_repl(ent: str) -> str {
+    if ent == "amp" { return "&" }
+    if ent == "lt" { return "<" }
+    if ent == "gt" { return ">" }
+    if ent == "quot" { return "\"" }
+    if ent == "apos" { return "'" }
+    if ent == "nbsp" { return "\u{00A0}" }
+    if ent.starts_with("#") && ent.len() > 1u64 {
+        let rest: str = ent[1u64..].clone()
+        let code: i64 = if rest.starts_with("x") || rest.starts_with("X") {
+            parse_hex(rest[1u64..])
+        } else {
+            std.num.parse_i64(rest) ?? -1i64
+        }
+        if code > 0i64 && code <= 0x10FFFFi64 {
+            return std.text.from_scalar(code.to_u32())
+        }
+    }
+    ""
+}
+fn parse_hex(s: str) -> i64 {
+    let n: i64 = 0i64
+    for i in 0..s.len() {
+        let b: u8 = s.byte(i)
+        let d: i64 = if b >= 48u8 && b <= 57u8 { (b - 48u8).to_i64() }
+            else if b >= 97u8 && b <= 102u8 { (b - 87u8).to_i64() }
+            else if b >= 65u8 && b <= 70u8 { (b - 55u8).to_i64() }
+            else { return -1i64 }
+        n = n * 16i64 + d
+    }
+    n
+}
+
+
+// ---------------- DOM ----------------
+
+pub enum Node {
+    Element {
+        tag: str,
+        attrs: Vec<(str, str)>,
+        children: Vec<Node>,
+    },
+    Text {
+        text: str,
+    },
+    Comment {
+        data: str,
+    },
+}
+
+pub fn new_element(tag: str) -> Node {
+    Node.Element { tag: tag.clone(), attrs: Vec.new<(str, str)>(), children: Vec.new<Node>() }
+}
+
+pub fn new_element_with_attrs(tag: str, move attrs: Vec<(str, str)>) -> Node {
+    Node.Element { tag: tag.clone(), attrs: attrs, children: Vec.new<Node>() }
+}
+
+pub fn text_node(move t: str) -> Node { Node.Text { text: t.clone() } }
+
+pub fn append_child(move parent: Node, move child: Node) {
+    match move parent {
+        .Element { children, .. } => { children.push(move child) }
+        _ => { move child; () }
+    }
+}
+
+pub fn attr(node: Node, name: str) -> Option<str> {
+    match node {
+        .Element { attrs, .. } => {
+            for a in attrs {
+                if a.0 == name { return Option.Some(a.1.clone()) }
+            }
+            Option.None
+        }
+        _ => Option.None
+    }
+}
+
+pub fn has_class(node: Node, cls: str) -> bool {
+    let v = attr(node, "class") ?? return false
+    for part in v.split(" ") {
+        if part.trim() == cls { return true }
+    }
+    false
+}
+
+pub fn tag_name(node: Node) -> Option<str> {
+    match node {
+        .Element { tag, .. } => Option.Some(tag.clone()),
+        _ => Option.None
+    }
+}
+
+pub fn children_of(node: Node) -> Vec<Node> {
+    match node {
+        .Element { children, .. } => children.clone(),
+        _ => Vec.new<Node>()
+    }
+}
+
+pub fn first_child(node: Node) -> Option<Node> {
+    match node {
+        .Element { children, .. } => {
+            if children.len() > 0u64 { Option.Some(children[0u64].clone()) } else { Option.None }
+        }
+        _ => Option.None
+    }
+}
+
+pub fn text_content(node: Node, sep: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let pending_sep = false
+    text_content_rec(node, sep, mut out, mut pending_sep)
+    out.to_str() ?? ""
+}
+
+fn text_content_rec(node: Node, sep: str, mut out: std.bytes.Bytes, mut pending_sep: bool) {
+    match node {
+        .Text { text } => {
+            let t = bloodtext.py_strip(text)
+            if t.len() > 0u64 {
+                if pending_sep { out.push_str(sep) }
+                out.push_str(t)
+                pending_sep = true
+            }
+        }
+        .Element { children, .. } => {
+            for c in children {
+                text_content_rec(c, sep, mut out, mut pending_sep)
+                pending_sep = true
+            }
+        }
+        _ => {}
+    }
+}
+
+// ---------------- Tokenizer ----------------
+
+pub enum Token {
+    TagStart { name: str, attrs: Vec<(str, str)>, self_closing: bool },
+    TagEnd { name: str },
+    Text { text: str },
+    Comment { data: str },
+    Doctype { data: str },
+}
+
+pub fn tokenize(html: str) -> Vec<Token> {
+    let out = Vec.new<Token>()
+    let low = std.text.lower(html)
+    let i: u64 = 0u64
+    while i < html.len() {
+        if html.byte(i) == 60u8 {
+            if i + 3u64 < html.len() && (html[i..i + 4u64].clone() == "<!--") {
+                let end = html.find_from("-->", i + 4u64) ?? html.len()
+                let data = html[i + 4u64..end].clone()
+                out.push(Token.Comment { data: data })
+                i = end + 3u64
+                continue
+            }
+            if i + 2u64 < html.len() && (html[i..i + 3u64].clone() == "<!D" || html[i..i + 3u64].clone() == "<!d") {
+                let end = html.find_from(">", i + 2u64) ?? html.len()
+                i = end + 1u64
+                continue
+            }
+            if i + 1u64 < html.len() && html.byte(i + 1u64) == 47u8 {
+                let end = html.find_from(">", i + 2u64) ?? html.len()
+                let name = html[i + 2u64..end].clone()
+                out.push(Token.TagEnd { name: name })
+                i = end + 1u64
+                continue
+            }
+            let j: u64 = i + 1u64
+            let quote: u8 = 0u8
+            let end_found = false
+            let end: u64 = html.len()
+            while j < html.len() {
+                let b: u8 = html.byte(j)
+                if quote != 0u8 {
+                    if b == quote { quote = 0u8 }
+                } else if b == 34u8 || b == 39u8 {
+                    quote = b
+                } else if b == 62u8 {
+                    end = j
+                    end_found = true
+                    break
+                }
+                j += 1u64
+            }
+            if !end_found { end = html.len() }
+            let raw = html[i + 1u64..end].clone()
+            let raw_trim = raw.trim()
+            let sc = raw_trim.ends_with("/")
+            let body = if sc { raw_trim[0u64..raw_trim.len() - 1u64].clone().trim() } else { raw_trim.clone() }
+            let trimmed = body.trim()
+            let name_end: u64 = trimmed.len()
+            let k: u64 = 0u64
+            while k < trimmed.len() {
+                let b: u8 = trimmed.byte(k)
+                if b == 32u8 || b == 9u8 || b == 10u8 || b == 13u8 { name_end = k; break }
+                k += 1u64
+            }
+            let name = trimmed[0u64..name_end].clone()
+            let rest = if name_end < trimmed.len() { trimmed[name_end..].clone() } else { "" }
+            let attrs = parse_attrs(rest)
+            let tag_low = std.text.lower(name.trim())
+            out.push(Token.TagStart { name: name, attrs: attrs, self_closing: sc })
+            if !sc && is_raw_text_tag(tag_low.clone()) {
+                let close_needle = "</${tag_low}"
+                let search_from: u64 = if end < html.len() { end + 1u64 } else { end }
+                let close_pos: u64 = html.len()
+                let close_end: u64 = html.len()
+                let scan: u64 = search_from
+                while scan < low.len() {
+                    let cand = low.find_from(close_needle, scan) ?? break
+                    let after: u64 = cand + close_needle.len()
+                    let ok = after >= low.len()
+                        || low.byte(after) == 62u8
+                        || low.byte(after) == 32u8
+                        || low.byte(after) == 9u8
+                        || low.byte(after) == 10u8
+                        || low.byte(after) == 13u8
+                    if ok {
+                        close_pos = cand
+                        close_end = low.find_from(">", after) ?? low.len()
+                        break
+                    }
+                    scan = cand + 2u64
+                }
+                if close_pos < html.len() && close_pos > end {
+                    let content = html[end + 1u64..close_pos].clone()
+                    if content.len() > 0u64 { out.push(Token.Text { text: content }) }
+                    out.push(Token.TagEnd { name: tag_low.clone() })
+                    i = close_end + 1u64
+                } else {
+                    i = end + 1u64
+                }
+                continue
+            }
+            i = end + 1u64
+        } else {
+            let start = i
+            while i < html.len() && html.byte(i) != 60u8 { i += 1u64 }
+            let text = html[start..i].clone()
+            out.push(Token.Text { text: decode_entities(text) })
+        }
+    }
+    out
+}
+
+fn parse_attrs(s: str) -> Vec<(str, str)> {
+    let out = Vec.new<(str, str)>()
+    let i: u64 = 0u64
+    let name: str = ""
+    let value: str = ""
+    let state: u64 = 0u64
+    let quote: u8 = 0u8
+    let start: u64 = 0u64
+    while i < s.len() {
+        let b: u8 = s.byte(i)
+        if state == 0u64 {
+            if b == 32u8 || b == 9u8 || b == 10u8 || b == 13u8 || b == 62u8 || b == 47u8 {
+                if i > start {
+                    name = std.text.lower(s[start..i].clone().trim())
+                    if name.len() > 0u64 { out.push((name.clone(), "")) }
+                }
+                start = i + 1u64
+            } else if b == 61u8 {
+                name = std.text.lower(s[start..i].clone().trim())
+                state = 1u64
+                start = i + 1u64
+                quote = 0u8
+            }
+        } else {
+            if quote == 0u8 {
+                if b == 34u8 || b == 39u8 {
+                    quote = b
+                    start = i + 1u64
+                } else if b == 32u8 || b == 9u8 || b == 10u8 || b == 13u8 {
+                    value = s[start..i].clone()
+                    out.push((name.clone(), decode_entities(value)))
+                    state = 0u64
+                    start = i + 1u64
+                }
+            } else {
+                if b == quote {
+                    value = s[start..i].clone()
+                    out.push((name.clone(), decode_entities(value)))
+                    state = 0u64
+                    start = i + 1u64
+                    quote = 0u8
+                }
+            }
+        }
+        i += 1u64
+    }
+    if state == 0u64 && i > start {
+        name = std.text.lower(s[start..i].clone().trim())
+        if name.len() > 0u64 { out.push((name.clone(), "")) }
+    } else if state == 1u64 && quote == 0u8 && i > start {
+        value = s[start..i].clone()
+        out.push((name.clone(), decode_entities(value)))
+    }
+    out
+}
+
+fn is_void_tag(tag: str) -> bool {
+    let t = std.text.lower(tag.trim())
+    t == "area" || t == "base" || t == "br" || t == "col" || t == "embed" || t == "hr" ||
+    t == "img" || t == "input" || t == "link" || t == "meta" || t == "param" || t == "source" ||
+    t == "track" || t == "wbr"
+}
+
+fn is_raw_text_tag(tag: str) -> bool {
+    let t = std.text.lower(tag.trim())
+    t == "script" || t == "style" || t == "noscript" || t == "template" || t == "svg" || t == "iframe"
+}
+
+// ---------------- Parser ----------------
+
+pub fn parse(html: str) -> Node {
+    let tokens = tokenize(html)
+    // Stack of partial elements: (tag, attrs, children)
+    let stack: Vec<(str, Vec<(str, str)>, Vec<Node>)> = Vec.new<(str, Vec<(str, str)>, Vec<Node>)>()
+    // Push root
+    stack.push(("#root", Vec.new<(str, str)>(), Vec.new<Node>()))
+    let i: u64 = 0u64
+    while i < tokens.len() {
+        match tokens[i] {
+            .TagStart { name, attrs, self_closing } => {
+                let tag = std.text.lower(name.trim())
+                if is_void_tag(tag) {
+                    if stack.len() > 0u64 {
+                        let idx = stack.len() - 1u64
+                        let node = Node.Element { tag: tag.clone(), attrs: attrs.clone(), children: Vec.new<Node>() }
+                        stack[idx].2.push(node)
+                    }
+                } else if is_raw_text_tag(tag) {
+                    let end = find_raw_end(tokens, i, tag)
+                    let children = Vec.new<Node>()
+                    if end > i + 1u64 {
+                        let raw_text = std.bytes.Bytes.new()
+                        let k: u64 = i + 1u64
+                        while k < end {
+                            match tokens[k] {
+                                .Text { text } => raw_text.push_str(text),
+                                _ => {}
+                            }
+                            k += 1u64
+                        }
+                        let s = raw_text.to_str() ?? ""
+                        children.push(Node.Text { text: s })
+                    }
+                    if stack.len() > 0u64 {
+                        let idx = stack.len() - 1u64
+                        let node = Node.Element { tag: tag.clone(), attrs: attrs.clone(), children: children }
+                        stack[idx].2.push(node)
+                    }
+                    if end > i { i = end }
+                } else {
+                    stack.push((tag, attrs.clone(), Vec.new<Node>()))
+                }
+            }
+            .TagEnd { name } => {
+                let tag = std.text.lower(name.trim())
+                let found = false
+                while stack.len() > 1u64 && !found {
+                    let top = try { stack.pop()? } catch { std.NotFound { .. } => return Node.Text { text: "" } }
+                    let parent_idx = stack.len() - 1u64
+                    let matched = top.0 == tag
+                    let node = Node.Element { tag: top.0, attrs: top.1, children: top.2 }
+                    stack[parent_idx].2.push(node)
+                    if matched { found = true }
+                }
+            }
+            .Text { text } => {
+                if stack.len() > 0u64 {
+                    let idx = stack.len() - 1u64
+                    stack[idx].2.push(Node.Text { text: text.clone() })
+                }
+            }
+            .Comment { data } => {
+                if stack.len() > 0u64 {
+                    let idx = stack.len() - 1u64
+                    stack[idx].2.push(Node.Comment { data: data.clone() })
+                }
+            }
+            _ => {}
+        }
+        i += 1u64
+    }
+    // Build root from remaining stack
+    while stack.len() > 1u64 {
+        let top = try { stack.pop()? } catch { std.NotFound { .. } => return Node.Text { text: "" } }
+        let parent_idx = stack.len() - 1u64
+        let node = Node.Element { tag: top.0, attrs: top.1, children: top.2 }
+        stack[parent_idx].2.push(node)
+    }
+    let root = try { stack.pop()? } catch { std.NotFound { .. } => return Node.Text { text: "" } }
+    Node.Element { tag: root.0, attrs: root.1, children: root.2 }
+}
+
+fn find_raw_end(tokens: Vec<Token>, start: u64, tag: str) -> u64 {
+    let i: u64 = start + 1u64
+    while i < tokens.len() {
+        match tokens[i] {
+            .TagEnd { name } => {
+                if std.text.lower(name.trim()) == tag { return i }
+            }
+            _ => {}
+        }
+        i += 1u64
+    }
+    tokens.len()
+}
+
+// ---------------- CSS Selectors ----------------
+
+pub fn select_one(node: Node, selector: str) -> Option<Node> {
+    let all = select_all(node, selector)
+    if all.len() > 0u64 { Option.Some(all[0u64].clone()) } else { Option.None }
+}
+
+pub fn select_all(node: Node, selector: str) -> Vec<Node> {
+    let out = Vec.new<Node>()
+    let groups = selector.split(",")
+    for g in groups {
+        let sel = g.trim()
+        if sel.len() > 0u64 {
+            let tokens = selector_tokens(sel)
+            select_group(node.clone(), tokens, mut out)
+        }
+    }
+    out
+}
+
+fn selector_tokens(s: str) -> Vec<str> {
+    let out = Vec.new<str>()
+    let cur = std.bytes.Bytes.new()
+    let i: u64 = 0u64
+    let depth: u64 = 0u64
+    while i < s.len() {
+        let b: u8 = s.byte(i)
+        if b == 91u8 { depth += 1u64; cur.push_byte(b) }
+        else if b == 93u8 {
+            if depth > 0u64 { depth -= 1u64 }
+            cur.push_byte(b)
+        } else if depth == 0u64 && (b == 32u8 || b == 9u8 || b == 10u8 || b == 13u8) {
+            if cur.len() > 0u64 { out.push(cur.to_str() ?? ""); cur.clear() }
+        } else if depth == 0u64 && b == 62u8 {
+            if cur.len() > 0u64 { out.push(cur.to_str() ?? ""); cur.clear() }
+            out.push(">")
+        } else {
+            cur.push_byte(b)
+        }
+        i += 1u64
+    }
+    if cur.len() > 0u64 { out.push(cur.to_str() ?? "") }
+    out
+}
+
+fn select_group(root: Node, tokens: Vec<str>, mut out: Vec<Node>) {
+    let current = Vec.new<Node>()
+    current.push(root.clone())
+    let i: u64 = 0u64
+    while i < tokens.len() {
+        let tok = tokens[i].clone()
+        let next = Vec.new<Node>()
+        if tok == ">" {
+            i += 1u64
+            if i < tokens.len() {
+                let sel = tokens[i].clone()
+                for n in current {
+                    let kids = children_of(n.clone())
+                    for c in kids {
+                        if matches_simple(c.clone(), sel.clone()) { next.push(c.clone()) }
+                    }
+                }
+            }
+        } else {
+            for n in current {
+                let kids = children_of(n.clone())
+                for c in kids {
+                    collect_leaf_matches(c, tok.clone(), mut next)
+                }
+            }
+        }
+        current = next
+        i += 1u64
+    }
+    for n in current { out.push(n.clone()) }
+}
+
+fn collect_leaf_matches(node: Node, sel: str, mut out: Vec<Node>) {
+    if matches_simple(node.clone(), sel) { out.push(node.clone()) }
+    let kids = children_of(node)
+    for c in kids { collect_leaf_matches(c, sel, mut out) }
+}
+
+fn matches_simple(node: Node, sel: str) -> bool {
+    if node is .Element { tag: t, attrs, .. } {
+        let s = sel.trim()
+        let parsed = parse_selector(s)
+        if parsed.tag is .Some(want) && std.text.lower(t.trim()) != want { return false }
+        for c in parsed.cls {
+            if !has_attr_value(node.clone(), "class", Option.Some(c.clone())) { return false }
+        }
+        if parsed.id.len() > 0u64 && !has_attr_value(node.clone(), "id", Option.Some(parsed.id)) { return false }
+        for a in parsed.attr.clone() {
+            if !has_attr_value(node.clone(), a.0, a.1) { return false }
+        }
+        return true
+    }
+    false
+}
+
+struct SelectorParts {
+    tag: Option<str>,
+    cls: Vec<str>,
+    id: str,
+    attr: Vec<(str, Option<str>)>,
+}
+
+fn parse_selector(s: str) -> SelectorParts {
+    let tag: Option<str> = Option.None
+    let cls = Vec.new<str>()
+    let id = ""
+    let attr = Vec.new<(str, Option<str>)>()
+    let i: u64 = 0u64
+    let start: u64 = 0u64
+    let tag_set = false
+    while i < s.len() {
+        let b: u8 = s.byte(i)
+        if b == 46u8 { // .
+            if !tag_set && i > start {
+                tag = Option.Some(std.text.lower(s[start..i].clone().trim()))
+                tag_set = true
+            }
+            let j: u64 = i + 1u64
+            while j < s.len() && !is_selector_special(s.byte(j)) { j += 1u64 }
+            cls.push(s[i + 1u64..j].clone())
+            start = j
+            i = j
+        } else if b == 35u8 { // #
+            if !tag_set && i > start {
+                tag = Option.Some(std.text.lower(s[start..i].clone().trim()))
+                tag_set = true
+            }
+            let j: u64 = i + 1u64
+            while j < s.len() && !is_selector_special(s.byte(j)) { j += 1u64 }
+            id = s[i + 1u64..j].clone()
+            start = j
+            i = j
+        } else if b == 91u8 { // [
+            if !tag_set && i > start {
+                tag = Option.Some(std.text.lower(s[start..i].clone().trim()))
+                tag_set = true
+            }
+            let end = s.find_from("]", i + 1u64) ?? s.len()
+            let a = s[i + 1u64..end].clone()
+            if a.contains("=") {
+                let kv = a.split("=")
+                let k = std.text.lower(kv[0u64].trim())
+                let v = kv[1u64].trim()
+                let v2 = if v.len() > 1u64 && (v.byte(0) == 34u8 || v.byte(0) == 39u8) { v[1u64..v.len() - 1u64].clone() } else { v }
+                attr.push((k, Option.Some(v2)))
+            } else {
+                attr.push((std.text.lower(a.trim()), Option.None))
+            }
+            start = end + 1u64
+            i = end
+        }
+        i += 1u64
+    }
+    if !tag_set && start < s.len() && !is_selector_special(s.byte(start)) {
+        tag = Option.Some(std.text.lower(s[start..].clone().trim()))
+    }
+    SelectorParts { tag: tag, cls: cls, id: id, attr: attr }
+}
+
+fn is_selector_special(b: u8) -> bool {
+    b == 46u8 || b == 35u8 || b == 91u8 || b == 32u8 || b == 9u8 || b == 10u8 || b == 13u8
+}
+
+fn has_attr_value(node: Node, name: str, want: Option<str>) -> bool {
+    match attr(node, name) {
+        .Some(v) => {
+            match want {
+                .Some(w) => {
+                    if name == "class" {
+                        for part in v.split(" ") {
+                            if part.trim() == w { return true }
+                        }
+                        false
+                    } else {
+                        v == w
+                    }
+                }
+                .None => true
+            }
+        }
+        .None => false
+    }
+}
+
+// ---------------- Markdown ----------------
+
+pub fn to_markdown(node: Node) -> str {
+    let out = std.bytes.Bytes.new()
+    md_node(node, mut out)
+    let s = out.to_str() ?? ""
+    postprocess_markdown(s)
+}
+
+fn md_node(node: Node, mut out: std.bytes.Bytes) {
+    match node {
+        .Text { text } => { out.push_str(text) }
+        .Element { tag, attrs, children } => {
+            let t = std.text.lower(tag.trim())
+            if t == "h1" { heading(children, 1u64, mut out) }
+            else if t == "h2" { heading(children, 2u64, mut out) }
+            else if t == "h3" { heading(children, 3u64, mut out) }
+            else if t == "h4" { heading(children, 4u64, mut out) }
+            else if t == "h5" { heading(children, 5u64, mut out) }
+            else if t == "h6" { heading(children, 6u64, mut out) }
+            else if t == "p" { paragraph(children, mut out) }
+            else if t == "br" { out.push_byte(10u8) }
+            else if t == "hr" { out.push_str("\n\n---\n\n") }
+            else if t == "ul" { unordered_list(children, mut out) }
+            else if t == "ol" { ordered_list(children, mut out) }
+            else if t == "a" { anchor(children, attrs, mut out) }
+            else if t == "strong" || t == "b" { wrap(children, "**", mut out) }
+            else if t == "em" || t == "i" { wrap(children, "*", mut out) }
+            else if t == "code" { wrap(children, "`", mut out) }
+            else if t == "pre" { pre(children, mut out) }
+            else if t == "blockquote" { blockquote(children, mut out) }
+            else if t == "table" { table(children, mut out) }
+            else if t == "thead" || t == "tbody" || t == "tfoot" { for c in children { md_node(c, mut out) } }
+            else if t == "tr" { for c in children { md_node(c, mut out) }; out.push_str("|\n") }
+            else if t == "th" || t == "td" { out.push_str("| "); for c in children { md_node(c, mut out) }; out.push_str(" ") }
+            else { for c in children { md_node(c, mut out) } }
+        }
+        _ => {}
+    }
+}
+
+fn heading(children: Vec<Node>, level: u64, mut out: std.bytes.Bytes) {
+    for _ in 0..level { out.push_byte(35u8) }
+    out.push_byte(32u8)
+    for c in children { md_node(c, mut out) }
+    out.push_str("\n\n")
+}
+
+fn paragraph(children: Vec<Node>, mut out: std.bytes.Bytes) {
+    for c in children { md_node(c, mut out) }
+    out.push_str("\n\n")
+}
+
+fn unordered_list(children: Vec<Node>, mut out: std.bytes.Bytes) {
+    for c in children { list_item(c, "- ", mut out) }
+    out.push_byte(10u8)
+}
+
+fn ordered_list(children: Vec<Node>, mut out: std.bytes.Bytes) {
+    let n: u64 = 1u64
+    for c in children {
+        list_item(c, "${n}. ", mut out)
+        n += 1u64
+    }
+    out.push_byte(10u8)
+}
+
+fn list_item(item: Node, prefix: str, mut out: std.bytes.Bytes) {
+    out.push_str(prefix)
+    if item is .Element { children, .. } {
+        for c in children { md_node(c, mut out) }
+    } else {
+        md_node(item, mut out)
+    }
+    out.push_byte(10u8)
+}
+
+fn anchor(children: Vec<Node>, attrs: Vec<(str, str)>, mut out: std.bytes.Bytes) {
+    let href: str = ""
+    for a in attrs {
+        if std.text.lower(a.0.clone()) == "href" { href = a.1.clone() }
+    }
+    if href.len() > 0u64 {
+        out.push_byte(91u8)
+        for c in children { md_node(c, mut out) }
+        out.push_str("](")
+        out.push_str(href)
+        out.push_byte(41u8)
+    } else {
+        for c in children { md_node(c, mut out) }
+    }
+}
+
+fn wrap(children: Vec<Node>, wrap: str, mut out: std.bytes.Bytes) {
+    out.push_str(wrap)
+    for c in children { md_node(c, mut out) }
+    out.push_str(wrap)
+}
+
+fn pre(children: Vec<Node>, mut out: std.bytes.Bytes) {
+    out.push_str("```\n")
+    for c in children { md_node(c, mut out) }
+    out.push_str("\n```\n\n")
+}
+
+fn blockquote(children: Vec<Node>, mut out: std.bytes.Bytes) {
+    for c in children {
+        out.push_str("> ")
+        md_node(c, mut out)
+        out.push_byte(10u8)
+    }
+    out.push_byte(10u8)
+}
+
+fn table(children: Vec<Node>, mut out: std.bytes.Bytes) {
+    for c in children { md_node(c, mut out) }
+    out.push_str("\n")
+}
+
+fn postprocess_markdown(s: str) -> str {
+    let res = s.clone()
+    while res.contains("\n\n\n") {
+        res = res.replace("\n\n\n", "\n\n")
+    }
+    res.trim()
+}

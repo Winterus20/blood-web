@@ -1,0 +1,85 @@
+namespace bloodhtml.html_tests
+
+pub enum TestErr { Failed { msg: str } }
+
+fn assert_eq(a: str, b: str) fails { TestErr } {
+    if a != b { fail TestErr.Failed { msg: "expected ${b} got ${a}" } }
+}
+
+fn assert_contains(hay: str, needle: str) fails { TestErr } {
+    if !hay.contains(needle) { fail TestErr.Failed { msg: "expected ${hay} to contain ${needle}" } }
+}
+
+test "html entities" {
+    let html = "<p>Hello &amp; &lt;world&gt; &#39;test&#39; &nbsp;x</p>"
+    let node = bloodhtml.parse(html)
+    let text = bloodhtml.text_content(node, " ")
+    assert_contains(text, "Hello & <world> 'test'")?
+}
+
+test "html selector class and id" {
+    let html = "<div class=\"a\" id=\"one\">A</div><div class=\"b\" id=\"two\">B</div>"
+    let node = bloodhtml.parse(html)
+    let found = bloodhtml.select_one(node.clone(), ".b")
+    if found is .Some(n) {
+        assert_eq(bloodhtml.text_content(n, ""), "B")?
+    } else {
+        fail TestErr.Failed { msg: "expected .b to match" }
+    }
+    let by_id = bloodhtml.select_one(node.clone(), "#one")
+    if by_id is .Some(n) {
+        assert_eq(bloodhtml.text_content(n, ""), "A")?
+    } else {
+        fail TestErr.Failed { msg: "expected #one to match" }
+    }
+}
+
+test "html selector attribute and comma" {
+    let html = "<div data-role=\"main\">M</div><span class=\"x\">X</span>"
+    let node = bloodhtml.parse(html)
+    let attr_m = bloodhtml.select_one(node.clone(), "[data-role=main]")
+    if attr_m is .Some(n) {
+        assert_eq(bloodhtml.text_content(n, ""), "M")?
+    } else {
+        fail TestErr.Failed { msg: "expected attr selector" }
+    }
+    let comma = bloodhtml.select_all(node.clone(), ".x, [data-role]")
+    assert_eq("${comma.len()}", "2")?
+}
+
+test "html selector descendant and child" {
+    let html = "<div class=\"a\"><p><span class=\"b\">X</span></p></div><div class=\"c\"><span class=\"b\">Y</span></div>"
+    let node = bloodhtml.parse(html)
+    let desc = bloodhtml.select_one(node.clone(), ".a .b")
+    if desc is .Some(n) {
+        assert_eq(bloodhtml.text_content(n, ""), "X")?
+    } else {
+        fail TestErr.Failed { msg: "expected descendant match" }
+    }
+    let child = bloodhtml.select_all(node.clone(), ".c > .b")
+    assert_eq("${child.len()}", "1")?
+}
+
+test "html comments skipped" {
+    let html = "<div>A<!-- hidden -->B</div>"
+    let node = bloodhtml.parse(html)
+    let text = bloodhtml.text_content(node, "")
+    assert_eq(text, "AB")?
+}
+
+test "html markdown structure" {
+    let html = "<article><h1>Head</h1><p>Para</p><ul><li>one</li><li>two</li></ul></article>"
+    let node = bloodhtml.parse(html)
+    let md = bloodhtml.to_markdown(node)
+    assert_contains(md, "# Head")?
+    assert_contains(md, "Para")?
+    assert_contains(md, "- one")?
+    assert_contains(md, "- two")?
+}
+
+test "html self closing void" {
+    let html = "<p>a<br/>b<img src=\"x\"/>c</p>"
+    let node = bloodhtml.parse(html)
+    let text = bloodhtml.text_content(node, "")
+    assert_eq(text, "abc")?
+}

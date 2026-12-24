@@ -1,0 +1,61 @@
+namespace bloodhtml.charset_tests
+
+pub enum TestErr { Failed { msg: str } }
+
+fn assert_eq(a: str, b: str) fails { TestErr } {
+    if a != b { fail TestErr.Failed { msg: "expected ${b} got ${a}" } }
+}
+
+fn assert_contains(hay: str, needle: str) fails { TestErr } {
+    if !hay.contains(needle) { fail TestErr.Failed { msg: "expected ${hay} to contain ${needle}" } }
+}
+
+test "decode bytes utf8" {
+    let s = "hello ü"
+    let bytes = std.bytes.of_str(s)
+    let dec = bloodhtml.charset.decode_bytes(bytes, Option.Some("text/html; charset=utf-8"), Option.None)
+    assert_eq(dec, s)?
+}
+
+test "decode bytes content type charset" {
+    let bytes = Vec.new<u8>()
+    bytes.push(252u8)
+    let dec = bloodhtml.charset.decode_bytes(bytes, Option.Some("text/html; charset=latin-1"), Option.None)
+    assert_eq(dec, "ü")?
+}
+
+test "decode bytes latin1 hint" {
+    let bytes = Vec.new<u8>()
+    bytes.push(252u8)
+    let dec = bloodhtml.charset.decode_bytes(bytes, Option.None, Option.Some("latin-1"))
+    assert_eq(dec, "ü")?
+}
+
+test "decode bytes windows1252" {
+    let bytes = Vec.new<u8>()
+    bytes.push(128u8)
+    let dec = bloodhtml.charset.decode_bytes(bytes, Option.None, Option.Some("windows-1252"))
+    assert_eq(dec, "€")?
+}
+
+test "decode bytes utf16le" {
+    let bytes = Vec.new<u8>()
+    bytes.push(104u8); bytes.push(0u8); bytes.push(105u8); bytes.push(0u8)
+    let dec = bloodhtml.charset.decode_bytes(bytes, Option.None, Option.Some("utf-16le"))
+    assert_eq(dec, "hi")?
+}
+
+test "decode bytes utf16be" {
+    let bytes = Vec.new<u8>()
+    bytes.push(0u8); bytes.push(104u8); bytes.push(0u8); bytes.push(105u8)
+    let dec = bloodhtml.charset.decode_bytes(bytes, Option.None, Option.Some("utf-16be"))
+    assert_eq(dec, "hi")?
+}
+
+test "decode bytes lossy" {
+    let bytes = Vec.new<u8>()
+    bytes.push(65u8); bytes.push(255u8)
+    let dec = bloodhtml.charset.decode_bytes(bytes, Option.None, Option.None)
+    assert_eq("${std.text.char_count(dec)}", "2")?
+    assert_contains(dec, "A")?
+}

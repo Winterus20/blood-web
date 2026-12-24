@@ -1,0 +1,467 @@
+namespace bloodextract
+
+const TRAFILATURA_MIN_CHARS: u64 = 200u64
+
+pub struct Extracted {
+    pub title: str,
+    pub text: str,
+    pub meta: bloodjson.JVal,
+}
+
+pub fn extract(html: str, url: str, selector: Option<str>, raw: bool) -> Extracted {
+    let doc = bloodhtml.parse(html)
+    let title = extract_title(doc.clone())
+    do_extract(doc, html, title, url, selector, raw)
+}
+
+fn do_extract(doc: bloodhtml.Node, html: str, move title: str, url: str, selector: Option<str>, raw: bool) -> Extracted {
+    let root_and_found = select_root(doc.clone(), selector)
+    let root = root_and_found.0
+    let selector_found = root_and_found.1
+    let text: str = if raw { raw_text(root) } else { main_text(doc.clone(), root, selector is .None) }
+    let h1_text: str = if !raw && selector is .None { extract_h1(doc.clone()) ?? "" } else { "" }
+    let text: str = if h1_text.len() > 0u64 && !text.starts_with("# ") {
+        "# ${h1_text}\n\n${text}"
+    } else {
+        text
+    }
+    let meta_obj: bloodjson.JVal = if selector is .Some(_) {
+        let m = bloodjson.obj()
+        bloodjson.obj_set(mut m, "selector_found", bloodjson.boolv(selector_found))
+        m
+    } else if raw {
+        bloodjson.obj()
+    } else {
+        build_meta(html, doc.clone(), title, url)
+    }
+    let final_title: str = if !raw && selector is .None && bloodtext.char_len(text) >= TRAFILATURA_MIN_CHARS {
+        bloodjson.get_str(meta_obj.clone(), "title") ?? title.clone()
+    } else {
+        title.clone()
+    }
+    Extracted { title: final_title, text: text, meta: meta_obj }
+}
+
+fn select_root(move doc: bloodhtml.Node, selector: Option<str>) -> (bloodhtml.Node, bool) {
+    if selector is .Some(sel) {
+        let found = bloodhtml.select_one(doc.clone(), sel)
+        if found is .Some(node) {
+            return (node, true)
+        }
+        return (fallback_root(move doc), false)
+    }
+    (fallback_root(doc), true)
+}
+
+fn extract_title(doc: bloodhtml.Node) -> str {
+    let found = bloodhtml.select_one(doc, "title")
+    if found is .Some(node) {
+        return std.text.trim(bloodhtml.text_content(node, " "))
+    }
+    ""
+}
+
+fn fallback_root(move doc: bloodhtml.Node) -> bloodhtml.Node {
+    if bloodhtml.select_one(doc.clone(), "article") is .Some(node) { return node }
+    if bloodhtml.select_one(doc.clone(), "main") is .Some(node) { return node }
+    if bloodhtml.select_one(doc.clone(), "[role=main]") is .Some(node) { return node }
+    if bloodhtml.select_one(doc.clone(), "#content, #main, #article") is .Some(node) { return node }
+    if bloodhtml.select_one(doc.clone(), "body") is .Some(node) { return node }
+    doc.clone()
+}
+
+fn raw_text(move root: bloodhtml.Node) -> str {
+    let cleaned = clean_root(root)
+    std.text.trim(bloodhtml.text_content(cleaned, "\n"))
+}
+
+fn clean_root(move root: bloodhtml.Node) -> bloodhtml.Node {
+    if root is .Element { tag, attrs, children } {
+        let new_children = Vec.new<bloodhtml.Node>()
+        for c in children { new_children.push(remove_chrome(move c.clone())) }
+        return bloodhtml.Node.Element { tag: tag.clone(), attrs: attrs.clone(), children: new_children }
+    }
+    root
+}
+
+fn remove_chrome(move node: bloodhtml.Node) -> bloodhtml.Node {
+    if node is .Element { tag, attrs, children } {
+        let t = std.text.lower(tag)
+        if t == "script" || t == "style" || t == "noscript" || t == "svg" || t == "template" ||
+           t == "iframe" || t == "form" || t == "nav" || t == "footer" || t == "header" ||
+           t == "aside" || t == "button" || t == "select" || t == "dialog" {
+            return bloodhtml.text_node("")
+        }
+        let new_children = Vec.new<bloodhtml.Node>()
+        for c in children {
+            new_children.push(remove_chrome(move c.clone()))
+        }
+        return bloodhtml.Node.Element { tag: tag.clone(), attrs: attrs.clone(), children: new_children }
+    }
+    node
+}
+
+fn main_text(doc: bloodhtml.Node, move root: bloodhtml.Node, prune: bool) -> str {
+    let root2 = if prune { prune_boilerplate(root) } else { root }
+    let cleaned = clean_root(root2)
+    let md = bloodhtml.to_markdown(cleaned)
+    let md2 = drop_image_links(md)
+    let md2 = unwrap_links(md2)
+    normalize(md2)
+}
+
+fn is_boilerplate_key(key: str) -> bool {
+    if key.len() == 0u64 { return false }
+    for pat in ["navbox", "vertical-navbox", "ambox", "mw-editsection", "catlinks", "printfooter",
+                "mw-jump-link", "sitesub", "contentsub", "authority-control", "toc", "mw-indicators",
+                "metadata", "breadcrumb", "sidebar", "navigation", "share", "social", "cookie",
+                "newsletter", "advert", "related-post", "comment", "mw-authority-control"] {
+        if key.contains(pat) { return true }
+    }
+    false
+}
+
+fn prune_boilerplate(move node: bloodhtml.Node) -> bloodhtml.Node {
+    if node is .Element { tag, attrs, children } {
+        let cls = ""
+        let id = ""
+        for a in attrs.clone() {
+            if a.0 == "class" { cls = a.1.clone() }
+            else if a.0 == "id" { id = a.1.clone() }
+        }
+        let key = std.text.lower("${cls} ${id}")
+        if is_boilerplate_key(key) {
+            return bloodhtml.text_node("")
+        }
+        let new_children = Vec.new<bloodhtml.Node>()
+        for c in children {
+            new_children.push(prune_boilerplate(move c.clone()))
+        }
+        return bloodhtml.Node.Element { tag: tag.clone(), attrs: attrs.clone(), children: new_children }
+    }
+    node
+}
+
+fn normalize(move s: str) -> str {
+    let without_yaml = strip_yaml(move s)
+    let res = without_yaml.clone()
+    while res.contains("\n\n\n") {
+        res = res.replace("\n\n\n", "\n\n")
+    }
+    let lines = res.lines()
+    let out = Vec.new<str>()
+    for ln in lines {
+        let t = ln.trim_end()
+        if t.len() > 0u64 || ln.is_empty() { out.push(t) }
+    }
+    std.text.trim(std.text.join(out, "\n"))
+}
+
+fn strip_yaml(move s: str) -> str {
+    if s.starts_with("---") {
+        let rest = s[3u64..].clone()
+        let end = rest.find("---") ?? rest.len()
+        if end < rest.len() {
+            return std.text.trim(rest[end + 3u64..].clone())
+        }
+    }
+    s.clone()
+}
+
+fn unwrap_links(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let i: u64 = 0u64
+    while i < s.len() {
+        let b: u8 = s.byte(i)
+        if b == 91u8 { // [
+            let end_text = s.find_from("]", i + 1u64) ?? s.len()
+            let end_url = s.find_from(")", end_text + 1u64) ?? s.len()
+            if end_text + 1u64 < end_url && s.byte(end_text) == 93u8 && s.byte(end_text + 1u64) == 40u8 {
+                let text = s[i + 1u64..end_text].clone()
+                out.push_str(text)
+                i = end_url + 1u64
+                continue
+            }
+        }
+        out.push_byte(b)
+        i += 1u64
+    }
+    out.to_str() ?? ""
+}
+
+fn drop_image_links(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let i: u64 = 0u64
+    while i < s.len() {
+        if i + 1u64 < s.len() && s.byte(i) == 33u8 && s.byte(i + 1u64) == 91u8 { // ![
+            let end_text = s.find_from("]", i + 2u64) ?? s.len()
+            let end_url = s.find_from(")", end_text + 1u64) ?? s.len()
+            if end_text + 1u64 < end_url && s.byte(end_text) == 93u8 && s.byte(end_text + 1u64) == 40u8 {
+                i = end_url + 1u64
+                continue
+            }
+        }
+        out.push_byte(s.byte(i))
+        i += 1u64
+    }
+    out.to_str() ?? ""
+}
+
+fn jsonld_objects(html: str) -> Vec<bloodjson.JVal> {
+    let out = Vec.new<bloodjson.JVal>()
+    let low = std.text.lower(html)
+    let i: u64 = 0u64
+    while i < low.len() {
+        let start = low.find_from("<script", i) ?? break
+        let tag_end = low.find_from(">", start) ?? break
+        let open_tag = low[start..tag_end].clone()
+        if open_tag.contains("application/ld+json") {
+            let content_start = tag_end + 1u64
+            let close = low.find_from("</script", content_start) ?? low.len()
+            if close > content_start {
+                let raw = html[content_start..close].clone().trim()
+                let j = try { bloodjson.parse(raw)? } catch { std.json.Bad { .. } => bloodjson.null() }
+                if j.kind == .Obj {
+                    let graph = bloodjson.get(j.clone(), "@graph")
+                    if graph is .Some(g) && g.kind == .Arr {
+                        for item in g.arr { out.push(item.clone()) }
+                    } else {
+                        out.push(j)
+                    }
+                } else if j.kind == .Arr {
+                    for item in j.arr { out.push(item.clone()) }
+                }
+            }
+            i = close + 8u64
+        } else {
+            i = tag_end + 1u64
+        }
+    }
+    out
+}
+
+fn ld_type_is_article(v: bloodjson.JVal) -> bool {
+    let t = bloodjson.get(v, "@type") ?? return false
+    if t.kind == .Str { return std.text.lower(t.s.clone()).contains("article") }
+    if t.kind == .Arr {
+        for item in t.arr {
+            if item.kind == .Str && std.text.lower(item.s.clone()).contains("article") { return true }
+        }
+    }
+    false
+}
+
+fn jsonld_article(html: str) -> Option<bloodjson.JVal> {
+    let objs = jsonld_objects(html)
+    for o in objs {
+        if o.kind == .Obj && ld_type_is_article(o.clone()) { return Option.Some(o.clone()) }
+    }
+    Option.None
+}
+
+fn jv_str(v: bloodjson.JVal, key: str) -> str {
+    let x = bloodjson.get(v, key) ?? return ""
+    if x.kind == .Str { x.s.clone() } else { "" }
+}
+
+fn ld_author(v: bloodjson.JVal) -> str {
+    let a = bloodjson.get(v, "author") ?? return ""
+    if a.kind == .Str { return a.s.clone() }
+    if a.kind == .Obj { return jv_str(a, "name") }
+    if a.kind == .Arr {
+        for item in a.arr {
+            if item.kind == .Obj {
+                let n = jv_str(item.clone(), "name")
+                if n.len() > 0u64 { return n }
+            } else if item.kind == .Str {
+                return item.s.clone()
+            }
+        }
+    }
+    ""
+}
+
+fn build_meta(html: str, doc: bloodhtml.Node, title: str, url: str) -> bloodjson.JVal {
+    let meta = bloodjson.obj()
+    let h1 = extract_h1(doc.clone()) ?? ""
+    let og_title = meta_property(html, "og:title")
+    let ld_opt = jsonld_article(html)
+    let ld_headline: str = ""
+    let ld_date: str = ""
+    let ld_author_name: str = ""
+    if ld_opt is .Some(ld) {
+        ld_headline = jv_str(ld.clone(), "headline")
+        ld_date = jv_str(ld.clone(), "datePublished")
+        if ld_date.len() == 0u64 { ld_date = jv_str(ld.clone(), "dateCreated") }
+        ld_author_name = ld_author(ld.clone())
+    }
+    let doc_title: str = if og_title.len() > 0u64 && og_title != title {
+        og_title
+    } else if ld_headline.len() > 0u64 && (ld_headline == title || ld_headline == h1) {
+        ld_headline
+    } else if h1.len() > 0u64 {
+        h1
+    } else if og_title.len() > 0u64 {
+        og_title
+    } else {
+        title.clone()
+    }
+    if doc_title.len() > 0u64 {
+        bloodjson.obj_push(mut meta, "title", bloodjson.strv(truncate(doc_title, 300u64)))
+    }
+    let author0 = meta_content(html, "author")
+    let author = if author0.len() > 0u64 { author0 } else { ld_author_name }
+    if author.len() > 0u64 {
+        bloodjson.obj_push(mut meta, "author", bloodjson.strv(truncate(author, 200u64)))
+    }
+    let date0 = meta_content(html, "date")
+    let date1 = if date0.len() > 0u64 { date0 } else { meta_property(html, "article:published_time") }
+    let date = if date1.len() > 0u64 { date1 } else { ld_date }
+    if date.len() > 0u64 {
+        let d = if date.len() > 10u64 { date[0u64..10u64].clone() } else { date }
+        bloodjson.obj_push(mut meta, "published_date", bloodjson.strv(truncate(d, 60u64)))
+    }
+    let sitename = meta_property(html, "og:site_name")
+    let site = if sitename.len() > 0u64 { sitename } else { url_host(url) }
+    if site.len() > 0u64 {
+        bloodjson.obj_push(mut meta, "sitename", bloodjson.strv(truncate(site, 200u64)))
+    }
+    let lang_attr = html_lang(html)
+    let lang = if lang_attr.len() > 0u64 {
+        lang_attr
+    } else {
+        guess_language(bloodhtml.text_content(doc.clone(), " "))
+    }
+    if lang.len() > 0u64 {
+        bloodjson.obj_push(mut meta, "language", bloodjson.strv(truncate(lang, 40u64)))
+    }
+    let image = meta_property(html, "og:image")
+    if image.len() > 0u64 {
+        bloodjson.obj_push(mut meta, "image", bloodjson.strv(truncate(image, 500u64)))
+    }
+    meta
+}
+
+fn extract_h1(doc: bloodhtml.Node) -> Option<str> {
+    let found = bloodhtml.select_one(doc, "h1")
+    if found is .Some(node) {
+        let t = std.text.trim(bloodhtml.text_content(node, " "))
+        if t.len() > 0u64 { return Option.Some(t) }
+    }
+    Option.None
+}
+
+fn url_host(url: str) -> str {
+    let u = try { std.url.parse(url)? } catch { _ => return "" }
+    let h = std.url.Url.href(u)
+    let scheme = h.find("://") ?? return ""
+    let rest = h[scheme + 3u64..].clone()
+    let slash = rest.find("/") ?? rest.len()
+    let host = rest[0u64..slash].clone()
+    host
+}
+
+fn truncate(s: str, n: u64) -> str {
+    if s.len() <= n { s } else { bloodtext.truncate_chars(s, n) }
+}
+
+fn meta_content(html: str, name: str) -> str {
+    let pat = "name=\"${name}\""
+    let lower = std.text.lower(html)
+    let idx = lower.find(pat) ?? return ""
+    let start = html.find_from("content=\"", idx) ?? return ""
+    let end = html.find_from("\"", start + 9u64) ?? return ""
+    html[start + 9u64..end].clone()
+}
+
+fn meta_property(html: str, prop: str) -> str {
+    let pat = "property=\"${prop}\""
+    let lower = std.text.lower(html)
+    let idx = lower.find(pat) ?? return ""
+    let start = html.find_from("content=\"", idx) ?? return ""
+    let end = html.find_from("\"", start + 9u64) ?? return ""
+    html[start + 9u64..end].clone()
+}
+
+fn in_stopwords(tok: str, xs: [str; 16]) -> bool {
+    for w in xs {
+        if w.len() > 0u64 && tok == w { return true }
+    }
+    false
+}
+
+fn clean_token(s: str) -> str {
+    let t = std.text.lower(s.clone())
+    let n: u64 = t.len()
+    let a: u64 = 0u64
+    while a < n {
+        let b: u8 = t.byte(a)
+        if b <= 32u8 || b == 34u8 || b == 39u8 || b == 40u8 || b == 41u8 || b == 44u8 ||
+           b == 46u8 || b == 58u8 || b == 59u8 || b == 91u8 || b == 93u8 || b == 123u8 || b == 125u8 {
+            a += 1u64
+        } else { break }
+    }
+    let e: u64 = n
+    while e > a {
+        let b: u8 = t.byte(e - 1u64)
+        if b <= 32u8 || b == 34u8 || b == 39u8 || b == 40u8 || b == 41u8 || b == 44u8 ||
+           b == 46u8 || b == 58u8 || b == 59u8 || b == 91u8 || b == 93u8 || b == 123u8 || b == 125u8 {
+            e -= 1u64
+        } else { break }
+    }
+    if a >= e { return "" }
+    t[a..e].clone()
+}
+
+/// Coarse language guess used only when <html lang> is absent (trafilatura detects from text).
+fn guess_language(text: str) -> str {
+    let full = bloodtext.py_strip(text)
+    if full.len() < 100u64 { return "" }
+    let sample = truncate(full, 4000u64)
+    let tokens = sample.split_whitespace()
+    let en: u64 = 0u64
+    let tr: u64 = 0u64
+    let de: u64 = 0u64
+    let fr: u64 = 0u64
+    let es: u64 = 0u64
+    let it: u64 = 0u64
+    let pt: u64 = 0u64
+    let nl: u64 = 0u64
+    for raw in tokens {
+        let tok = clean_token(raw.clone())
+        if tok.len() == 0u64 { continue }
+        if in_stopwords(tok.clone(), ["the", "is", "for", "in", "of", "and", "to", "a", "this", "that", "you", "are", "be", "or", "an", "by"]) { en += 1u64 }
+        if in_stopwords(tok.clone(), ["bir", "bu", "için", "ve", "ile", "de", "da", "olarak", "olan", "daha", "çok", "gibi", "ama", "veya", "ne", "en"]) { tr += 1u64 }
+        if in_stopwords(tok.clone(), ["der", "die", "das", "und", "ist", "in", "zu", "den", "von", "mit", "sich", "des", "auf", "für", "nicht", "ein"]) { de += 1u64 }
+        if in_stopwords(tok.clone(), ["le", "la", "les", "et", "est", "des", "en", "du", "un", "une", "dans", "pour", "que", "qui", "sur", "pas"]) { fr += 1u64 }
+        if in_stopwords(tok.clone(), ["el", "la", "los", "las", "y", "es", "de", "en", "un", "una", "que", "por", "para", "con", "del", "se"]) { es += 1u64 }
+        if in_stopwords(tok.clone(), ["il", "lo", "la", "gli", "le", "e", "di", "in", "un", "una", "che", "per", "con", "del", "della", "non"]) { it += 1u64 }
+        if in_stopwords(tok.clone(), ["o", "a", "os", "as", "e", "de", "em", "um", "uma", "que", "para", "com", "do", "da", "dos", "das"]) { pt += 1u64 }
+        if in_stopwords(tok.clone(), ["de", "het", "een", "en", "van", "in", "is", "op", "te", "dat", "met", "voor", "niet", "zijn", "er", "aan"]) { nl += 1u64 }
+    }
+    let best = en
+    let code = "en"
+    if tr > best { best = tr; code = "tr" }
+    if de > best { best = de; code = "de" }
+    if fr > best { best = fr; code = "fr" }
+    if es > best { best = es; code = "es" }
+    if it > best { best = it; code = "it" }
+    if pt > best { best = pt; code = "pt" }
+    if nl > best { best = nl; code = "nl" }
+    if best >= 2u64 { code.clone() } else { "" }
+}
+
+fn html_lang(html: str) -> str {
+    let lower = std.text.lower(html)
+    let idx = lower.find("<html") ?? return ""
+    let end = html.find_from(">", idx) ?? return ""
+    let tag = html[idx..end].clone()
+    let lidx = tag.find("lang=\"") ?? return ""
+    let lend = tag.find_from("\"", lidx + 6u64) ?? return ""
+    let lang = tag[lidx + 6u64..lend].clone()
+    if lang.contains("-") {
+        let parts = lang.split("-")
+        return parts[0u64].clone()
+    }
+    lang
+}

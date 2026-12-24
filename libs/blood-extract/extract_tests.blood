@@ -1,0 +1,99 @@
+namespace bloodextract.extract_tests
+
+pub enum TestErr { Failed { msg: str } }
+
+fn repeat(s: str, n: u64) -> str {
+    let out = std.bytes.Bytes.new()
+    for i in 0..n { out.push_str(s) }
+    out.to_str() ?? ""
+}
+
+fn assert_eq(a: str, b: str) fails { TestErr } {
+    if a != b { fail TestErr.Failed { msg: "expected ${b} got ${a}" } }
+}
+
+fn assert_contains(hay: str, needle: str) fails { TestErr } {
+    if !hay.contains(needle) { fail TestErr.Failed { msg: "expected ${hay} to contain ${needle}" } }
+}
+
+fn assert_not_contains(hay: str, needle: str) fails { TestErr } {
+    if hay.contains(needle) { fail TestErr.Failed { msg: "expected ${hay} to not contain ${needle}" } }
+}
+
+const SMALL_HTML: str = "<html><head><title>Test Baslik</title></head><body><nav>MENU</nav><article><h1>Baslik</h1><p>Merhaba dunya</p><script>bad()</script><a href=\"/x\">link</a></article><footer>FOOT</footer></body></html>"
+
+test "raw strips chrome and scripts" {
+    let res = bloodextract.extract(SMALL_HTML, "https://ornek.test", Option.None, true)
+    assert_eq(res.title, "Test Baslik")?
+    assert_contains(res.text, "Merhaba dunya")?
+    assert_not_contains(res.text, "MENU")?
+    assert_not_contains(res.text, "FOOT")?
+    assert_not_contains(res.text, "bad()")?
+    assert_eq(res.text, "Baslik\nMerhaba dunya\nlink")?
+    assert_eq(bloodjson.dump(res.meta), "{}")?
+}
+
+test "non-raw oracle path" {
+    let res = bloodextract.extract(SMALL_HTML, "https://ornek.test", Option.None, false)
+    assert_eq(res.title, "Test Baslik")?
+    assert_eq(res.text, "# Baslik\n\nMerhaba dunya\n\nlink")?
+    assert_eq(bloodjson.dump(res.meta), "{\"title\": \"Baslik\", \"sitename\": \"ornek.test\"}")?
+}
+
+test "markdown path unwraps links" {
+    let res = bloodextract.extract(SMALL_HTML, "https://ornek.test", Option.None, false)
+    assert_contains(res.text, "Merhaba dunya")?
+    assert_contains(res.text, "Baslik")?
+    assert_not_contains(res.text, "]()")?
+}
+
+test "selector exact" {
+    let html = "<html><body><div class=\"a\">A metni</div><div class=\"b\">B metni</div></body></html>"
+    let res = bloodextract.extract(html, "https://x.test", Option.Some(".b"), true)
+    assert_eq(res.title, "")?
+    assert_eq(std.text.trim(res.text), "B metni")?
+    assert_eq(bloodjson.dump(res.meta), "{\"selector_found\": true}")?
+}
+
+test "selector header kept" {
+    let content = repeat("main content ", 80u64)
+    let html = "<html><head><title>T</title></head><body><header><h1>HEADER TEXT</h1></header><main><p>${content}</p></main></body></html>"
+    let res = bloodextract.extract(html, "https://x.test", Option.Some("header"), true)
+    assert_contains(res.text, "HEADER TEXT")?
+    assert_not_contains(res.text, "main content")?
+}
+
+test "selector missing flag" {
+    let html = "<html><body><div class=\"a\">A metni</div></body></html>"
+    let res = bloodextract.extract(html, "https://x.test", Option.Some("#none"), true)
+    if bloodjson.bool_or(res.meta, "selector_found", true) { fail TestErr.Failed { msg: "selector_found should be false" } }
+    assert_eq(bloodjson.dump(res.meta), "{\"selector_found\": false}")?
+    assert_contains(res.text, "A metni")?
+}
+
+test "metadata extraction" {
+    let content = repeat("Cumle 1 uzun bir paragraf metnidir. ", 40u64)
+    let html = "<html lang=\"tr\"><head><title>Baslik Deneme</title><meta name=\"author\" content=\"Yazar Adi\"><meta property=\"article:published_time\" content=\"2026-03-04T10:00:00Z\"><meta property=\"og:site_name\" content=\"Ornek Site\"></head><body><article><h1>Baslik Deneme</h1><p>${content}</p></article></body></html>"
+    let res = bloodextract.extract(html, "https://ornek.test/a", Option.None, false)
+    assert_eq(res.title, "Baslik Deneme")?
+    assert_eq(bloodjson.str_or(res.meta, "author", ""), "Yazar Adi")?
+    assert_eq(bloodjson.str_or(res.meta, "published_date", ""), "2026-03-04")?
+    assert_eq(bloodjson.str_or(res.meta, "sitename", ""), "Ornek Site")?
+    assert_eq(bloodjson.str_or(res.meta, "language", ""), "tr")?
+    if res.text.len() < 200u64 { fail TestErr.Failed { msg: "text too short" } }
+    assert_contains(res.text, "uzun bir paragraf")?
+    assert_contains(res.text, "# Baslik Deneme")?
+    assert_not_contains(res.text, "fingerprint:")?
+}
+
+test "html void and raw text" {
+    let html = "<html><head><style>body { color: red }</style></head><body><br><p>Hi</p><script>var x = 1;</script></body></html>"
+    let node = bloodhtml.parse(html)
+    let parsed = bloodhtml.text_content(node, "\n")
+    assert_contains(parsed, "color")?
+    assert_contains(parsed, "var x")?
+    let res = bloodextract.extract(html, "https://x.test", Option.None, true)
+    assert_not_contains(res.text, "color")?
+    assert_not_contains(res.text, "var x")?
+    assert_contains(res.text, "Hi")?
+}

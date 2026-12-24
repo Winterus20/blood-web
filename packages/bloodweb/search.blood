@@ -1,0 +1,510 @@
+namespace bloodweb.search
+
+pub struct SearchOpts {
+    pub time_range: Option<str>,
+    pub site: Option<str>,
+    pub country: Option<str>,
+    pub lang: Option<str>,
+    pub timeout_ms: Option<u64>,
+}
+
+pub fn new_search_opts() -> SearchOpts {
+    SearchOpts {
+        time_range: Option.None,
+        site: Option.None,
+        country: Option.None,
+        lang: Option.None,
+        timeout_ms: Option.None,
+    }
+}
+
+pub fn _augment_query(q: str, site: Option<str>) -> str {
+    if site.is_some() {
+        let s = site ?? ""
+        let low = std.text.lower(q)
+        if s.len() > 0u64 && !low.contains("site:") {
+            return "${q} site:${s}"
+        }
+    }
+    q.clone()
+}
+
+pub fn _remaining(deadline_ts: Option<f64>) -> Option<f64> needs { std.sys.Clock } {
+    if deadline_ts.is_some() {
+        return Option.Some((deadline_ts ?? 0.0f64) - bloodweb.core.now_secs())
+    }
+    Option.None
+}
+
+pub fn _time_limit(default: f64, deadline_ts: Option<f64>) -> f64 needs { std.sys.Clock } {
+    let rem = _remaining(deadline_ts)
+    if rem.is_none() { return default }
+    std.num.min(default, rem ?? default)
+}
+
+pub fn _provider_opts_for_call(opts: bloodweb.providers.SearchOpts, deadline_ts: Option<f64>) -> Option<bloodweb.providers.SearchOpts> needs { std.sys.Clock } {
+    let rem = _remaining(deadline_ts)
+    if rem.is_none() { return Option.Some(opts.clone()) }
+    let r = rem ?? 0.0f64
+    if r <= 0.0f64 { return Option.None }
+    let t = std.num.max(1.0f64, std.num.min(12.0f64, r))
+    Option.Some(bloodweb.providers.with_timeout_ms(opts.clone(), (t * 1000.0f64).to_u64()))
+}
+
+priv fn opts_extra(opts: bloodweb.providers.SearchOpts, site: Option<str>) -> bloodjson.JVal {
+    let o = bloodjson.obj()
+    if opts.time_range.is_some() {
+        bloodjson.obj_push(mut o, "time_range", bloodjson.strv((opts.time_range ?? "").clone()))
+    }
+    if site.is_some() && (site ?? "").len() > 0u64 {
+        bloodjson.obj_push(mut o, "site", bloodjson.strv((site ?? "").clone()))
+    }
+    if opts.country.is_some() {
+        bloodjson.obj_push(mut o, "country", bloodjson.strv((opts.country ?? "").clone()))
+    }
+    if opts.lang.is_some() {
+        bloodjson.obj_push(mut o, "lang", bloodjson.strv((opts.lang ?? "").clone()))
+    }
+    o
+}
+
+priv fn provider_call(name: str, ctx: bloodweb.core.Ctx, q: str, n: u64, opts: bloodweb.providers.SearchOpts) -> bloodweb.providers.ProviderResult
+    needs { std.sys.Env, bloodtransport.Transport, std.sys.Clock, std.sys.Fs } {
+    if name == "brave" { return bloodweb.providers.api_brave(ctx, q, n, opts) }
+    if name == "serper" { return bloodweb.providers.api_serper(ctx, q, n, opts) }
+    if name == "exa" { return bloodweb.providers.api_exa(ctx, q, n, opts) }
+    if name == "tavily" { return bloodweb.providers.api_tavily(ctx, q, n, opts) }
+    if name == "querit" { return bloodweb.providers.api_querit(ctx, q, n, opts) }
+    if name == "linkup" { return bloodweb.providers.api_linkup(ctx, q, n, opts) }
+    if name == "firecrawl" { return bloodweb.providers.api_firecrawl(ctx, q, n, opts) }
+    bloodweb.providers.ProviderResult.Ok(Option.None)
+}
+
+priv fn short_err(e: bloodweb.providers.ApiFailure) -> str {
+    let body = bloodtext.truncate_chars(e.body, 100u64)
+    let s = "ApiError: ${e.status}: ${body}"
+    bloodtext.truncate_chars(s, 160u64)
+}
+
+priv fn attempt_obj(engine: str, ok: bool, reason: str, results: u64, ms: u64, include_ms: bool) -> bloodjson.JVal {
+    let o = bloodjson.obj()
+    bloodjson.obj_push(mut o, "engine", bloodjson.strv(engine.clone()))
+    bloodjson.obj_push(mut o, "ok", bloodjson.boolv(ok))
+    if !ok { bloodjson.obj_push(mut o, "reason", bloodjson.strv(reason.clone())) }
+    if ok { bloodjson.obj_push(mut o, "results", bloodjson.u64v(results)) }
+    if include_ms { bloodjson.obj_push(mut o, "ms", bloodjson.u64v(ms)) }
+    o
+}
+
+/// Python `round(x, 4)` uses banker's (ties-to-even) rounding; std.f64.round ties away.
+priv fn round4(x: f64) -> f64 {
+    let scaled = x * 10000.0f64
+    let fl = std.f64.floor(scaled)
+    let frac = scaled - fl
+    let out = if frac > 0.5f64 { fl + 1.0f64 }
+        else if frac < 0.5f64 { fl }
+        else if fl.to_i64() % 2i64 == 0i64 { fl }
+        else { fl + 1.0f64 }
+    out / 10000.0f64
+}
+
+pub fn _rrf_merge(batches: Vec<Vec<bloodjson.JVal>>, n: u64) -> Vec<bloodjson.JVal> {
+    let keys = Vec.new<str>()
+    let entries = Vec.new<bloodjson.JVal>()
+    for batch in batches {
+        for rank in 0..batch.len() {
+            let item = batch[rank].clone()
+            let url = bloodjson.str_or(item, "url", "").trim()
+            if url.len() == 0u64 { continue }
+            let key = bloodurl.url_key(url)
+            let eng = bloodjson.str_or(item, "engine", "")
+            let found_idx = find_key(keys, key)
+            if found_idx < 0i64 {
+                let ent = bloodjson.obj()
+                bloodjson.obj_push(mut ent, "title", bloodjson.strv(bloodjson.str_or(item, "title", "")))
+                bloodjson.obj_push(mut ent, "url", bloodjson.strv(url))
+                bloodjson.obj_push(mut ent, "snippet", bloodjson.strv(bloodjson.str_or(item, "snippet", "")))
+                bloodjson.obj_push(mut ent, "engine", bloodjson.strv(eng.clone()))
+                let engines = bloodjson.arr()
+                if eng.len() > 0u64 { bloodjson.arr_push(mut engines, bloodjson.strv(eng)) }
+                bloodjson.obj_push(mut ent, "engines", engines)
+                bloodjson.obj_push(mut ent, "score", bloodjson.f64v(0.0f64))
+                let pub = bloodjson.str_or(item, "published_date", "")
+                if pub.len() > 0u64 { bloodjson.obj_push(mut ent, "published_date", bloodjson.strv(pub)) }
+                keys.push(key)
+                entries.push(ent)
+            } else {
+                let idx = found_idx.to_u64()
+                let ent = entries[idx].clone()
+                let engines = bloodjson.get(ent, "engines") ?? bloodjson.arr()
+                if eng.len() > 0u64 && !jarr_contains(engines, eng) {
+                    let engines2 = engines
+                    bloodjson.arr_push(mut engines2, bloodjson.strv(eng))
+                    bloodjson.obj_set(mut ent, "engines", engines2)
+                }
+                let cur_snip = bloodjson.str_or(ent, "snippet", "")
+                let new_snip = bloodjson.str_or(item, "snippet", "")
+                if cur_snip.len() == 0u64 && new_snip.len() > 0u64 {
+                    bloodjson.obj_set(mut ent, "snippet", bloodjson.strv(new_snip))
+                }
+                let cur_pub = bloodjson.str_or(ent, "published_date", "")
+                let new_pub = bloodjson.str_or(item, "published_date", "")
+                if cur_pub.len() == 0u64 && new_pub.len() > 0u64 {
+                    bloodjson.obj_set(mut ent, "published_date", bloodjson.strv(new_pub))
+                }
+                entries[idx] = ent
+            }
+            // add score
+            let idx2 = if found_idx < 0i64 { keys.len() - 1u64 } else { found_idx.to_u64() }
+            let ent2 = entries[idx2].clone()
+            let cur_score = bloodjson.get_f64(ent2, "score") ?? 0.0f64
+            let new_score = cur_score + 1.0f64 / (60.0f64 + rank.to_f64() + 1.0f64)
+            bloodjson.obj_set(mut ent2, "score", bloodjson.f64v(new_score))
+            entries[idx2] = ent2
+        }
+    }
+    let sorted = entries.clone()
+    std.Vec.sort_by(mut sorted, { a, b =>
+        let sa = bloodjson.get_f64(a, "score") ?? 0.0f64
+        let sb = bloodjson.get_f64(b, "score") ?? 0.0f64
+        if sa > sb { std.Ordering.Less }
+        else if sa < sb { std.Ordering.Greater }
+        else { std.text.cmp(bloodjson.str_or(a, "url", ""), bloodjson.str_or(b, "url", "")) }
+    })
+    let out = Vec.new<bloodjson.JVal>()
+    let limit = std.num.min(n, sorted.len())
+    for i in 0..limit {
+        let x = sorted[i].clone()
+        let sc = bloodjson.get_f64(x, "score") ?? 0.0f64
+        let rounded = round4(sc)
+        bloodjson.obj_set(mut x, "score", bloodjson.f64v(rounded))
+        out.push(x)
+    }
+    out
+}
+
+priv fn find_key(keys: Vec<str>, key: str) -> i64 {
+    for i in 0..keys.len() {
+        if keys[i] == key { return i.to_i64() }
+    }
+    -1i64
+}
+
+priv fn jarr_contains(a: bloodjson.JVal, s: str) -> bool {
+    for it in a.arr {
+        if bloodjson.as_str(it) is .Some(v) && v == s { return true }
+    }
+    false
+}
+
+priv fn mark_validated_false(items: Vec<bloodjson.JVal>) -> Vec<bloodjson.JVal> {
+    let out = Vec.new<bloodjson.JVal>()
+    for item in items {
+        let it2 = item.clone()
+        bloodjson.obj_set(mut it2, "validated", bloodjson.boolv(false))
+        out.push(it2)
+    }
+    out
+}
+
+priv fn free_results(name: str, ctx: bloodweb.core.Ctx, q: str, n: u64, opts: bloodweb.providers.SearchOpts) -> Option<Vec<bloodjson.JVal>>
+    needs { std.sys.Env, bloodtransport.Transport, std.sys.Clock, std.sys.Fs, std.sys.Stdio } {
+    if name == "ddgs" { return bloodweb.providers.ddgs_results(ctx, q, n, opts) }
+    if name == "searxng" { return bloodweb.providers.searxng_results(ctx, q, n, opts) }
+    if name == "ddg-http" { return bloodweb.providers.ddg_results(ctx, q, n) }
+    if name == "bing" { return bloodweb.providers.bing_results(ctx, q, n) }
+    Option.None
+}
+
+pub fn _search_auto(ctx: bloodweb.core.Ctx, q: str, n: u64, opts: bloodweb.providers.SearchOpts, deadline_ts: Option<f64>) -> Vec<bloodjson.JVal>
+    needs { std.sys.Env, bloodtransport.Transport, std.sys.Clock, std.sys.Fs, std.sys.Stdio } {
+    let attempts = Vec.new<bloodjson.JVal>()
+    let fallback = Vec.new<bloodjson.JVal>()
+    let order = bloodweb.providers.api_order()
+    for name in order {
+        let key = bloodweb.providers.api_key(name)
+        if key.is_none() {
+            attempts.push(attempt_obj(name, false, "no key", 0u64, 0u64, false))
+            continue
+        }
+        let skip = bloodweb.providers.provider_skip(ctx, name)
+        if skip.is_some() {
+            attempts.push(attempt_obj(name, false, "cooldown: ${skip ?? ""}", 0u64, 0u64, false))
+            bloodweb.core.debug(ctx, "${name}: atlandi (cooldown: ${skip ?? ""})")
+            continue
+        }
+        let call_opts = _provider_opts_for_call(opts, deadline_ts)
+        if call_opts.is_none() {
+            attempts.push(attempt_obj(name, false, "deadline", 0u64, 0u64, false))
+            bloodweb.core.debug(ctx, "${name}: deadline doldu")
+            break
+        }
+        let t0 = bloodweb.core.now_ms()
+        let r = provider_call(name, ctx, q, n, call_opts ?? opts)
+        let ms = bloodweb.core.now_ms() - t0
+        match r {
+            .Err(e) => {
+                let reason = short_err(e)
+                bloodweb.providers.provider_fail(ctx, name, reason.clone(), Option.Some(e))
+                attempts.push(attempt_obj(name, false, reason.clone(), 0u64, ms, true))
+                bloodweb.core.debug(ctx, "${name}: HATA ${reason}")
+                continue
+            },
+            .Ok(r_opt) => {
+                let rr = r_opt ?? Vec.new<bloodjson.JVal>()
+                if rr.len() > 0u64 && bloodurl.validate(q, rr) {
+                    bloodweb.providers.provider_ok(ctx, name)
+                    attempts.push(attempt_obj(name, true, "", rr.len(), ms, true))
+                    bloodweb.core.debug(ctx, "${name}: ${rr.len()} sonuc (dogrulandi)")
+                    return rr
+                }
+                let reason = if rr.len() == 0u64 { "empty" } else { "validation failed" }
+                attempts.push(attempt_obj(name, false, reason.clone(), 0u64, ms, true))
+                bloodweb.core.debug(ctx, "${name}: ${reason}")
+                if rr.len() > 0u64 && fallback.len() == 0u64 {
+                    fallback = rr
+                }
+            },
+        }
+    }
+    // free fallback
+    let free_names = ["ddgs", "searxng", "ddg-http", "bing"]
+    for name in free_names {
+        let rem = _remaining(deadline_ts)
+        if rem.is_some() && (rem ?? 0.0f64) <= 0.0f64 {
+            attempts.push(attempt_obj(name, false, "deadline", 0u64, 0u64, false))
+            break
+        }
+        if name == "ddgs" {
+            attempts.push(attempt_obj(name, false, "not installed", 0u64, 0u64, false))
+            continue
+        }
+        if name == "searxng" {
+            let base = std.sys.Env.var_non_empty("SEARXNG_URL") ?? ""
+            if base.len() == 0u64 {
+                attempts.push(attempt_obj(name, false, "no SEARXNG_URL", 0u64, 0u64, false))
+                continue
+            }
+        }
+        let t0 = bloodweb.core.now_ms()
+        let r_opt = free_results(name, ctx, q, n, opts)
+        let ms = bloodweb.core.now_ms() - t0
+        let rr = r_opt ?? Vec.new<bloodjson.JVal>()
+        if rr.len() > 0u64 && bloodurl.validate(q, rr) {
+            attempts.push(attempt_obj(name, true, "", rr.len(), ms, true))
+            bloodweb.core.debug(ctx, "${name}: ${rr.len()} sonuc (dogrulandi)")
+            return rr
+        }
+        let reason = if rr.len() == 0u64 { "empty" } else { "validation failed" }
+        attempts.push(attempt_obj(name, false, reason.clone(), 0u64, ms, true))
+        bloodweb.core.debug(ctx, "${name}: ${reason}")
+        if rr.len() > 0u64 && fallback.len() == 0u64 {
+            fallback = rr
+        }
+    }
+    if fallback.len() > 0u64 {
+        let marked = mark_validated_false(fallback)
+        bloodweb.core.debug(ctx, "dogrulanmis sonuc yok; ilk dogrulanmamis sonuc donduruluyor")
+        bloodweb.core.debug(ctx, "denemeler: ${bloodjson.dump(bloodjson.arrv(attempts))}")
+        return marked
+    }
+    bloodweb.core.debug(ctx, "denemeler: ${bloodjson.dump(bloodjson.arrv(attempts))}")
+    Vec.new<bloodjson.JVal>()
+}
+
+pub fn _search_all(ctx: bloodweb.core.Ctx, q: str, n: u64, opts: bloodweb.providers.SearchOpts, deadline_ts: Option<f64>) -> Vec<bloodjson.JVal>
+    needs { std.sys.Env, bloodtransport.Transport, std.sys.Clock, std.sys.Fs, std.sys.Stdio } {
+    let attempts = Vec.new<bloodjson.JVal>()
+    let batches = Vec.new<Vec<bloodjson.JVal>>()
+    let raw_batches = Vec.new<Vec<bloodjson.JVal>>()
+    let order = bloodweb.providers.api_order()
+    for name in order {
+        let key = bloodweb.providers.api_key(name)
+        if key.is_none() {
+            attempts.push(attempt_obj(name, false, "no key", 0u64, 0u64, false))
+            continue
+        }
+        let skip = bloodweb.providers.provider_skip(ctx, name)
+        if skip.is_some() {
+            attempts.push(attempt_obj(name, false, "cooldown: ${skip ?? ""}", 0u64, 0u64, false))
+            continue
+        }
+        let call_opts = _provider_opts_for_call(opts, deadline_ts)
+        if call_opts.is_none() {
+            attempts.push(attempt_obj(name, false, "deadline", 0u64, 0u64, false))
+            break
+        }
+        let t0 = bloodweb.core.now_ms()
+        let r = provider_call(name, ctx, q, n, call_opts ?? opts)
+        let ms = bloodweb.core.now_ms() - t0
+        match r {
+            .Err(e) => {
+                let reason = short_err(e)
+                bloodweb.providers.provider_fail(ctx, name, reason.clone(), Option.Some(e))
+                attempts.push(attempt_obj(name, false, reason, 0u64, ms, true))
+                continue
+            },
+            .Ok(r_opt) => {
+                let rr = r_opt ?? Vec.new<bloodjson.JVal>()
+                if rr.len() > 0u64 && bloodurl.validate(q, rr) {
+                    bloodweb.providers.provider_ok(ctx, name)
+                    batches.push(rr)
+                    attempts.push(attempt_obj(name, true, "", 0u64, ms, true))
+                } else {
+                    let reason = if rr.len() == 0u64 { "empty" } else { "validation failed" }
+                    attempts.push(attempt_obj(name, false, reason, 0u64, ms, true))
+                    if rr.len() > 0u64 { raw_batches.push(rr) }
+                }
+            },
+        }
+    }
+    let free_names = ["ddgs", "searxng", "ddg-http", "bing"]
+    for name in free_names {
+        let rem = _remaining(deadline_ts)
+        if rem.is_some() && (rem ?? 0.0f64) <= 0.0f64 {
+            attempts.push(attempt_obj(name, false, "deadline", 0u64, 0u64, false))
+            break
+        }
+        if name == "ddgs" {
+            attempts.push(attempt_obj(name, false, "not installed", 0u64, 0u64, false))
+            continue
+        }
+        if name == "searxng" {
+            let base = std.sys.Env.var_non_empty("SEARXNG_URL") ?? ""
+            if base.len() == 0u64 {
+                attempts.push(attempt_obj(name, false, "no SEARXNG_URL", 0u64, 0u64, false))
+                continue
+            }
+        }
+        let t0 = bloodweb.core.now_ms()
+        let r_opt = free_results(name, ctx, q, n, opts)
+        let ms = bloodweb.core.now_ms() - t0
+        let rr = r_opt ?? Vec.new<bloodjson.JVal>()
+        if rr.len() > 0u64 && bloodurl.validate(q, rr) {
+            batches.push(rr)
+            attempts.push(attempt_obj(name, true, "", 0u64, ms, true))
+        } else {
+            let reason = if rr.len() == 0u64 { "empty" } else { "validation failed" }
+            attempts.push(attempt_obj(name, false, reason, 0u64, ms, false))
+            if rr.len() > 0u64 { raw_batches.push(rr) }
+        }
+    }
+    let final_batches = if batches.len() == 0u64 && raw_batches.len() > 0u64 {
+        let marked = Vec.new<Vec<bloodjson.JVal>>()
+        for b in raw_batches { marked.push(mark_validated_false(b)) }
+        marked
+    } else {
+        batches
+    }
+    let merged = _rrf_merge(final_batches, n)
+    bloodweb.core.debug(ctx, "denemeler: ${bloodjson.dump(bloodjson.arrv(attempts))}")
+    merged
+}
+
+pub fn search(ctx: bloodweb.core.Ctx, q: str, n: u64, engine: str,
+              time_range: Option<str>, site: Option<str>,
+              country: Option<str>, lang: Option<str>, deadline: f64) -> Vec<bloodjson.JVal>
+    needs { bloodtransport.Transport, std.sys.Fs, std.sys.Env, std.sys.Clock, std.sys.Stdio } {
+    let n2 = std.num.max(1u64, std.num.min(n, bloodweb.core.SEARCH_MAX_N))
+    let opts = bloodweb.providers.new_opts()
+    if time_range.is_some() {
+        let tr = std.text.lower(time_range ?? "")
+        if tr == "day" || tr == "week" || tr == "month" || tr == "year" {
+            opts.time_range = Option.Some(tr)
+        }
+    }
+    let site_norm: Option<str> = if site.is_some() {
+        let s = bloodurl.normalize_site(site ?? "")
+        if s.len() > 0u64 { Option.Some(s) } else { Option.None }
+    } else { Option.None }
+    if country.is_some() {
+        let c = std.text.upper((country ?? "").trim())
+        let cc = bloodtext.truncate_chars(c, 2u64)
+        if cc.len() > 0u64 { opts.country = Option.Some(cc) }
+    }
+    if lang.is_some() {
+        let l = std.text.lower((lang ?? "").trim())
+        let ll = bloodtext.truncate_chars(l, 8u64)
+        if ll.len() > 0u64 { opts.lang = Option.Some(ll) }
+    }
+    let extra = opts_extra(opts, site_norm)
+    let has_extra = bloodjson.len(extra) > 0u64
+    let extra_val = if has_extra { extra } else { bloodjson.null() }
+    let ck = bloodweb.cache.search_cache_path(ctx, q, n2, engine, extra_val)
+    if bloodweb.cache.cache_fresh(ctx, ck.clone(), bloodweb.core.SEARCH_TTL) {
+        let cached = bloodweb.cache.read_json(ctx, ck.clone())
+        if cached.is_some() {
+            let cv = cached ?? bloodjson.null()
+            if cv.kind == .Arr && cv.arr.len() > 0u64 {
+                bloodweb.core.debug(ctx, "cache: ${q} (${cv.arr.len()} sonuc)")
+                return cv.arr
+            }
+        }
+    }
+    let q_eff = _augment_query(q, site_norm)
+    let end: Option<f64> = if deadline > 0.0f64 { Option.Some(bloodweb.core.now_secs() + deadline) } else { Option.None }
+    let res = Vec.new<bloodjson.JVal>()
+    if engine == "auto" {
+        let r = _search_auto(ctx, q_eff.clone(), n2, opts, end)
+        for x in r { res.push(x.clone()) }
+    } else if engine == "all" {
+        let r = _search_all(ctx, q_eff.clone(), n2, opts, end)
+        for x in r { res.push(x.clone()) }
+    } else if engine == "brave" || engine == "serper" || engine == "exa" || engine == "tavily" || engine == "querit" || engine == "linkup" || engine == "firecrawl" {
+        let key = bloodweb.providers.api_key(engine)
+        if key.is_none() {
+            bloodweb.core.debug(ctx, "${engine}: API anahtari yok")
+        } else {
+            let skip = bloodweb.providers.provider_skip(ctx, engine)
+            if skip.is_some() {
+                bloodweb.core.debug(ctx, "${engine}: atlandi (cooldown: ${skip ?? ""})")
+            } else {
+                let call_opts = _provider_opts_for_call(opts, end)
+                if call_opts.is_none() {
+                    bloodweb.core.debug(ctx, "${engine}: deadline doldu")
+                } else {
+                    let r = provider_call(engine, ctx, q_eff.clone(), n2, call_opts ?? opts)
+                    match r {
+                        .Err(e) => {
+                            let reason = short_err(e)
+                            bloodweb.core.debug(ctx, "${engine}: HATA ${reason}")
+                            bloodweb.providers.provider_fail(ctx, engine, reason, Option.Some(e))
+                        },
+                        .Ok(r_opt) => {
+                            let rr = r_opt ?? Vec.new<bloodjson.JVal>()
+                            if rr.len() > 0u64 {
+                                bloodweb.providers.provider_ok(ctx, engine)
+                                for x in rr { res.push(x.clone()) }
+                            }
+                        },
+                    }
+                }
+            }
+        }
+    } else if engine == "ddgs" {
+        let r = bloodweb.providers.ddgs_results(ctx, q_eff, n2, opts) ?? Vec.new<bloodjson.JVal>()
+        for x in r { res.push(x.clone()) }
+    } else if engine == "searxng" {
+        let r = bloodweb.providers.searxng_results(ctx, q_eff, n2, opts) ?? Vec.new<bloodjson.JVal>()
+        for x in r { res.push(x.clone()) }
+    } else if engine == "ddg-http" {
+        let r = bloodweb.providers.ddg_results(ctx, q_eff, n2) ?? Vec.new<bloodjson.JVal>()
+        for x in r { res.push(x.clone()) }
+    } else if engine == "bing" {
+        let r = bloodweb.providers.bing_results(ctx, q_eff, n2) ?? Vec.new<bloodjson.JVal>()
+        for x in r { res.push(x.clone()) }
+    }
+    let filtered = if site_norm.is_some() && res.len() > 0u64 {
+        bloodurl.filter_site(res, site_norm ?? "")
+    } else {
+        res
+    }
+    if filtered.len() > 0u64 {
+        let jv = bloodjson.arrv(filtered.clone())
+        bloodweb.cache.write_json(ctx, ck, jv)
+        bloodweb.cache.maybe_prune(ctx)
+        return filtered
+    }
+    bloodweb.core.debug(ctx, "sonuc yok, cache'lenmedi: ${q}")
+    filtered
+}

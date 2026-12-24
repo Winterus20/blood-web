@@ -1,0 +1,730 @@
+namespace bloodweb.fetch
+
+// ---------------- small JVal helpers ----------------
+
+priv fn j_truthy(v: bloodjson.JVal) -> bool {
+    match v.kind {
+        .Null => false,
+        .Bool => v.b,
+        .U64 => v.u != 0u64,
+        .I64 => v.i != 0i64,
+        .F64 => v.f != 0.0f64,
+        .Str => v.s.len() > 0u64,
+        .Arr => v.arr.len() > 0u64,
+        .Obj => v.obj.len() > 0u64,
+    }
+}
+
+priv fn info_truthy(info: bloodjson.JVal, key: str) -> bool {
+    if info.kind != .Obj { return false }
+    let v = bloodjson.get(info, key)
+    if v is .Some(x) { return j_truthy(x) }
+    false
+}
+
+pub fn short_err_msg(err: str) -> str {
+    let collapsed = bloodtext.collapse_ws(err.clone()).trim()
+    bloodtext.truncate_chars(collapsed, 160u64)
+}
+
+priv fn status_of(info: bloodjson.JVal) -> Option<u64> {
+    bloodjson.get_u64(info, "status")
+}
+
+priv fn elapsed_ms(t0: f64) -> u64 needs { std.sys.Clock } {
+    let d = (bloodweb.core.now_secs() - t0) * 1000.0f64
+    if d > 0.0f64 { d.to_u64() } else { 0u64 }
+}
+
+pub fn merge_headers(base: Vec<(str, str)>, extra: Vec<(str, str)>) -> Vec<(str, str)> {
+    let out = Vec.new<(str, str)>()
+    for h in base { out.push((h.0.clone(), h.1.clone())) }
+    for e in extra {
+        let found = false
+        for i in 0..out.len() {
+            if out[i].0 == e.0 {
+                out[i] = (e.0.clone(), e.1.clone())
+                found = true
+                break
+            }
+        }
+        if !found { out.push((e.0.clone(), e.1.clone())) }
+    }
+    out
+}
+
+priv fn ct_main_of(ct: str) -> str {
+    if ct.len() == 0u64 { return "" }
+    let semi = ct.find(";") ?? ct.len()
+    std.text.lower(ct[0..semi].trim())
+}
+
+// ---------------- tiny text ----------------
+
+pub fn is_tiny_text(text: str, html: str) -> bool {
+    let n = bloodtext.char_len(text)
+    if n >= bloodweb.core.TINY_CHARS { return false }
+    let h = bloodtext.char_len(html)
+    if n == 0u64 { return true }
+    if h >= bloodweb.core.TINY_SHELL_MIN_HTML { return true }
+    if n >= bloodweb.core.TINY_ACCEPT_MIN { return false }
+    let four = 4u64 * std.num.max(n, 1u64)
+    h > std.num.max(four, 800u64)
+}
+
+// ---------------- local result builders ----------------
+
+pub fn links_jval(items: Vec<bloodhtml.links.LinkItem>) -> bloodjson.JVal {
+    let a = bloodjson.arr()
+    for it in items {
+        let o = bloodjson.obj()
+        bloodjson.obj_push(mut o, "text", bloodjson.strv(it.text.clone()))
+        bloodjson.obj_push(mut o, "url", bloodjson.strv(it.url.clone()))
+        bloodjson.arr_push(mut a, o)
+    }
+    a
+}
+
+pub fn md_links_jval(md: str) -> bloodjson.JVal {
+    links_jval(bloodhtml.links.md_links(md))
+}
+
+pub fn build_local_result(url: str, content: Vec<u8>, html_text: str, content_type: str,
+                          status: u64, selector: Option<str>, raw: bool, links: bool)
+    -> (str, str, bloodjson.JVal, bloodjson.JVal) {
+    let ct = std.text.lower(content_type.clone())
+    let semi = ct.find(";") ?? ct.len()
+    let ct_main = ct[0..semi].trim()
+    let ulow = std.text.lower(url.clone())
+    let qidx = ulow.find("?") ?? ulow.len()
+    let upath = ulow[0..qidx].clone()
+    let pdf_magic = content.len() >= 4u64 && content[0] == 37u8 && content[1] == 80u8
+        && content[2] == 68u8 && content[3] == 70u8
+    if ct.contains("pdf") || upath.ends_with(".pdf") || pdf_magic {
+        let txt = bloodweb.pdftext.pdf_text(content.clone())
+        let info = bloodjson.obj()
+        bloodjson.obj_push(mut info, "status", bloodjson.u64v(status))
+        bloodjson.obj_push(mut info, "html_len", bloodjson.u64v(content.len()))
+        bloodjson.obj_push(mut info, "text_len", bloodjson.u64v(bloodtext.char_len(txt.clone())))
+        bloodjson.obj_push(mut info, "blocked", bloodjson.boolv(false))
+        bloodjson.obj_push(mut info, "tiny", bloodjson.boolv(bloodtext.char_len(txt.clone()) < bloodweb.core.TINY_CHARS))
+        bloodjson.obj_push(mut info, "url", bloodjson.strv(url.clone()))
+        bloodjson.obj_push(mut info, "pdf", bloodjson.boolv(true))
+        return ("", txt, info, bloodjson.arr())
+    }
+    let is_json = ct_main == "application/json" || ct_main == "text/json" || ct_main.ends_with("+json")
+    if is_json {
+        let txt = bloodtext.py_strip(bloodhtml.charset.decode_bytes(
+            content.view_of(), Option.Some(content_type.clone()), Option.None))
+        let parsed: Option<bloodjson.JVal> = try {
+            Option.Some(bloodjson.parse(txt.clone())?)
+        } catch { std.json.Bad { .. } => Option.None }
+        if parsed is .Some(v) {
+            txt = bloodjson.dump_indent(v.clone(), 2u64)
+        }
+        let n = bloodtext.char_len(txt.clone())
+        let info = bloodjson.obj()
+        bloodjson.obj_push(mut info, "status", bloodjson.u64v(status))
+        bloodjson.obj_push(mut info, "html_len", bloodjson.u64v(content.len()))
+        bloodjson.obj_push(mut info, "text_len", bloodjson.u64v(n))
+        bloodjson.obj_push(mut info, "blocked", bloodjson.boolv(false))
+        bloodjson.obj_push(mut info, "tiny", bloodjson.boolv(n == 0u64))
+        bloodjson.obj_push(mut info, "url", bloodjson.strv(url.clone()))
+        bloodjson.obj_push(mut info, "json", bloodjson.boolv(true))
+        return ("", txt, info, bloodjson.arr())
+    }
+    let is_text = ct_main.starts_with("text/plain")
+        || ct_main == "text/markdown" || ct_main == "text/csv" || ct_main == "text/tab-separated-values"
+        || ct_main == "application/xml" || ct_main == "text/xml" || ct_main.ends_with("+xml")
+    if is_text {
+        let txt = bloodtext.py_strip(bloodhtml.charset.decode_bytes(
+            content.view_of(), Option.Some(content_type.clone()), Option.None))
+        let n = bloodtext.char_len(txt.clone())
+        let info = bloodjson.obj()
+        bloodjson.obj_push(mut info, "status", bloodjson.u64v(status))
+        bloodjson.obj_push(mut info, "html_len", bloodjson.u64v(content.len()))
+        bloodjson.obj_push(mut info, "text_len", bloodjson.u64v(n))
+        bloodjson.obj_push(mut info, "blocked", bloodjson.boolv(false))
+        bloodjson.obj_push(mut info, "tiny", bloodjson.boolv(n == 0u64))
+        bloodjson.obj_push(mut info, "url", bloodjson.strv(url.clone()))
+        return ("", txt, info, bloodjson.arr())
+    }
+    let is_unsupported = ct_main.starts_with("image/") || ct_main.starts_with("audio/")
+        || ct_main.starts_with("video/")
+        || ct_main == "application/zip" || ct_main == "application/gzip"
+        || ct_main == "application/x-tar" || ct_main == "application/octet-stream"
+        || ct_main == "application/x-msdownload" || ct_main == "application/msword"
+        || ct_main == "application/vnd.ms-excel"
+    if is_unsupported {
+        let unsupported = if ct_main.len() > 0u64 { ct_main.clone() } else { "binary" }
+        let info = bloodjson.obj()
+        bloodjson.obj_push(mut info, "status", bloodjson.u64v(status))
+        bloodjson.obj_push(mut info, "html_len", bloodjson.u64v(content.len()))
+        bloodjson.obj_push(mut info, "text_len", bloodjson.u64v(0u64))
+        bloodjson.obj_push(mut info, "blocked", bloodjson.boolv(false))
+        bloodjson.obj_push(mut info, "tiny", bloodjson.boolv(true))
+        bloodjson.obj_push(mut info, "url", bloodjson.strv(url.clone()))
+        bloodjson.obj_push(mut info, "unsupported", bloodjson.strv(unsupported))
+        return ("", "", info, bloodjson.arr())
+    }
+    let ex = bloodextract.extract(html_text.clone(), url.clone(), selector, raw)
+    let title = ex.title.clone()
+    let md = ex.text.clone()
+    let meta = ex.meta.clone()
+    if selector.is_some() && !bloodjson.has(meta.clone(), "selector_found") {
+        bloodjson.obj_push(mut meta, "selector_found", bloodjson.boolv(true))
+    }
+    let md_prefix = bloodtext.truncate_chars(md.clone(), 800u64)
+    let probe = "${title} ${md_prefix}"
+    let html_len = bloodtext.char_len(html_text.clone())
+    let md_len = bloodtext.char_len(md.clone())
+    let challenge_hit = status == 200u64
+        && html_len < bloodweb.core.CHALLENGE_MAX_HTML
+        && md_len < bloodweb.core.CHALLENGE_MAX_TEXT
+        && (bloodweb.core.is_challenge(probe)
+            || bloodweb.core.in_challenge_markers(html_text.clone()))
+    let blocked = bloodweb.core.status_in(status, bloodweb.core.HARD_BLOCK_STATUSES) || challenge_hit
+    let sel_found = if selector.is_some() {
+        if bloodjson.has(meta.clone(), "selector_found") {
+            j_truthy(bloodjson.get(meta.clone(), "selector_found") ?? bloodjson.boolv(true))
+        } else {
+            true
+        }
+    } else {
+        true
+    }
+    let tiny = if selector.is_some() && sel_found {
+        md_len == 0u64
+    } else {
+        is_tiny_text(md.clone(), html_text.clone())
+    }
+    let info = bloodjson.obj()
+    bloodjson.obj_push(mut info, "status", bloodjson.u64v(status))
+    bloodjson.obj_push(mut info, "html_len", bloodjson.u64v(html_len))
+    bloodjson.obj_push(mut info, "text_len", bloodjson.u64v(md_len))
+    bloodjson.obj_push(mut info, "blocked", bloodjson.boolv(blocked))
+    bloodjson.obj_push(mut info, "tiny", bloodjson.boolv(tiny))
+    bloodjson.obj_push(mut info, "url", bloodjson.strv(url.clone()))
+    if selector.is_some() {
+        let sf = if bloodjson.has(meta.clone(), "selector_found") {
+            j_truthy(bloodjson.get(meta.clone(), "selector_found") ?? bloodjson.boolv(true))
+        } else {
+            true
+        }
+        bloodjson.obj_del(mut meta, "selector_found")
+        bloodjson.obj_push(mut info, "selector_found", bloodjson.boolv(sf))
+    }
+    if meta.kind == .Obj && meta.obj.len() > 0u64 {
+        bloodjson.obj_push(mut info, "meta", meta)
+    }
+    let lnk = if links {
+        links_jval(bloodhtml.links.extract_links(html_text.clone(), url))
+    } else {
+        bloodjson.arr()
+    }
+    (title, md, info, lnk)
+}
+
+pub fn response_to_local(url: str, status: u64, content: Vec<u8>, content_type: str,
+                         etag: Option<str>, last_modified: Option<str>, final_url: str,
+                         selector: Option<str>, raw: bool, links: bool, charset_hint: Option<str>)
+    -> (str, str, bloodjson.JVal, bloodjson.JVal) {
+    let html = bloodhtml.charset.decode_bytes(content.view_of(), Option.Some(content_type.clone()), charset_hint)
+    let r = build_local_result(url.clone(), content, html, content_type.clone(), status, selector, raw, links)
+    let title = r.0
+    let md = r.1
+    let info = r.2
+    let lnk = r.3
+    let fu = if final_url.len() > 0u64 { final_url.clone() } else { url.clone() }
+    bloodjson.obj_push(mut info, "final_url", bloodjson.strv(fu))
+    bloodjson.obj_push(mut info, "content_type", bloodjson.strv(ct_main_of(content_type.clone())))
+    if etag is .Some(et) {
+        if et.len() > 0u64 {
+            bloodjson.obj_push(mut info, "etag", bloodjson.strv(bloodtext.truncate_chars(et.clone(), 200u64)))
+        }
+    }
+    if last_modified is .Some(lm) {
+        if lm.len() > 0u64 {
+            bloodjson.obj_push(mut info, "last_modified", bloodjson.strv(bloodtext.truncate_chars(lm.clone(), 200u64)))
+        }
+    }
+    (title, md, info, lnk)
+}
+
+// ---------------- local fetch stages ----------------
+
+priv fn send_request(url: str, headers: Vec<(str, str)>, timeout_secs: f64, max_bytes: u64,
+                allow_private: bool) -> bloodtransport.HttpResponse
+    needs { bloodtransport.Transport } {
+    let ms = if timeout_secs > 0.0f64 { (timeout_secs * 1000.0f64).to_u64() } else { 0u64 }
+    let req = bloodtransport.HttpRequest {
+        method: "GET",
+        url: url.clone(),
+        headers: headers.clone(),
+        body: Vec.new<u8>(),
+        timeout_ms: ms,
+        max_bytes: max_bytes,
+        allow_private: allow_private,
+        follow_redirects: true,
+        charset_hint: Option.None,
+    }
+    bloodtransport.Transport.request(req)
+}
+
+pub fn httpx_fetch(ctx: bloodweb.core.Ctx, url: str, selector: Option<str>, raw: bool,
+                   links: bool, headers: Vec<(str, str)>, allow_private: bool)
+    -> (str, str, bloodjson.JVal, bloodjson.JVal)
+    needs { bloodtransport.Transport } {
+    let merged = merge_headers(bloodweb.core.default_headers(), headers)
+    let resp = send_request(url.clone(), merged, ctx.http_timeout, ctx.max_bytes, allow_private)
+    let ct = bloodtransport.header_get(resp.clone(), "content-type") ?? ""
+    let etag = bloodtransport.header_get(resp.clone(), "etag")
+    let lm = bloodtransport.header_get(resp.clone(), "last-modified")
+    let final = if resp.final_url.len() > 0u64 { resp.final_url.clone() } else { url.clone() }
+    if resp.status == 0u64 || resp.error.is_some() {
+        let err_raw = resp.error ?? "status 0"
+        let info = bloodjson.obj()
+        bloodjson.obj_push(mut info, "error", bloodjson.strv(short_err_msg(err_raw)))
+        return ("", "", info, bloodjson.arr())
+    }
+    if resp.status == 304u64 {
+        let info = bloodjson.obj()
+        bloodjson.obj_push(mut info, "status", bloodjson.u64v(304u64))
+        bloodjson.obj_push(mut info, "final_url", bloodjson.strv(final.clone()))
+        bloodjson.obj_push(mut info, "text_len", bloodjson.u64v(0u64))
+        if etag is .Some(et) {
+            if et.len() > 0u64 {
+                bloodjson.obj_push(mut info, "etag", bloodjson.strv(bloodtext.truncate_chars(et.clone(), 200u64)))
+            }
+        }
+        if lm is .Some(lmv) {
+            if lmv.len() > 0u64 {
+                bloodjson.obj_push(mut info, "last_modified", bloodjson.strv(bloodtext.truncate_chars(lmv.clone(), 200u64)))
+            }
+        }
+        return ("", "", info, bloodjson.arr())
+    }
+    let r = response_to_local(url, resp.status, resp.body.clone(), ct, etag, lm, final,
+                              selector, raw, links, resp.charset_hint)
+    let title = r.0
+    let md = r.1
+    let info = r.2
+    let lnk = r.3
+    if resp.size_capped {
+        bloodjson.obj_push(mut info, "size_capped", bloodjson.boolv(true))
+    }
+    (title, md, info, lnk)
+}
+
+pub fn cffi_fetch(ctx: bloodweb.core.Ctx, url: str, selector: Option<str>, raw: bool,
+                  links: bool, headers: Vec<(str, str)>, allow_private: bool, timeout_secs: f64)
+    -> (str, str, bloodjson.JVal, bloodjson.JVal)
+    needs { bloodtransport.Transport } {
+    let merged = merge_headers(bloodweb.core.default_headers(), headers)
+    let resp = send_request(url.clone(), merged, timeout_secs, ctx.max_bytes, allow_private)
+    let ct = bloodtransport.header_get(resp.clone(), "content-type") ?? ""
+    let etag = bloodtransport.header_get(resp.clone(), "etag")
+    let lm = bloodtransport.header_get(resp.clone(), "last-modified")
+    let final = if resp.final_url.len() > 0u64 { resp.final_url.clone() } else { url.clone() }
+    if resp.status == 0u64 || resp.error.is_some() {
+        let err_raw = resp.error ?? "status 0"
+        let info = bloodjson.obj()
+        bloodjson.obj_push(mut info, "error", bloodjson.strv(short_err_msg(err_raw)))
+        return ("", "", info, bloodjson.arr())
+    }
+    let r = response_to_local(url, resp.status, resp.body.clone(), ct, etag, lm, final,
+                              selector, raw, links, resp.charset_hint)
+    let title = r.0
+    let md = r.1
+    let info = r.2
+    let lnk = r.3
+    if resp.size_capped {
+        bloodjson.obj_push(mut info, "size_capped", bloodjson.boolv(true))
+    }
+    (title, md, info, lnk)
+}
+
+// ---------------- stage / attempt helpers ----------------
+
+pub fn stage_ok(info: bloodjson.JVal) -> bool {
+    status_of(info) is .Some(s) && s == 200u64
+        && !info_truthy(info.clone(), "blocked")
+        && !info_truthy(info.clone(), "tiny")
+        && !info_truthy(info.clone(), "error")
+        && !info_truthy(info, "unsupported")
+}
+
+pub fn is_definitive(info: bloodjson.JVal) -> bool {
+    if info_truthy(info.clone(), "definitive") || info_truthy(info.clone(), "unsupported") {
+        return true
+    }
+    let st = status_of(info) ?? 0u64
+    bloodweb.core.status_in3(st, bloodweb.core.DEFINITIVE_STATUSES)
+}
+
+pub fn mark_definitive(res: bloodjson.JVal) -> bloodjson.JVal {
+    let r = res.clone()
+    let inf = bloodjson.get(r.clone(), "info") ?? bloodjson.obj()
+    if inf.kind != .Obj { inf = bloodjson.obj() }
+    let st = status_of(inf.clone())
+    if st is .Some(s) {
+        if bloodweb.core.status_in3(s, bloodweb.core.DEFINITIVE_STATUSES) {
+            bloodjson.obj_set(mut inf, "definitive", bloodjson.boolv(true))
+            if s == 404u64 || s == 410u64 {
+                bloodjson.obj_set(mut inf, "not_found", bloodjson.boolv(true))
+            }
+        }
+    }
+    bloodjson.obj_set(mut r, "info", inf)
+    r
+}
+
+pub fn attempt(name: str, ok: bool, info: bloodjson.JVal, chars: Option<u64>, t0: f64)
+    -> bloodjson.JVal needs { std.sys.Clock } {
+    let a = bloodjson.obj()
+    bloodjson.obj_push(mut a, "engine", bloodjson.strv(name.clone()))
+    bloodjson.obj_push(mut a, "ok", bloodjson.boolv(ok))
+    bloodjson.obj_push(mut a, "ms", bloodjson.u64v(elapsed_ms(t0)))
+    let st_raw: Option<bloodjson.JVal> = if info.kind == .Obj { bloodjson.get(info.clone(), "status") } else { Option.None }
+    let has_status = if st_raw is .Some(v) { v.kind != .Null } else { false }
+    if has_status {
+        if st_raw is .Some(sv) {
+            bloodjson.obj_push(mut a, "status", sv.clone())
+        }
+    }
+    if chars is .Some(c) {
+        bloodjson.obj_push(mut a, "chars", bloodjson.u64v(c))
+    }
+    if !ok {
+        if info_truthy(info.clone(), "error") {
+            let err = bloodjson.get(info.clone(), "error") ?? bloodjson.null()
+            let et = bloodtext.truncate_chars(bloodjson.as_text(err), 160u64)
+            bloodjson.obj_push(mut a, "reason", bloodjson.strv(et))
+        } else if info_truthy(info.clone(), "blocked") {
+            bloodjson.obj_push(mut a, "reason", bloodjson.strv("blocked/challenge"))
+        } else if info_truthy(info.clone(), "skip_reason") {
+            let sk = bloodjson.get(info.clone(), "skip_reason") ?? bloodjson.null()
+            let stxt = bloodtext.truncate_chars(bloodjson.as_text(sk), 160u64)
+            bloodjson.obj_push(mut a, "reason", bloodjson.strv(stxt))
+        } else {
+            let st_num = status_of(info.clone())
+            let st_is_def = match st_num {
+                .Some(s) => bloodweb.core.status_in3(s, bloodweb.core.DEFINITIVE_STATUSES),
+                .None => false,
+            }
+            let def_like = info_truthy(info.clone(), "definitive") || st_is_def
+            let st_ne_200 = match st_num { .Some(s) => s != 200u64, .None => true }
+            if def_like && has_status && st_ne_200 {
+                let shown = bloodjson.as_text(st_raw ?? bloodjson.null())
+                bloodjson.obj_push(mut a, "reason", bloodjson.strv("status ${shown}"))
+            } else if info_truthy(info.clone(), "unsupported") {
+                let u = bloodjson.get(info.clone(), "unsupported") ?? bloodjson.null()
+                let ut = bloodjson.as_text(u)
+                bloodjson.obj_push(mut a, "reason", bloodjson.strv("unsupported (${ut})"))
+            } else if info_truthy(info.clone(), "tiny") {
+                bloodjson.obj_push(mut a, "reason", bloodjson.strv("tiny (<${bloodweb.core.TINY_CHARS} chars)"))
+            } else if st_ne_200 {
+                let shown = match st_raw {
+                    .Some(v) if v.kind != .Null => bloodjson.as_text(v),
+                    _ => "None",
+                }
+                bloodjson.obj_push(mut a, "reason", bloodjson.strv("status ${shown}"))
+            } else {
+                bloodjson.obj_push(mut a, "reason", bloodjson.strv("failed"))
+            }
+        }
+    }
+    a
+}
+
+pub fn with_attempts(mut res: bloodjson.JVal, attempts: Vec<bloodjson.JVal>) -> bloodjson.JVal {
+    bloodjson.obj_set(mut res, "attempts", bloodjson.arrv(attempts.clone()))
+    res.clone()
+}
+
+pub fn prepare_best(url: str, title: str, md: str, mut info: bloodjson.JVal,
+                    lnk: bloodjson.JVal, engine: str) -> bloodjson.JVal {
+    let meta_opt: Option<bloodjson.JVal> = if info.kind == .Obj { bloodjson.get(info.clone(), "meta") } else { Option.None }
+    let meta = meta_opt ?? bloodjson.obj()
+    if bloodjson.has(info.clone(), "meta") {
+        bloodjson.obj_del(mut info, "meta")
+    }
+    let best = bloodjson.obj()
+    bloodjson.obj_push(mut best, "url", bloodjson.strv(url.clone()))
+    bloodjson.obj_push(mut best, "title", bloodjson.strv(title.clone()))
+    bloodjson.obj_push(mut best, "text", bloodjson.strv(md.clone()))
+    bloodjson.obj_push(mut best, "engine", bloodjson.strv(engine.clone()))
+    bloodjson.obj_push(mut best, "info", info.clone())
+    bloodjson.obj_push(mut best, "api", bloodjson.arr())
+    bloodjson.obj_push(mut best, "links", lnk.clone())
+    if j_truthy(meta.clone()) {
+        bloodjson.obj_push(mut best, "meta", meta)
+    }
+    best
+}
+
+pub fn spawn_fail_result(url: str, info_param: bloodjson.JVal) -> bloodjson.JVal
+    needs { std.sys.Clock } {
+    let info = info_param.clone()
+    if !bloodjson.has(info.clone(), "tiny") {
+        bloodjson.obj_push(mut info, "tiny", bloodjson.boolv(true))
+    }
+    if !bloodjson.has(info.clone(), "blocked") {
+        bloodjson.obj_push(mut info, "blocked", bloodjson.boolv(false))
+    }
+    let res = bloodjson.obj()
+    bloodjson.obj_push(mut res, "url", bloodjson.strv(url.clone()))
+    bloodjson.obj_push(mut res, "title", bloodjson.strv(""))
+    bloodjson.obj_push(mut res, "text", bloodjson.strv(""))
+    bloodjson.obj_push(mut res, "engine", bloodjson.strv("preflight"))
+    bloodjson.obj_push(mut res, "info", info.clone())
+    bloodjson.obj_push(mut res, "api", bloodjson.arr())
+    bloodjson.obj_push(mut res, "links", bloodjson.arr())
+    let atts = Vec.new<bloodjson.JVal>()
+    let t0 = bloodweb.core.now_secs()
+    atts.push(attempt("preflight", false, info.clone(), Option.Some(0u64), t0))
+    with_attempts(mut res, atts)
+}
+
+pub fn time_limit(default_secs: f64, end: Option<f64>) -> f64 needs { std.sys.Clock } {
+    if end is .Some(e) {
+        let rem = e - bloodweb.core.now_secs()
+        if default_secs < rem { return default_secs }
+        return rem
+    }
+    default_secs
+}
+
+// ---------------- continue fetch ----------------
+
+pub fn continue_fetch(ctx: bloodweb.core.Ctx, url: str, selector: Option<str>, raw: bool,
+                      remote: bool, links: bool, stale: Option<bloodjson.JVal>,
+                      end: Option<f64>, move attempts: Vec<bloodjson.JVal>,
+                      move best: bloodjson.JVal, allow_private: bool) -> bloodjson.JVal
+    needs { std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Stdio, bloodtransport.Transport } {
+    // --- curl_cffi ---
+    let t0 = bloodweb.core.now_secs()
+    let timeout = time_limit(ctx.cffi_timeout, end)
+    if timeout <= 0.0f64 {
+        let a = bloodjson.obj()
+        bloodjson.obj_push(mut a, "engine", bloodjson.strv("curl_cffi"))
+        bloodjson.obj_push(mut a, "ok", bloodjson.boolv(false))
+        bloodjson.obj_push(mut a, "ms", bloodjson.u64v(0u64))
+        bloodjson.obj_push(mut a, "reason", bloodjson.strv("deadline"))
+        attempts.push(a)
+    } else {
+        let to = if timeout < 1.0f64 { 1.0f64 } else { timeout }
+        let r2 = cffi_fetch(ctx, url.clone(), selector, raw, links,
+                            Vec.new<(str, str)>(), allow_private, to)
+        let t2 = r2.0
+        let m2 = r2.1
+        let i2 = r2.2
+        let l2 = r2.3
+        let ok2 = stage_ok(i2.clone())
+        attempts.push(attempt("curl_cffi", ok2, i2.clone(), Option.Some(bloodtext.char_len(m2.clone())), t0))
+        let res2 = prepare_best(url.clone(), t2, m2.clone(), mut i2, l2, "curl_cffi")
+        if ok2 {
+            return with_attempts(mut res2.clone(), attempts)
+        }
+        if is_definitive(i2.clone()) {
+            let marked = mark_definitive(res2.clone())
+            return with_attempts(mut marked.clone(), attempts)
+        }
+        let best_len = bloodtext.char_len(bloodjson.get_str(best.clone(), "text") ?? "")
+        if bloodtext.char_len(m2.clone()) > best_len {
+            let nb = best.clone()
+            nb = res2.clone()
+            return continue_after_cffi(ctx, url, selector, raw, remote, links, stale, end,
+                                       attempts, nb, allow_private)
+        }
+    }
+    continue_after_cffi(ctx, url, selector, raw, remote, links, stale, end,
+                        attempts, best, allow_private)
+}
+
+priv fn continue_after_cffi(ctx: bloodweb.core.Ctx, url: str, selector: Option<str>, raw: bool,
+                       remote: bool, links: bool, stale: Option<bloodjson.JVal>,
+                       end: Option<f64>, move attempts: Vec<bloodjson.JVal>,
+                       move best: bloodjson.JVal, allow_private: bool) -> bloodjson.JVal
+    needs { std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Stdio, bloodtransport.Transport } {
+    // --- uzak API ---
+    let remote_skipped = remote && (selector.is_some() || raw)
+    if remote && !remote_skipped {
+        let rto = time_limit(ctx.remote_timeout, end)
+        if rto <= 0.0f64 {
+            let a = bloodjson.obj()
+            bloodjson.obj_push(mut a, "engine", bloodjson.strv("remote"))
+            bloodjson.obj_push(mut a, "ok", bloodjson.boolv(false))
+            bloodjson.obj_push(mut a, "ms", bloodjson.u64v(0u64))
+            bloodjson.obj_push(mut a, "reason", bloodjson.strv("deadline"))
+            attempts.push(a)
+        } else {
+            let rt0 = bloodweb.core.now_secs()
+            let to = if rto < 1.0f64 { 1.0f64 } else { rto }
+            let rpair = bloodweb.remote.remote_extract(ctx, url.clone(), Vec.new<bloodjson.JVal>(), to)
+            let rr_opt = rpair.0
+            let r_atts = rpair.1
+            for a in r_atts { attempts.push(a.clone()) }
+            if rr_opt is .Some(rr_raw) {
+                let rr = rr_raw.clone()
+                let eng = bloodjson.get_str(rr.clone(), "engine") ?? ""
+                let rtext = bloodjson.get_str(rr.clone(), "text") ?? ""
+                let a = bloodjson.obj()
+                bloodjson.obj_push(mut a, "engine", bloodjson.strv("remote:${eng}"))
+                bloodjson.obj_push(mut a, "ok", bloodjson.boolv(true))
+                bloodjson.obj_push(mut a, "ms", bloodjson.u64v(elapsed_ms(rt0)))
+                bloodjson.obj_push(mut a, "chars", bloodjson.u64v(bloodtext.char_len(rtext.clone())))
+                attempts.push(a)
+                let lnk = if links { md_links_jval(rtext) } else { bloodjson.arr() }
+                bloodjson.obj_set(mut rr, "links", lnk)
+                return with_attempts(mut rr, attempts)
+            }
+            let a = bloodjson.obj()
+            bloodjson.obj_push(mut a, "engine", bloodjson.strv("remote"))
+            bloodjson.obj_push(mut a, "ok", bloodjson.boolv(false))
+            bloodjson.obj_push(mut a, "ms", bloodjson.u64v(elapsed_ms(rt0)))
+            bloodjson.obj_push(mut a, "reason", bloodjson.strv("firecrawl/tavily/exa basarisiz veya <800 kr"))
+            attempts.push(a)
+        }
+    }
+    // --- bayat cache fallback ---
+    let b = best.clone()
+    let best_info = bloodjson.get(b.clone(), "info") ?? bloodjson.obj()
+    if stale is .Some(st) && !is_definitive(best_info) {
+        let r = st.clone()
+        bloodjson.obj_set(mut r, "stale", bloodjson.boolv(true))
+        let inf = bloodjson.get(r.clone(), "info") ?? bloodjson.obj()
+        if inf.kind != .Obj { inf = bloodjson.obj() }
+        bloodjson.obj_set(mut inf, "stale", bloodjson.boolv(true))
+        bloodjson.obj_del(mut inf, "needs_browser")
+        bloodjson.obj_set(mut r, "info", inf)
+        let a = bloodjson.obj()
+        bloodjson.obj_push(mut a, "engine", bloodjson.strv("stale-cache"))
+        bloodjson.obj_push(mut a, "ok", bloodjson.boolv(true))
+        bloodjson.obj_push(mut a, "ms", bloodjson.u64v(0u64))
+        bloodjson.obj_push(mut a, "reason", bloodjson.strv("guncel getirilemedi; bayat cache"))
+        attempts.push(a)
+        bloodweb.core.debug(ctx, "stale cache kullanildi")
+        return with_attempts(mut r, attempts)
+    }
+    let inf = bloodjson.get(b.clone(), "info") ?? bloodjson.obj()
+    if inf.kind != .Obj { inf = bloodjson.obj() }
+    if remote_skipped {
+        let reason = if selector.is_some() { "selector" } else { "raw" }
+        bloodjson.obj_set(mut inf, "remote_skipped", bloodjson.strv(reason))
+    }
+    bloodjson.obj_set(mut inf, "needs_browser", bloodjson.boolv(true))
+    if !bloodjson.has(b.clone(), "links") {
+        bloodjson.obj_set(mut b, "links", bloodjson.arr())
+    }
+    bloodjson.obj_set(mut b, "info", inf)
+    with_attempts(mut b, attempts)
+}
+
+// ---------------- public fetch ----------------
+
+pub fn fetch(ctx: bloodweb.core.Ctx, url: str, selector: Option<str>, raw: bool, remote: bool,
+             links: bool, stale: Option<bloodjson.JVal>, deadline: f64,
+             allow_private: bool, robots: bool) -> bloodjson.JVal
+    needs { std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Dns,
+            bloodtransport.Transport } {
+    let t_start = bloodweb.core.now_secs()
+    let end: Option<f64> = if deadline > 0.0f64 { Option.Some(t_start + deadline) } else { Option.None }
+    let attempts = Vec.new<bloodjson.JVal>()
+    let pre = bloodpreflight.preflight_info(url.clone(), allow_private, robots)
+    if pre is .Some(pv) {
+        return spawn_fail_result(url, pv.clone())
+    }
+    let cond = Vec.new<(str, str)>()
+    if stale is .Some(st) {
+        let sinfo = bloodjson.get(st.clone(), "info") ?? bloodjson.obj()
+        if sinfo.kind == .Obj {
+            let et = bloodjson.get_str(sinfo.clone(), "etag") ?? ""
+            if et.len() > 0u64 { cond.push(("If-None-Match", et)) }
+            let lm = bloodjson.get_str(sinfo, "last_modified") ?? ""
+            if lm.len() > 0u64 { cond.push(("If-Modified-Since", lm)) }
+        }
+    }
+    let t0 = bloodweb.core.now_secs()
+    let deadline_hit = match end { .Some(e) => (e - bloodweb.core.now_secs()) <= 0.0f64, .None => false }
+    let title = ""
+    let md = ""
+    let info = bloodjson.obj()
+    let lnk = bloodjson.arr()
+    let engine = "httpx"
+    if deadline_hit {
+        bloodjson.obj_push(mut info, "error", bloodjson.strv("deadline"))
+        bloodjson.obj_push(mut info, "definitive", bloodjson.boolv(false))
+        engine = "httpx-error"
+    } else {
+        let r = httpx_fetch(ctx, url.clone(), selector, raw, links, cond, allow_private)
+        title = r.0
+        md = r.1
+        info = r.2
+        lnk = r.3
+        engine = if bloodjson.has(info.clone(), "error") { "httpx-error" } else { "httpx" }
+    }
+    if (status_of(info.clone()) ?? 0u64) == 304u64 && stale is .Some(st) {
+        let r = st.clone()
+        bloodjson.obj_set(mut r, "cached", bloodjson.boolv(true))
+        bloodjson.obj_set(mut r, "revalidated", bloodjson.boolv(true))
+        let text = bloodjson.get_str(r.clone(), "text") ?? ""
+        let a = bloodjson.obj()
+        bloodjson.obj_push(mut a, "engine", bloodjson.strv("httpx"))
+        bloodjson.obj_push(mut a, "ok", bloodjson.boolv(true))
+        bloodjson.obj_push(mut a, "status", bloodjson.u64v(304u64))
+        bloodjson.obj_push(mut a, "ms", bloodjson.u64v(elapsed_ms(t0)))
+        bloodjson.obj_push(mut a, "chars", bloodjson.u64v(bloodtext.char_len(text)))
+        attempts.push(a)
+        bloodweb.core.debug(ctx, "httpx 304: cache tazelendi")
+        return with_attempts(mut r, attempts)
+    }
+    let ok = stage_ok(info.clone())
+    let attempts = attempts
+    attempts.push(attempt("httpx", ok, info.clone(), Option.Some(bloodtext.char_len(md.clone())), t0))
+    let best = prepare_best(url.clone(), title.clone(), md.clone(), mut info, lnk, engine)
+    if ok {
+        return with_attempts(mut best, attempts)
+    }
+    if is_definitive(info.clone()) {
+        let marked = mark_definitive(best.clone())
+        return with_attempts(mut marked.clone(), attempts)
+    }
+    continue_fetch(ctx, url, selector, raw, remote, links, stale, end,
+                   attempts, best, allow_private)
+}
+
+pub fn result_ok(res: bloodjson.JVal) -> bool {
+    let text = bloodjson.get_str(res.clone(), "text") ?? ""
+    if bloodtext.py_strip(text).len() == 0u64 { return false }
+    let inf = bloodjson.get(res.clone(), "info") ?? bloodjson.obj()
+    if info_truthy(inf.clone(), "challenge")
+        || info_truthy(inf.clone(), "needs_browser")
+        || info_truthy(inf, "error") {
+        return false
+    }
+    let engine = owned_text(res, "engine")
+    !engine.ends_with("error")
+}
+
+priv fn owned_text(v: bloodjson.JVal, key: str) -> str {
+    let o = bloodjson.get_str(v.clone(), key)
+    if o is .Some(s) { return s.clone() }
+    ""
+}
+
+pub fn finalize_fetch(mut res: bloodjson.JVal, max_chars: u64) -> bloodjson.JVal {
+    let txt = owned_text(res.clone(), "text")
+    let chars = bloodtext.char_len(txt.clone())
+    bloodjson.obj_set(mut res, "chars", bloodjson.u64v(chars))
+    if max_chars > 0u64 && chars > max_chars {
+        let cut = bloodtext.truncate_chars(txt.clone(), max_chars)
+        bloodjson.obj_set(mut res, "text", bloodjson.strv(cut))
+        bloodjson.obj_set(mut res, "truncated", bloodjson.boolv(true))
+    } else {
+        bloodjson.obj_set(mut res, "truncated", bloodjson.boolv(false))
+    }
+    let ok = result_ok(res.clone())
+    bloodjson.obj_set(mut res, "ok", bloodjson.boolv(ok))
+    res.clone()
+}

@@ -1,0 +1,236 @@
+namespace bloodweb.cache_tests
+
+fn repeat_str(move s: str, n: u64) -> str {
+    let out = ""
+    for _ in 0..n { out.push(s) }
+    out
+}
+
+fn make_res(move text: str, move engine: str, move info: bloodjson.JVal) -> bloodjson.JVal {
+    let o = bloodjson.obj()
+    bloodjson.obj_push(mut o, "text", bloodjson.strv(text))
+    bloodjson.obj_push(mut o, "engine", bloodjson.strv(engine))
+    bloodjson.obj_push(mut o, "info", info)
+    o
+}
+
+fn opts() -> bloodjson.JVal {
+    bloodweb.cache.fetch_opts(Option.None, false, true, false)
+}
+
+test "gzip round-trip" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("web_test_")?
+        let ctx = bloodweb.core.ctx_with_cache(std.r#test.TempDir.keep(tmp))
+        let url = "https://x.test"
+        let o = opts()
+        let text = repeat_str("merhaba ", 200u64)
+        let res = make_res(text.clone(), "httpx", bloodjson.obj())
+        bloodweb.cache.cache_put(ctx, url, o.clone(), res)
+        let files = bloodweb.cache.cache_files(ctx, ctx.fetch_cache.clone())
+        assert files.len() == 1u64
+        assert files[0u64].ends_with(".json.gz")
+        let got = bloodweb.cache.cache_get(ctx, url, o, false)
+        let .Some(got_val) = got else { assert false; return }
+        assert (bloodjson.get_str(got_val, "text") ?? "") == text
+    }
+}
+
+test "legacy plain json readable" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("web_test_")?
+        let ctx = bloodweb.core.ctx_with_cache(std.r#test.TempDir.keep(tmp))
+        let url = "https://x.test"
+        let o = opts()
+        let key = bloodweb.cache.fetch_key(url.clone(), o.clone())
+        let plain_path = std.path.join(ctx.fetch_cache.clone(), "${key}.json")
+        let legacy = make_res("eski duz", "httpx", bloodjson.obj())
+        bloodweb.cache.write_json(ctx, plain_path, legacy)
+        let got = bloodweb.cache.cache_get(ctx, url, o, false)
+        let .Some(got_val) = got else { assert false; return }
+        assert (bloodjson.get_str(got_val, "text") ?? "") == "eski duz"
+    }
+}
+
+test "cache_put skips bad results" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("web_test_")?
+        let ctx = bloodweb.core.ctx_with_cache(std.r#test.TempDir.keep(tmp))
+        let o = opts()
+        let ok = make_res("yeterli", "httpx", bloodjson.obj())
+        let info_browser = bloodjson.obj()
+        bloodjson.obj_push(mut info_browser, "needs_browser", bloodjson.boolv(true))
+        let browser = make_res("yeterli", "httpx", info_browser)
+        let info_challenge = bloodjson.obj()
+        bloodjson.obj_push(mut info_challenge, "challenge", bloodjson.boolv(true))
+        let challenge = make_res("yeterli", "httpx", info_challenge)
+        let empty = make_res("   ", "httpx", bloodjson.obj())
+        let error_engine = make_res("yeterli", "httpx-error", bloodjson.obj())
+        bloodweb.cache.cache_put(ctx, "https://x.test/1", o.clone(), ok)
+        bloodweb.cache.cache_put(ctx, "https://x.test/2", o.clone(), browser)
+        bloodweb.cache.cache_put(ctx, "https://x.test/3", o.clone(), challenge)
+        bloodweb.cache.cache_put(ctx, "https://x.test/4", o.clone(), empty)
+        bloodweb.cache.cache_put(ctx, "https://x.test/5", o.clone(), error_engine)
+        let files = bloodweb.cache.cache_files(ctx, ctx.fetch_cache.clone())
+        assert files.len() == 1u64
+        assert bloodweb.cache.cache_get(ctx, "https://x.test/1", o.clone(), false).is_some()
+        assert bloodweb.cache.cache_get(ctx, "https://x.test/2", o.clone(), false).is_none()
+    }
+}
+
+test "fetch key ignores max chars" {
+    let o1 = opts()
+    let o2 = bloodweb.cache.fetch_opts(Option.None, false, true, false)
+    let o3 = bloodweb.cache.fetch_opts(Option.Some(".a"), false, true, false)
+    let k1 = bloodweb.cache.fetch_key("https://x.test", o1)
+    let k2 = bloodweb.cache.fetch_key("https://x.test", o2)
+    let k3 = bloodweb.cache.fetch_key("https://x.test", o3)
+    assert k1 == k2
+    assert k1 != k3
+}
+
+test "search cache path determinism" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("web_test_")?
+        let ctx = bloodweb.core.ctx_with_cache(std.r#test.TempDir.keep(tmp))
+        let p1 = bloodweb.cache.search_cache_path(ctx, "python", 5u64, "brave", bloodjson.null())
+        let expected1 = "0af523b70400854d4d67c24ba130e469.json"
+        assert p1.ends_with(expected1)
+        let extra = bloodjson.obj()
+        bloodjson.obj_push(mut extra, "a", bloodjson.u64v(1u64))
+        let p2 = bloodweb.cache.search_cache_path(ctx, "python", 5u64, "brave", extra)
+        let expected2 = "9c6b969f6b0d640176258f9d7ed57675.json"
+        assert p2.ends_with(expected2)
+    }
+}
+
+test "quota enforcement" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("web_test_")?
+        let ctx = bloodweb.core.ctx_with_cache(std.r#test.TempDir.keep(tmp))
+        ctx.cache_max_bytes = 500u64
+        let o = opts()
+        for i in 0u64..5u64 {
+            let url = "https://x.test/${i}"
+            let res = make_res(repeat_str("x", 400u64), "httpx", bloodjson.obj())
+            bloodweb.cache.cache_put(ctx, url, o.clone(), res)
+        }
+        let files = bloodweb.cache.cache_files(ctx, ctx.fetch_cache.clone())
+        let total: u64 = 0u64
+        for fname in files {
+            let p = std.path.join(ctx.fetch_cache.clone(), fname)
+            let st = std.sys.Fs.stat(p)?
+            total += st.len
+        }
+        assert total <= 500u64
+    }
+}
+
+test "cache stats and clear expired" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("web_test_")?
+        let ctx = bloodweb.core.ctx_with_cache(std.r#test.TempDir.keep(tmp))
+        let now_ns = std.time.wall_ns()
+        let old_ns = now_ns - (7i64 * 3600i64 * 1000000000i64)
+
+        let old_search = std.path.join(ctx.search_cache.clone(), "old.json")
+        let new_search = std.path.join(ctx.search_cache.clone(), "new.json")
+        bloodweb.cache.write_json(ctx, old_search, bloodjson.arr())
+        bloodweb.cache.write_json(ctx, new_search, bloodjson.arrv([bloodjson.obj()]))
+        std.sys.Fs.set_times(std.path.join(ctx.search_cache.clone(), "old.json"), std.sys.FileTime.Omit, std.sys.FileTime.At { value: std.time.Timestamp { ns: old_ns } })?
+
+        let fetch_path = std.path.join(ctx.fetch_cache.clone(), "f.json")
+        bloodweb.cache.write_json(ctx, fetch_path, make_res("abc", "httpx", bloodjson.obj()))
+
+        let browse_path = std.path.join(ctx.browse_cache.clone(), "b.json")
+        bloodweb.cache.write_json(ctx, browse_path, make_res("abc", "httpx", bloodjson.obj()))
+        std.sys.Fs.set_times(browse_path, std.sys.FileTime.Omit, std.sys.FileTime.At { value: std.time.Timestamp { ns: old_ns } })?
+
+        let provider = bloodjson.obj()
+        let brave = bloodjson.obj()
+        bloodjson.obj_push(mut brave, "until", bloodjson.f64v(bloodweb.core.now_secs() + 300.0f64))
+        bloodjson.obj_push(mut brave, "reason", bloodjson.strv("x"))
+        bloodjson.obj_push(mut brave, "at", bloodjson.f64v(bloodweb.core.now_secs()))
+        let linkup = bloodjson.obj()
+        bloodjson.obj_push(mut linkup, "until", bloodjson.f64v(bloodweb.core.now_secs() - 300.0f64))
+        bloodjson.obj_push(mut linkup, "reason", bloodjson.strv("y"))
+        bloodjson.obj_push(mut linkup, "at", bloodjson.f64v(bloodweb.core.now_secs() - 900.0f64))
+        bloodjson.obj_push(mut provider, "brave", brave)
+        bloodjson.obj_push(mut provider, "linkup", linkup)
+        bloodweb.cache.write_json(ctx, ctx.provider_cache.clone(), provider)
+
+        let st = bloodweb.cache.cache_stats(ctx)
+        let search_stats = bloodjson.get(st, "search") ?? bloodjson.null()
+        assert bloodjson.u64_or(search_stats, "files", 0u64) == 2u64
+        assert bloodjson.u64_or(search_stats, "fresh", 0u64) == 1u64
+        assert bloodjson.u64_or(search_stats, "expired", 0u64) == 1u64
+        assert bloodjson.u64_or(search_stats, "empty", 0u64) == 1u64
+        let fetch_stats = bloodjson.get(st, "fetch") ?? bloodjson.null()
+        assert bloodjson.u64_or(fetch_stats, "files", 0u64) == 1u64
+        let browse_stats = bloodjson.get(st, "browse") ?? bloodjson.null()
+        assert bloodjson.u64_or(browse_stats, "expired", 0u64) == 1u64
+
+        let cleared = bloodweb.cache.cache_clear(ctx, "all", true)
+        assert bloodjson.u64_or(cleared, "search", 0u64) == 1u64
+        assert bloodjson.u64_or(cleared, "fetch", 0u64) == 0u64
+        assert bloodjson.u64_or(cleared, "browse", 0u64) == 1u64
+        assert bloodjson.u64_or(cleared, "providers", 0u64) == 1u64
+
+        let cleared2 = bloodweb.cache.cache_clear(ctx, "all", false)
+        assert bloodjson.u64_or(cleared2, "search", 0u64) == 1u64
+        assert bloodjson.u64_or(cleared2, "fetch", 0u64) == 1u64
+        assert bloodjson.u64_or(cleared2, "browse", 0u64) == 0u64
+        assert bloodjson.u64_or(cleared2, "providers", 0u64) == 1u64
+    }
+}
+
+test "maybe prune gate" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("web_test_")?
+        let ctx = bloodweb.core.ctx_with_cache(std.r#test.TempDir.keep(tmp))
+        let old_file = std.path.join(ctx.search_cache.clone(), "old.json")
+        bloodweb.cache.write_json(ctx, old_file, bloodjson.arrv([bloodjson.obj()]))
+        let now_ns = std.time.wall_ns()
+        let old_ns = now_ns - (2i64 * bloodweb.core.SEARCH_TTL.to_i64() + 100i64) * 1000000000i64
+        std.sys.Fs.set_times(old_file, std.sys.FileTime.Omit, std.sys.FileTime.At { value: std.time.Timestamp { ns: old_ns } })?
+
+        assert bloodweb.cache.maybe_prune(ctx) == 1u64
+        assert !(std.sys.Fs.exists(old_file) ?? false)
+        assert (std.sys.Fs.exists(ctx.prune_mark.clone()) ?? false)
+        assert bloodweb.cache.maybe_prune(ctx) == 0u64
+    }
+}
+
+test "touch cache" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("web_test_")?
+        let ctx = bloodweb.core.ctx_with_cache(std.r#test.TempDir.keep(tmp))
+        let url = "https://x.test"
+        let o = opts()
+        let res = make_res("bayat", "httpx", bloodjson.obj())
+        bloodweb.cache.cache_put(ctx, url, o.clone(), res)
+        let (gz, _) = bloodweb.cache.cache_paths(ctx, url.clone(), o.clone())
+        let now_ns = std.time.wall_ns()
+        let old_ns = now_ns - (bloodweb.core.FETCH_TTL.to_i64() + 50i64) * 1000000000i64
+        std.sys.Fs.set_times(gz, std.sys.FileTime.Omit, std.sys.FileTime.At { value: std.time.Timestamp { ns: old_ns } })?
+        assert bloodweb.cache.cache_get(ctx, url.clone(), o.clone(), false).is_none()
+        assert bloodweb.cache.cache_get(ctx, url.clone(), o.clone(), true).is_some()
+        assert bloodweb.cache.touch_cache(ctx, url.clone(), o.clone())
+        assert bloodweb.cache.cache_get(ctx, url, o, false).is_some()
+    }
+}
+
+test "expired cache miss" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("web_test_")?
+        let ctx = bloodweb.core.ctx_with_cache(std.r#test.TempDir.keep(tmp))
+        let o = opts()
+        let key = bloodweb.cache.fetch_key("https://x.test", o.clone())
+        let p = std.path.join(ctx.fetch_cache.clone(), "${key}.json")
+        bloodweb.cache.write_json(ctx, p, make_res("eski", "httpx", bloodjson.obj()))
+        let now_ns = std.time.wall_ns()
+        let old_ns = now_ns - (bloodweb.core.FETCH_TTL.to_i64() + 10i64) * 1000000000i64
+        std.sys.Fs.set_times(p, std.sys.FileTime.Omit, std.sys.FileTime.At { value: std.time.Timestamp { ns: old_ns } })?
+        assert bloodweb.cache.cache_get(ctx, "https://x.test", o, false).is_none()
+    }
+}

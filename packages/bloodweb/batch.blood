@@ -1,0 +1,152 @@
+namespace bloodweb.batch
+
+priv fn j_truthy(v: bloodjson.JVal) -> bool {
+    match v.kind {
+        .Null => false,
+        .Bool => v.b,
+        .U64 => v.u != 0u64,
+        .I64 => v.i != 0i64,
+        .F64 => v.f != 0.0f64,
+        .Str => v.s.len() > 0u64,
+        .Arr => v.arr.len() > 0u64,
+        .Obj => v.obj.len() > 0u64,
+    }
+}
+
+/// Mirror of Python `_error_result` for a fetch-level failure.
+pub fn error_result(url: str, err: str) -> bloodjson.JVal {
+    let msg = bloodweb.fetch.short_err_msg(err.clone())
+    let res = bloodjson.obj()
+    bloodjson.obj_push(mut res, "url", bloodjson.strv(url.clone()))
+    bloodjson.obj_push(mut res, "title", bloodjson.strv(""))
+    bloodjson.obj_push(mut res, "text", bloodjson.strv(""))
+    bloodjson.obj_push(mut res, "engine", bloodjson.strv("fetch-error"))
+    let info = bloodjson.obj()
+    bloodjson.obj_push(mut info, "error", bloodjson.strv(msg.clone()))
+    bloodjson.obj_push(mut res, "info", info)
+    bloodjson.obj_push(mut res, "api", bloodjson.arr())
+    bloodjson.obj_push(mut res, "links", bloodjson.arr())
+    let atts = bloodjson.arr()
+    let a = bloodjson.obj()
+    bloodjson.obj_push(mut a, "engine", bloodjson.strv("fetch"))
+    bloodjson.obj_push(mut a, "ok", bloodjson.boolv(false))
+    bloodjson.obj_push(mut a, "reason", bloodjson.strv(msg))
+    bloodjson.arr_push(mut atts, a)
+    bloodjson.obj_push(mut res, "attempts", atts)
+    res
+}
+
+priv fn find_map_index(map: Vec<(str, Vec<u64>)>, key: str) -> Option<u64> {
+    for i in 0..map.len() {
+        if map[i].0 == key { return Option.Some(i) }
+    }
+    Option.None
+}
+
+priv fn stale_for(map: Vec<(str, bloodjson.JVal)>, key: str) -> Option<bloodjson.JVal> {
+    for i in 0..map.len() {
+        if map[i].0 == key { return Option.Some(map[i].1.clone()) }
+    }
+    Option.None
+}
+
+priv fn store_one(ctx: bloodweb.core.Ctx, mut results: Vec<Option<bloodjson.JVal>>,
+                  url: str, res: bloodjson.JVal, indices: Vec<u64>,
+                  opts: bloodjson.JVal, use_cache: bool, max_chars: u64)
+    needs { std.sys.Fs, std.sys.Clock } {
+    let revalidated = bloodjson.get_bool(res.clone(), "revalidated") ?? false
+    let stale = bloodjson.get_bool(res.clone(), "stale") ?? false
+    if use_cache && revalidated {
+        let _ = bloodweb.cache.touch_cache(ctx, url.clone(), opts.clone())
+    } else if use_cache && !stale {
+        bloodweb.cache.cache_put(ctx, url.clone(), opts.clone(), res.clone())
+    }
+    if indices.len() == 1u64 {
+        let one = res.clone()
+        let fin = bloodweb.fetch.finalize_fetch(mut one, max_chars)
+        results[indices[0u64]] = Option.Some(fin)
+    } else {
+        for idx in indices {
+            let cp = res.clone()
+            let fin = bloodweb.fetch.finalize_fetch(mut cp, max_chars)
+            results[idx] = Option.Some(fin)
+        }
+    }
+}
+
+pub fn run_batch(ctx: bloodweb.core.Ctx, urls: Vec<str>, max_chars: u64,
+                 selector: Option<str>, raw: bool, remote: bool, links: bool,
+                 use_cache: bool, workers: u64, deadline: f64, allow_private: bool,
+                 robots: bool) -> Vec<bloodjson.JVal>
+    needs { std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Dns,
+            bloodtransport.Transport } {
+    let _ = bloodweb.cache.maybe_prune(ctx)
+    let opts = bloodweb.cache.fetch_opts(selector, raw, remote, links)
+    let n = urls.len()
+    let results = Vec.new<Option<bloodjson.JVal>>()
+    for _ in 0..n { results.push(Option.None) }
+    let unique = Vec.new<str>()
+    let index_map = Vec.new<(str, Vec<u64>)>()
+    let stale_map = Vec.new<(str, bloodjson.JVal)>()
+    for i in 0..n {
+        let u = urls[i].clone()
+        if use_cache {
+            let c = bloodweb.cache.cache_get(ctx, u.clone(), opts.clone(), false)
+            if c is .Some(cv) {
+                let cc = cv.clone()
+                bloodjson.obj_set(mut cc, "cached", bloodjson.boolv(true))
+                let fin = bloodweb.fetch.finalize_fetch(mut cc, max_chars)
+                results[i] = Option.Some(fin)
+                continue
+            }
+        }
+        let found = find_map_index(index_map.clone(), u.clone())
+        if found is .Some(j) {
+            let entry = index_map[j].clone()
+            entry.1.push(i)
+            index_map[j] = entry
+        } else {
+            unique.push(u.clone())
+            let idxs = Vec.new<u64>()
+            idxs.push(i)
+            index_map.push((u.clone(), idxs))
+            if use_cache {
+                let st = bloodweb.cache.cache_get(ctx, u.clone(), opts.clone(), true)
+                if st is .Some(stv) {
+                    stale_map.push((u.clone(), stv.clone()))
+                }
+            }
+        }
+    }
+    if unique.len() > 0u64 {
+        let _workers_eff = std.num.max(1u64,
+            std.num.min(std.num.min(if workers == 0u64 { 1u64 } else { workers },
+                bloodweb.core.MAX_WORKERS_CAP), unique.len()))
+        for u in unique {
+            let stale_opt = stale_for(stale_map.clone(), u.clone())
+            let res = bloodweb.fetch.fetch(ctx, u.clone(), selector.clone(), raw, remote, links,
+                stale_opt, deadline, allow_private, robots)
+            let idx_opt = find_map_index(index_map.clone(), u.clone())
+            if idx_opt is .Some(j) {
+                let entry = index_map[j].clone()
+                store_one(ctx, mut results, u.clone(), res, entry.1.clone(), opts.clone(),
+                          use_cache, max_chars)
+            }
+        }
+    }
+    let out = Vec.new<bloodjson.JVal>()
+    for o in results {
+        if o is .Some(v) { out.push(v.clone()) } else { out.push(bloodjson.null()) }
+    }
+    out
+}
+
+pub fn run_batch_async(ctx: bloodweb.core.Ctx, urls: Vec<str>, max_chars: u64,
+                       selector: Option<str>, raw: bool, remote: bool, links: bool,
+                       use_cache: bool, workers: u64, deadline: f64, allow_private: bool,
+                       robots: bool) -> Vec<bloodjson.JVal>
+    needs { std.sys.Clock, std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Dns,
+            bloodtransport.Transport } {
+    run_batch(ctx, urls, max_chars, selector, raw, remote, links, use_cache,
+              workers, deadline, allow_private, robots)
+}
