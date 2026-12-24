@@ -1,123 +1,37 @@
 namespace bloodweb.cache
 
-// ---------- low-level JSON cache I/O ----------
+// ---------- low-level JSON cache I/O (compatibility wrappers) ----------
 
 pub fn read_json(ctx: bloodweb.core.Ctx, path: str) -> Option<bloodjson.JVal> needs { std.sys.Fs } {
-    let text = try { std.sys.Fs.read_text(path)? } catch { std.sys.IoError { .. } => return Option.None, std.Malformed { .. } => return Option.None }
-    try { Option.Some(bloodjson.parse(text)?) } catch { std.json.Bad { .. } => Option.None }
+    bloodcache.read_json(path)
 }
 
 pub fn write_json(ctx: bloodweb.core.Ctx, path: str, move v: bloodjson.JVal) -> bool needs { std.sys.Fs } {
-    let parent = try { std.path.parent(path.clone())? } catch { std.NotFound { .. } => "" }
-    if parent.len() > 0u64 {
-        let _ = try { std.sys.Fs.make_dir_all(parent)? } catch { std.sys.IoError { .. } => () }
-    }
-    let text = bloodjson.dump(v)
-    let bytes = std.bytes.of_str(text)
-    try {
-        std.sys.Fs.write_atomic(path, bytes)?
-        true
-    } catch {
-        std.sys.IoError { .. } => false
-    }
+    bloodcache.write_json(path, move v)
 }
 
 pub fn read_cache_file(ctx: bloodweb.core.Ctx, path: str) -> Option<bloodjson.JVal> needs { std.sys.Fs } {
-    if path.ends_with(".gz") {
-        let raw = try { std.sys.Fs.read(path)? } catch { std.sys.IoError { .. } => return Option.None }
-        let decompressed = try { std.compress.gzip.decompress(raw.view_of(), 64u64 * 1024u64 * 1024u64)? } catch { _ => return Option.None }
-        let text = try { std.text.from_utf8(decompressed)? } catch { std.Malformed { .. } => return Option.None }
-        try { Option.Some(bloodjson.parse(text)?) } catch { std.json.Bad { .. } => Option.None }
-    } else {
-        read_json(ctx, path)
-    }
+    bloodcache.read_entry(path)
 }
 
 pub fn write_cache_file(ctx: bloodweb.core.Ctx, path: str, move v: bloodjson.JVal) -> bool needs { std.sys.Fs } {
-    let parent = try { std.path.parent(path.clone())? } catch { std.NotFound { .. } => "" }
-    if parent.len() > 0u64 {
-        let _ = try { std.sys.Fs.make_dir_all(parent)? } catch { std.sys.IoError { .. } => () }
-    }
-    let text = bloodjson.dump(v)
-    let bytes = std.bytes.of_str(text)
-    if path.ends_with(".gz") {
-        let compressed = std.compress.gzip.compress(bytes)
-        try {
-            std.sys.Fs.write_atomic(path, compressed)?
-            true
-        } catch {
-            std.sys.IoError { .. } => false
-        }
-    } else {
-        try {
-            std.sys.Fs.write_atomic(path, bytes)?
-            true
-        } catch {
-            std.sys.IoError { .. } => false
-        }
-    }
+    bloodcache.write_entry(path, move v)
 }
 
 pub fn cache_fresh(ctx: bloodweb.core.Ctx, path: str, ttl: u64) -> bool needs { std.sys.Fs, std.sys.Clock } {
-    let st = try { std.sys.Fs.stat(path)? } catch { std.sys.IoError { .. } => return false }
-    let now_ns = std.time.wall_ns()
-    let mtime_ns = st.modified.ns
-    let age_ns = now_ns - mtime_ns
-    let ttl_ns = ttl.to_i64() * 1000000000i64
-    age_ns < ttl_ns
+    bloodcache.is_fresh(path, ttl)
 }
 
 pub fn cache_files(ctx: bloodweb.core.Ctx, d: str) -> Vec<str> needs { std.sys.Fs } {
-    let entries = try { std.sys.Fs.list(d)? } catch { std.sys.IoError { .. } => return Vec.new<str>() }
-    let out = Vec.new<str>()
-    for e in entries {
-        if e.name.ends_with(".json") || e.name.ends_with(".json.gz") {
-            out.push(e.name.clone())
-        }
-    }
-    out
+    bloodcache.list_entry_names(d)
 }
 
 pub fn prune_dir(ctx: bloodweb.core.Ctx, d: str, cutoff_secs: f64) -> u64 needs { std.sys.Fs } {
-    let cutoff_ns = (cutoff_secs * 1000000000.0f64).to_i64()
-    let removed: u64 = 0u64
-    for fname in cache_files(ctx, d) {
-        let p = std.path.join(d, fname)
-        let st = try { std.sys.Fs.stat(p)? } catch { std.sys.IoError { .. } => continue }
-        if st.modified.ns < cutoff_ns {
-            let _ = try { std.sys.Fs.remove(p)? } catch { std.sys.IoError { .. } => () }
-            removed += 1u64
-        }
-    }
-    removed
+    bloodcache.prune_dir(d, cutoff_secs)
 }
 
 pub fn enforce_quota(ctx: bloodweb.core.Ctx, d: str, max_bytes: u64) -> u64 needs { std.sys.Fs } {
-    if max_bytes == 0u64 {
-        return 0u64
-    }
-    let items = Vec.new<(i64, u64, str)>()
-    for fname in cache_files(ctx, d) {
-        let p = std.path.join(d, fname)
-        let st = try { std.sys.Fs.stat(p)? } catch { std.sys.IoError { .. } => continue }
-        items.push((st.modified.ns, st.len, p))
-    }
-    let total: u64 = 0u64
-    for it in items {
-        total += it.1
-    }
-    if total <= max_bytes {
-        return 0u64
-    }
-    std.Vec.sort_by(mut items, { a, b => if a.0 < b.0 { Ordering.Less } else if a.0 > b.0 { Ordering.Greater } else { Ordering.Equal } })
-    let removed: u64 = 0u64
-    for it in items {
-        if total <= max_bytes { break }
-        let _ = try { std.sys.Fs.remove(it.2)? } catch { std.sys.IoError { .. } => continue }
-        total -= it.1
-        removed += 1u64
-    }
-    removed
+    bloodcache.enforce_dir_quota(d, max_bytes)
 }
 
 pub fn maybe_prune(ctx: bloodweb.core.Ctx) -> u64 needs { std.sys.Fs, std.sys.Clock } {
@@ -207,8 +121,8 @@ pub fn cache_get(ctx: bloodweb.core.Ctx, url: str, opts: bloodjson.JVal, allow_e
     for p in [gz, js] {
         let exists = try { std.sys.Fs.exists(p.clone())? } catch { std.sys.IoError { .. } => false }
         if !exists { continue }
-        if !allow_expired && !cache_fresh(ctx, p.clone(), bloodweb.core.FETCH_TTL) { continue }
-        let obj = read_cache_file(ctx, p)?
+        if !allow_expired && !bloodcache.is_fresh(p.clone(), bloodweb.core.FETCH_TTL) { continue }
+        let obj = bloodcache.read_entry(p)?
         if obj.kind == .Obj && text_nonempty(obj) {
             return Option.Some(obj)
         }
@@ -232,11 +146,11 @@ pub fn cache_put(ctx: bloodweb.core.Ctx, url: str, opts: bloodjson.JVal, res: bl
         }
     }
     let (gz, js) = cache_paths(ctx, url, opts)
-    let _ = write_cache_file(ctx, gz, res.clone())
+    let _ = bloodcache.write_entry(gz, res.clone())
     if std.sys.Fs.exists(js.clone()) ?? false {
         let _ = try { std.sys.Fs.remove(js)? } catch { std.sys.IoError { .. } => () }
     }
-    let _ = enforce_quota(ctx, ctx.fetch_cache.clone(), ctx.cache_max_bytes)
+    let _ = bloodcache.enforce_dir_quota(ctx.fetch_cache.clone(), ctx.cache_max_bytes)
 }
 
 pub fn touch_cache(ctx: bloodweb.core.Ctx, url: str, opts: bloodjson.JVal) -> bool needs { std.sys.Fs } {
@@ -252,7 +166,6 @@ pub fn touch_cache(ctx: bloodweb.core.Ctx, url: str, opts: bloodjson.JVal) -> bo
 // ---------- stats / clear ----------
 
 pub fn cache_stats(ctx: bloodweb.core.Ctx) -> bloodjson.JVal needs { std.sys.Fs, std.sys.Clock } {
-    let now = bloodweb.core.now_secs()
     let out = bloodjson.obj()
     let dirs = [
         ("search", ctx.search_cache.clone(), bloodweb.core.SEARCH_TTL),
@@ -263,69 +176,26 @@ pub fn cache_stats(ctx: bloodweb.core.Ctx) -> bloodjson.JVal needs { std.sys.Fs,
         let name = t.0
         let d = t.1
         let ttl = t.2
+        let s = bloodcache.dir_stats(d, ttl)
         let st = bloodjson.obj()
-        bloodjson.obj_push(mut st, "files", bloodjson.u64v(0u64))
-        bloodjson.obj_push(mut st, "bytes", bloodjson.u64v(0u64))
-        bloodjson.obj_push(mut st, "fresh", bloodjson.u64v(0u64))
-        bloodjson.obj_push(mut st, "expired", bloodjson.u64v(0u64))
-        bloodjson.obj_push(mut st, "empty", bloodjson.u64v(0u64))
-        bloodjson.obj_push(mut st, "oldest_age_s", bloodjson.null())
-        bloodjson.obj_push(mut st, "newest_age_s", bloodjson.null())
-        let ages = Vec.new<u64>()
-        for fname in cache_files(ctx, d.clone()) {
-            let p = std.path.join(d.clone(), fname)
-            let st_info = try { std.sys.Fs.stat(p.clone())? } catch { std.sys.IoError { .. } => continue }
-            let age_f = now - (st_info.modified.ns.to_f64() / 1000000000.0f64)
-            let age: u64 = if age_f > 0.0f64 { age_f.to_u64() } else { 0u64 }
-            let sz = st_info.len
-            increment_field(mut st, "files", 1u64)
-            increment_field(mut st, "bytes", sz)
-            if age < ttl {
-                increment_field(mut st, "fresh", 1u64)
-            } else {
-                increment_field(mut st, "expired", 1u64)
-            }
-            let obj = read_cache_file(ctx, p)
-            let is_empty = if obj is .Some(o) { is_empty_entry(o) } else { true }
-            if is_empty { increment_field(mut st, "empty", 1u64) }
-            ages.push(age)
+        bloodjson.obj_push(mut st, "files", bloodjson.u64v(s.files))
+        bloodjson.obj_push(mut st, "bytes", bloodjson.u64v(s.bytes))
+        bloodjson.obj_push(mut st, "fresh", bloodjson.u64v(s.fresh))
+        bloodjson.obj_push(mut st, "expired", bloodjson.u64v(s.expired))
+        bloodjson.obj_push(mut st, "empty", bloodjson.u64v(s.empty))
+        let oldest = match s.oldest_age_s {
+            .Some(v) => bloodjson.u64v(v),
+            .None => bloodjson.null(),
         }
-        if ages.len() > 0u64 {
-            let oldest = max_u64(ages)
-            let newest = min_u64(ages)
-            bloodjson.obj_set(mut st, "oldest_age_s", bloodjson.u64v(oldest))
-            bloodjson.obj_set(mut st, "newest_age_s", bloodjson.u64v(newest))
+        bloodjson.obj_push(mut st, "oldest_age_s", oldest)
+        let newest = match s.newest_age_s {
+            .Some(v) => bloodjson.u64v(v),
+            .None => bloodjson.null(),
         }
+        bloodjson.obj_push(mut st, "newest_age_s", newest)
         bloodjson.obj_push(mut out, name, st)
     }
     out
-}
-
-fn increment_field(mut o: bloodjson.JVal, key: str, by: u64) {
-    let cur = bloodjson.get_u64(o, key) ?? 0u64
-    bloodjson.obj_set(mut o, key, bloodjson.u64v(cur + by))
-}
-
-fn is_empty_entry(obj: bloodjson.JVal) -> bool {
-    if obj.kind == .Null { return true }
-    if obj.kind == .Arr && obj.arr.len() == 0u64 { return true }
-    if obj.kind == .Obj {
-        let text = bloodjson.get_str(obj, "text") ?? ""
-        return text.trim().len() == 0u64
-    }
-    false
-}
-
-fn max_u64(v: Vec<u64>) -> u64 {
-    let m = 0u64
-    for x in v { if x > m { m = x } }
-    m
-}
-
-fn min_u64(v: Vec<u64>) -> u64 {
-    let m = u64.MAX
-    for x in v { if x < m { m = x } }
-    m
 }
 
 pub fn cache_clear(ctx: bloodweb.core.Ctx, which: str, expired_only: bool) -> bloodjson.JVal needs { std.sys.Fs, std.sys.Clock } {
@@ -336,13 +206,13 @@ pub fn cache_clear(ctx: bloodweb.core.Ctx, which: str, expired_only: bool) -> bl
     let browse_count: u64 = 0u64
     let providers_count: u64 = 0u64
     if which == "all" || which == "search" {
-        search_count = cache_remove_dir(ctx, ctx.search_cache.clone(), expired_only, bloodweb.core.SEARCH_TTL, now)
+        search_count = bloodcache.remove_dir_entries(ctx.search_cache.clone(), expired_only, bloodweb.core.SEARCH_TTL)
     }
     if which == "all" || which == "fetch" {
-        fetch_count = cache_remove_dir(ctx, ctx.fetch_cache.clone(), expired_only, bloodweb.core.FETCH_TTL, now)
+        fetch_count = bloodcache.remove_dir_entries(ctx.fetch_cache.clone(), expired_only, bloodweb.core.FETCH_TTL)
     }
     if which == "all" || which == "browse" {
-        browse_count = cache_remove_dir(ctx, ctx.browse_cache.clone(), expired_only, bloodweb.core.BROWSE_TTL, now)
+        browse_count = bloodcache.remove_dir_entries(ctx.browse_cache.clone(), expired_only, bloodweb.core.BROWSE_TTL)
     }
     if which == "all" || which == "providers" {
         providers_count = clear_providers(ctx, expired_only, now)
@@ -354,24 +224,9 @@ pub fn cache_clear(ctx: bloodweb.core.Ctx, which: str, expired_only: bool) -> bl
     out
 }
 
-fn cache_remove_dir(ctx: bloodweb.core.Ctx, d: str, expired_only: bool, ttl: u64, now: f64) -> u64 needs { std.sys.Fs } {
-    let n: u64 = 0u64
-    for fname in cache_files(ctx, d.clone()) {
-        let p = std.path.join(d.clone(), fname)
-        if expired_only {
-            let st = try { std.sys.Fs.stat(p.clone())? } catch { std.sys.IoError { .. } => continue }
-            let age = now - (st.modified.ns.to_f64() / 1000000000.0f64)
-            if age.to_u64() < ttl { continue }
-        }
-        let _ = try { std.sys.Fs.remove(p)? } catch { std.sys.IoError { .. } => continue }
-        n += 1u64
-    }
-    n
-}
-
 fn clear_providers(ctx: bloodweb.core.Ctx, expired_only: bool, now: f64) -> u64 needs { std.sys.Fs } {
     if expired_only {
-        let st_opt = read_json(ctx, ctx.provider_cache.clone())
+        let st_opt = bloodcache.read_json(ctx.provider_cache.clone())
         if st_opt is .Some(v) && v.kind == .Obj {
             let kept = bloodjson.obj()
             let removed: u64 = 0u64
@@ -384,7 +239,7 @@ fn clear_providers(ctx: bloodweb.core.Ctx, expired_only: bool, now: f64) -> u64 
                 }
             }
             if removed > 0u64 {
-                let _ = write_json(ctx, ctx.provider_cache.clone(), kept)
+                let _ = bloodcache.write_json(ctx.provider_cache.clone(), kept)
             }
             return removed
         }
