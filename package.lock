@@ -1,6 +1,106 @@
 Lock {
   deps: [
     LockedDep {
+      name: "bloodbatch"
+      url: "https://github.com/Winterus20/bloodbatch.git"
+      version: "0.1.0"
+      ref: "refs/tags/v0.1.0"
+      commit: "09fcece6f8ef992a3621fe1e6f6cf3c07dceaf51"
+      hash: "blake3:31d5defa971e80705feb4932b6d5a39b4001eba7a09d4c73c1b2892836934470"
+    }
+    LockedDep {
+      name: "bloodcache"
+      url: "https://github.com/Winterus20/bloodcache.git"
+      version: "0.1.0"
+      ref: "refs/tags/v0.1.0"
+      commit: "d6255eaf91c6225f94a9dde1eb3eab200a2ea86c"
+      hash: "blake3:62c8798214169a6d2d47bc27c8a2d6e68e426c8e6f174db3f6a83463a7ab27d3"
+      deps: ["bloodjson"]
+      caps: [.Clock, .Fs]
+    }
+    LockedDep {
+      name: "bloodextract"
+      url: "https://github.com/Winterus20/bloodextract.git"
+      version: "0.1.0"
+      ref: "refs/tags/v0.1.0"
+      commit: "9ddb9606ca95182fc4be9109c4e804f13f52a82f"
+      hash: "blake3:e86941d37b6d8a361480805a6e7c73605ac95a39b01e4057a99f5ed2e0420ac2"
+      deps: ["bloodhtml", "bloodjson", "bloodtext"]
+    }
+    LockedDep {
+      name: "bloodfetch"
+      url: "https://github.com/Winterus20/bloodfetch.git"
+      version: "0.1.0"
+      ref: "refs/tags/v0.1.0"
+      commit: "731eaaadc148a6223364568d7bdb95daee029838"
+      hash: "blake3:dd925cdb3276ba32acbffcc4e5b6b59b012cf6238af8555933853924fb5506d1"
+      deps: ["bloodcache", "bloodextract", "bloodhtml", "bloodjson", "bloodpdftext", "bloodpreflight", "bloodtext", "bloodtransport"]
+      caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler]
+    }
+    LockedDep {
+      name: "bloodhtml"
+      url: "https://github.com/Winterus20/bloodhtml.git"
+      version: "0.1.0"
+      ref: "refs/tags/v0.1.0"
+      commit: "ddda257738d2840df3ad1ff0e4530f721d08cdcb"
+      hash: "blake3:4eea24ec4bb4d91b4dd3338f6cc972f5763d503ba7ff8c88e8f15bc8ae1f98e6"
+      deps: ["bloodtext"]
+    }
+    LockedDep {
+      name: "bloodjson"
+      url: "https://github.com/Winterus20/bloodjson.git"
+      version: "0.1.0"
+      ref: "refs/tags/v0.1.0"
+      commit: "de3c15677ceb87c9ba0da8b8292bb1aeeaecc4c5"
+      hash: "blake3:62dbd0d2f24135fd5367251e8c490b80246060738884864cb6fd9a2ecb7729e6"
+    }
+    LockedDep {
+      name: "bloodpdftext"
+      url: "https://github.com/Winterus20/bloodpdftext.git"
+      version: "0.1.0"
+      ref: "refs/tags/v0.1.0"
+      commit: "7abb2031fe2e4ecbd9b159defe576ed94512b818"
+      hash: "blake3:6addf460b710d08818e47e110179041cf820b90afd64ec0c68c1fda9523485e7"
+      deps: ["pdf"]
+    }
+    LockedDep {
+      name: "bloodpreflight"
+      url: "https://github.com/Winterus20/bloodpreflight.git"
+      version: "0.1.0"
+      ref: "refs/tags/v0.1.0"
+      commit: "f6442d1fb7c68ae378436f7784a97d7a9077880e"
+      hash: "blake3:63bcd6fc2fd9a4dbe75049a13f20961676b3d5c9d83d53571fa084046c91f5cd"
+      deps: ["bloodtransport"]
+      caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler]
+    }
+    LockedDep {
+      name: "bloodtext"
+      url: "https://github.com/Winterus20/bloodtext.git"
+      version: "0.1.0"
+      ref: "refs/tags/v0.1.0"
+      commit: "8d91c96bc777602234dcdcde6e580c2a9cc9c9be"
+      hash: "blake3:d554e59d548109e404a721f4ac5e14ffea0c8e9bbf07d64415be1074009992ca"
+    }
+    LockedDep {
+      name: "bloodtransport"
+      url: "https://github.com/Winterus20/bloodtransport.git"
+      version: "0.1.0"
+      ref: "refs/tags/v0.1.0"
+      commit: "b75dc21d39d852b5ca66420862ebc5c3181b7101"
+      hash: "blake3:80f56ef62a09a15a298fdc7d3d4486bcce883c3afe75026bac2b2723a57f90aa"
+      deps: ["http"]
+      caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler]
+    }
+    LockedDep {
+      name: "bloodurl"
+      url: "https://github.com/Winterus20/bloodurl.git"
+      version: "0.1.0"
+      ref: "refs/tags/v0.1.0"
+      commit: "4b5c2f52f257d966ea1cd130a8519faa5b871c7c"
+      hash: "blake3:1784ad7bd31d0799113548ee4f4bbf4a7ff4592952738fd9050bb927a26ec142"
+      caps: [.Stdio]
+    }
+    LockedDep {
       name: "http"
       url: "https://github.com/anomalyco/blood.git"
       version: "0.1.0"

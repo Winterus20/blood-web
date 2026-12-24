@@ -1,21 +1,21 @@
 Package {
     name: "bloodweb"
-    version: "0.1.0"
+    version: "0.2.0"
     entry: "bloodweb.main"
     deps: [
         Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
         Dep { name: "pdf", source: .Blood }
-        Dep { name: "bloodtext" }
-        Dep { name: "bloodjson" }
-        Dep { name: "bloodhtml" }
-        Dep { name: "bloodextract" }
-        Dep { name: "bloodtransport", caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
-        Dep { name: "bloodpreflight", caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
-        Dep { name: "bloodurl" }
+        Dep { name: "bloodtext", source: .Git { url: "https://github.com/Winterus20/bloodtext.git", tag: "v0.1.0" } }
+        Dep { name: "bloodjson", source: .Git { url: "https://github.com/Winterus20/bloodjson.git", tag: "v0.1.0" } }
+        Dep { name: "bloodhtml", source: .Git { url: "https://github.com/Winterus20/bloodhtml.git", tag: "v0.1.0" } }
+        Dep { name: "bloodextract", source: .Git { url: "https://github.com/Winterus20/bloodextract.git", tag: "v0.1.0" } }
+        Dep { name: "bloodtransport", source: .Git { url: "https://github.com/Winterus20/bloodtransport.git", tag: "v0.1.0" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "bloodpreflight", source: .Git { url: "https://github.com/Winterus20/bloodpreflight.git", tag: "v0.1.0" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "bloodurl", source: .Git { url: "https://github.com/Winterus20/bloodurl.git", tag: "v0.1.0" }, caps: [.Stdio] }
         Dep { name: "regex", source: .Blood }
-        Dep { name: "bloodcache", caps: [.Clock, .Fs] }
-        Dep { name: "bloodbatch" }
-        Dep { name: "bloodpdftext" }
-        Dep { name: "bloodfetch", caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "bloodcache", source: .Git { url: "https://github.com/Winterus20/bloodcache.git", tag: "v0.1.0" }, caps: [.Clock, .Fs] }
+        Dep { name: "bloodbatch", source: .Git { url: "https://github.com/Winterus20/bloodbatch.git", tag: "v0.1.0" } }
+        Dep { name: "bloodpdftext", source: .Git { url: "https://github.com/Winterus20/bloodpdftext.git", tag: "v0.1.0" } }
+        Dep { name: "bloodfetch", source: .Git { url: "https://github.com/Winterus20/bloodfetch.git", tag: "v0.1.0" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
     ]
 }

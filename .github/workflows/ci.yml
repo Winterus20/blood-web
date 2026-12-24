@@ -35,7 +35,7 @@ jobs:
           path: |
             .blood
             ~/.cache/blood/pkgs
-          key: ${{ runner.os }}-blood-0.0.22-${{ hashFiles('workspace.blood', 'package.lock', 'packages/**/package.blood', 'libs/**/package.blood') }}
+          key: ${{ runner.os }}-blood-0.0.22-${{ hashFiles('workspace.blood', 'package.lock', 'packages/**/package.blood') }}
           restore-keys: |
             ${{ runner.os }}-blood-0.0.22-
 

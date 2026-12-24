@@ -3,9 +3,10 @@
 ## Result
 
 - `blood check`: clean.
-- `blood test`: **637/637 tests pass** (445 ported parity baseline — reference
-  tests plus module, unit and compatibility-vector tests — plus 91
-  package/example tests added alongside the library READMEs).
+- `blood test`: **178/178 application tests pass** in this app-only
+  repository after the universal libraries were split into their standalone
+  GitHub repositories (`v0.1.0` tags); the universal library suites run in
+  those repositories and are not counted by this workspace.
 - `blood build bloodweb.main -o bloodweb`: native binary built in ~1.7 s
   (~4.2 MB); the entry point wires `std.sys.Host`, the HTTP reactor
   (`allow_http`, `allow_private_ips`) and the live transport.
@@ -24,10 +25,10 @@
 
 ## Library documentation
 
-Each library and the application package has a README with its public API
-reference, a compiled example and test instructions. The list is in the
-[Library documentation](../README.md#library-documentation) section of the
-root README.
+Each standalone library repository and the application package has a README
+with its public API reference, a compiled example and test instructions. The
+list is in the [Library documentation](../README.md#library-documentation)
+section of the root README.
 
 ## How parity was achieved
 
@@ -35,14 +36,14 @@ root README.
   order, Python `json.dumps` formatting (`bloodjson`), md5 cache keys, cache
   file formats (gzip + legacy JSON), retry/breaker state, deadline math,
   result/attempt/info shapes and CLI text formats.
-- `bloodjson`: ordered `JVal`, Python-compatible compact/indent/sorted dumping,
-  `repr(float)`, duplicate keys (`obj_set`), NaN/Infinity tokens, and 386
-  compatibility-vector tests including random f64 bit patterns and
-  invalid-input accept/reject classification.
-- `bloodtext`: Python Unicode whitespace (`\s`), `str.strip`, full
-  `str.casefold` (`_TR_FOLD` plus per-code-point lower and a 183-entry special
-  map, verified for every code point), and 29 challenge words matching the
-  reference.
+- `bloodjson` (standalone repository): ordered `JVal`, Python-compatible
+  compact/indent/sorted dumping, `repr(float)`, duplicate keys (`obj_set`),
+  NaN/Infinity tokens, and its 386 compatibility-vector tests including random
+  f64 bit patterns and invalid-input accept/reject classification.
+- `bloodtext` (standalone repository): Python Unicode whitespace (`\s`),
+  `str.strip`, full `str.casefold` (`_TR_FOLD` plus per-code-point lower and a
+  183-entry special map, verified for every code point), and 29 challenge words
+  matching the reference.
 - `bloodhtml`: quote-aware tokenizer, raw-text skipping (script/style/…),
   tolerant tree builder that implicitly closes unclosed elements instead of
   dropping them, entity decoding, CSS selector subset, and a markdownify-style
