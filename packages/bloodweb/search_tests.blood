@@ -60,7 +60,7 @@ test "site filter post" {
     let res = Vec.new<bloodjson.JVal>()
     res.push(res_item("https://docs.python.org/a", "t", "s", "brave"))
     res.push(res_item("https://evil.test/b", "t", "s", "brave"))
-    let out = bloodurl.filter_site(res, "docs.python.org")
+    let out = bloodweb.url_search.filter_site(res, "docs.python.org")
     assert out.len() == 1u64
     assert bloodjson.str_or(out[0], "url", "") == "https://docs.python.org/a"
 }
@@ -72,35 +72,35 @@ test "validate site operator" {
     let good = Vec.new<bloodjson.JVal>()
     good.push(default_item())
     good.push(res_item("https://docs.python.org/3/library/asyncio-task.html", "t", "s", "brave"))
-    assert bloodurl.validate(q, good)
+    assert bloodweb.url_search.validate(q, good)
     let bad = Vec.new<bloodjson.JVal>()
     bad.push(res_item("https://example.com/a", "t", "s", "brave"))
     bad.push(res_item("https://example.org/b", "t", "s", "brave"))
-    assert !bloodurl.validate(q, bad)
+    assert !bloodweb.url_search.validate(q, bad)
 }
 
 test "validate terms" {
     let one = Vec.new<bloodjson.JVal>()
     one.push(default_item())
-    assert bloodurl.validate("python asyncio", one)
-    assert !bloodurl.validate("kubernetes helm", one)
-    assert !bloodurl.validate("python", Vec.new<bloodjson.JVal>())
+    assert bloodweb.url_search.validate("python asyncio", one)
+    assert !bloodweb.url_search.validate("kubernetes helm", one)
+    assert !bloodweb.url_search.validate("python", Vec.new<bloodjson.JVal>())
     let x = Vec.new<bloodjson.JVal>()
     x.push(res_item("https://x.test/1", "x", "", "brave"))
-    assert bloodurl.validate("a b", x)
+    assert bloodweb.url_search.validate("a b", x)
 }
 
 test "validate quoted and ratio" {
     let q = "\"machine learning\" tutorial guide basics"
     let good = Vec.new<bloodjson.JVal>()
     good.push(res_item("https://a.test", "Machine learning tutorial", "guide", "brave"))
-    assert bloodurl.validate(q, good)
+    assert bloodweb.url_search.validate(q, good)
     let bad = Vec.new<bloodjson.JVal>()
     bad.push(res_item("https://a.test", "cooking tutorial", "guide recipes", "brave"))
-    assert !bloodurl.validate(q, bad)
+    assert !bloodweb.url_search.validate(q, bad)
     let tr = Vec.new<bloodjson.JVal>()
     tr.push(res_item("https://a.test", "En iyi Türk kahvesi markası", "", "brave"))
-    assert bloodurl.validate("ekşi turk kahvesi markasi", tr)
+    assert bloodweb.url_search.validate("ekşi turk kahvesi markasi", tr)
 }
 
 // ---------------- bing decode ----------------
@@ -108,12 +108,12 @@ test "validate quoted and ratio" {
 test "bing decode redirect" {
     let url = "https://example.com/bir?x=1"
     let enc = std.enc.base64_str(std.bytes.of_str(url), std.enc.Base64.UrlNoPad)
-    let got = bloodurl.bing_decode("https://www.bing.com/ck/a?!&&u=a1${enc}&ntb=1")
+    let got = bloodweb.url_search.bing_decode("https://www.bing.com/ck/a?!&&u=a1${enc}&ntb=1")
     assert got == url
 }
 
 test "bing decode plain unchanged" {
-    assert bloodurl.bing_decode("https://example.com/x") == "https://example.com/x"
+    assert bloodweb.url_search.bing_decode("https://example.com/x") == "https://example.com/x"
 }
 
 // ---------------- pack ----------------

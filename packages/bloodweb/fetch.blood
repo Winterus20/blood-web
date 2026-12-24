@@ -167,7 +167,7 @@ pub fn build_local_result(url: str, content: Vec<u8>, html_text: str, content_ty
         bloodjson.obj_push(mut info, "unsupported", bloodjson.strv(unsupported))
         return ("", "", info, bloodjson.arr())
     }
-    let ex = bloodextract.extract(html_text.clone(), url.clone(), selector, raw)
+    let ex = bloodweb.extract_compat.extract(html_text.clone(), url.clone(), selector, raw)
     let title = ex.title.clone()
     let md = ex.text.clone()
     let meta = ex.meta.clone()
@@ -631,7 +631,7 @@ pub fn fetch(ctx: bloodweb.core.Ctx, url: str, selector: Option<str>, raw: bool,
     let t_start = bloodweb.core.now_secs()
     let end: Option<f64> = if deadline > 0.0f64 { Option.Some(t_start + deadline) } else { Option.None }
     let attempts = Vec.new<bloodjson.JVal>()
-    let pre = bloodpreflight.preflight_info(url.clone(), allow_private, robots)
+    let pre = bloodweb.preflight_compat.preflight_info(url.clone(), allow_private, robots)
     if pre is .Some(pv) {
         return spawn_fail_result(url, pv.clone())
     }

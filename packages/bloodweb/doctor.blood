@@ -213,7 +213,7 @@ pub fn doctor(ctx: bloodweb.core.Ctx, live: bool) -> bloodjson.JVal
     let searxng = (std.sys.Env.var_non_empty("SEARXNG_URL") ?? "").len() > 0u64
     bloodjson.obj_push(mut info, "searxng", bloodjson.boolv(searxng))
     bloodjson.obj_push(mut info, "allow_private",
-        bloodjson.boolv(bloodpreflight.allow_private_flag(false)))
+        bloodjson.boolv(bloodweb.preflight_compat.allow_private_flag(false)))
     bloodjson.obj_push(mut info, "cache", bloodweb.cache.cache_stats(ctx))
 
     info
