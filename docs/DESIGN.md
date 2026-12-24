@@ -21,7 +21,10 @@ under `libs/` and the application package under `packages/bloodweb`. The root
 
 Each library is independently consumable with
 `blood pkg add github:<owner>/blood-web@v0.1.0 --path libs/<name>`; the app
-package composes them.
+package composes them. Every member has a README with its full public API
+reference, a compiled example and test instructions; the complete list is in
+the [Library documentation](../README.md#library-documentation) section of the
+root README.
 
 ## Data flow
 
@@ -71,7 +74,8 @@ goes through:
    run for HTML when local extraction is blocked or too short (unless
    `--no-remote`, `--raw` or a selector is used). If all local/remote options
    fail, the result reports `needs_browser`; `render` delegates to an external
-   browser-use script.
+   browser-use script (default `browser_use.py` run with `python3`, overridable
+   through `BLOODWEB_BROWSER_USE_SCRIPT` and `BLOODWEB_BROWSER_USE`).
 
 Successful, non-empty, non-challenge results are stored as gzip JSON (legacy
 plain JSON remains readable). The cache is quota-pruned and periodically
@@ -116,5 +120,6 @@ See [PORT_REPORT.md](PORT_REPORT.md#documented-deviations) for the full list.
 The major ones are heuristic non-raw extraction instead of
 BeautifulSoup/trafilatura/markdownify, no bundled `ddgs` package, no
 `curl_cffi` TLS impersonation, sequential batch workers, 64-bit JSON integer
-decoding, Blood-native doctor dependency fields, and an external browser-use
-script for `render`.
+decoding, Blood-native doctor dependency fields, and an external
+`browser_use.py` script for `render` (run with `python3` by default, overridable
+via `BLOODWEB_BROWSER_USE_SCRIPT` / `BLOODWEB_BROWSER_USE`).

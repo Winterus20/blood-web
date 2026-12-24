@@ -42,10 +42,16 @@ BLOODWEB_BIN=./bloodweb python3 harness/run_diff.py --golden-only --all
 python3 harness/run_diff.py --golden-only --case 'fetch_*' --blood-bin ./bloodweb --verbose
 ```
 
+The binary path given to `--blood-bin` or `BLOODWEB_BIN` is resolved against
+the directory from which you invoke the runner. Relative paths such as
+`./bloodweb` therefore work from the repository root even though every case
+runs in an isolated temporary directory.
+
 The runner prints a per-case result and a final summary
 (`Mode: golden-only  Cases: N  Passed: N  Failed: N`). It exits nonzero on
-any diff, a missing golden file, or a missing/non-executable Blood binary. A
-missing golden is never created in golden-only mode.
+any diff, a missing golden file, or a missing, non-regular-file or
+non-executable Blood binary, with an explicit error naming the resolved path.
+A missing golden is never created in golden-only mode.
 
 ## Optional Python oracle setup
 
@@ -53,8 +59,9 @@ The Python oracle is not distributed in this repository. To exercise
 `--python-only`, `--check` or `--record`, supply a Python `web.py` v11 copy
 either with `--oracle PATH`, through the `WEBPY_REFERENCE` environment
 variable, or by placing it at `reference/web.py` (ignored by git). Oracle
-resolution order is `--oracle` → `WEBPY_REFERENCE` → `reference/web.py`. If no
-oracle is found, the runner exits with a clear error message.
+resolution order is `--oracle` → `WEBPY_REFERENCE` → `reference/web.py`.
+Relative oracle paths are resolved against the invocation directory too. If
+no oracle is found, the runner exits with a clear error message.
 
 Create a virtual environment with the optional packages used by the oracle:
 
@@ -92,9 +99,11 @@ the goldens.
 --list                 list case names
 --case NAME            select case name/glob (repeatable)
 --all                  run all cases (also the default without --case)
---blood-bin PATH       Blood CLI binary (or env BLOODWEB_BIN)
+--blood-bin PATH       Blood CLI binary (or env BLOODWEB_BIN); relative
+                       paths resolve against the invocation directory
 --oracle PATH          Python web.py oracle (or env WEBPY_REFERENCE;
-                       fallback reference/web.py if present)
+                       fallback reference/web.py if present); relative paths
+                       resolve against the invocation directory
 --keep-tmp             keep temporary directories for debugging
 --verbose              print per-step exit codes, request logs and diffs
 ```

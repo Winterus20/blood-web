@@ -17,9 +17,11 @@ Modes:
   --list          list case names
   --case NAME     select one or more case names/globs (may repeat)
   --all           run all cases
-  --blood-bin P   Blood CLI binary (or env BLOODWEB_BIN)
+  --blood-bin P   Blood CLI binary (or env BLOODWEB_BIN); relative paths
+                  resolve against the invocation directory
   --oracle PATH   Python web.py oracle (or env WEBPY_REFERENCE;
-                  fallback: reference/web.py if present)
+                  fallback: reference/web.py if present); relative paths
+                  resolve against the invocation directory
 
 Stdlib-only; offline (except the localhost fixture server).
 """
@@ -843,19 +845,39 @@ def _compare_blood_vs_python(case, py_steps, py_base, blood_steps, blood_base):
 # Runner
 # --------------------------------------------------------------------------
 
+def resolve_path(path):
+    """Resolve a user-supplied path against the invocation working directory."""
+    return os.path.abspath(os.path.expanduser(path))
+
+
+def _describe_path(raw, resolved):
+    if raw == resolved:
+        return repr(resolved)
+    return "%r (resolved to %r)" % (raw, resolved)
+
+
 class Runner:
     def __init__(self, blood_bin=None, oracle_path=None, keep_tmp=False, verbose=False):
         global BLOOD_BIN_GLOBAL, ORACLE_PATH_GLOBAL
-        self.blood_bin = blood_bin
+        self.blood_bin_raw = blood_bin
+        self.blood_bin = resolve_path(blood_bin) if blood_bin else None
         self.blood_missing = False
+        self.blood_error = None
         self.oracle_path = oracle_path
         ORACLE_PATH_GLOBAL = oracle_path
-        if blood_bin:
-            if os.path.isfile(blood_bin) and os.access(blood_bin, os.X_OK):
-                BLOOD_BIN_GLOBAL = blood_bin
-            else:
+        if self.blood_bin:
+            if not os.path.isfile(self.blood_bin):
                 BLOOD_BIN_GLOBAL = None
                 self.blood_missing = True
+                self.blood_error = "Blood binary %s does not exist or is not a regular file." % (
+                    _describe_path(self.blood_bin_raw, self.blood_bin))
+            elif not os.access(self.blood_bin, os.X_OK):
+                BLOOD_BIN_GLOBAL = None
+                self.blood_missing = True
+                self.blood_error = "Blood binary %s is not executable." % (
+                    _describe_path(self.blood_bin_raw, self.blood_bin))
+            else:
+                BLOOD_BIN_GLOBAL = self.blood_bin
         else:
             BLOOD_BIN_GLOBAL = None
             self.blood_missing = True
@@ -884,17 +906,15 @@ class Runner:
                       "(--blood-bin PATH or BLOODWEB_BIN).", file=sys.stderr)
                 return 2
             if self.blood_missing:
-                print("ERROR: Blood binary %r not found or not executable."
-                      % self.blood_bin, file=sys.stderr)
+                print("ERROR: %s" % self.blood_error, file=sys.stderr)
                 return 2
         elif mode == "check":
             if not self.blood_bin:
                 print("NOTE: Blood binary not configured (--blood-bin / BLOODWEB_BIN). "
                       "Blood side will be skipped; Python oracle is compared to goldens.")
             elif self.blood_missing:
-                print("NOTE: Blood binary %r not found/executable. "
-                      "Blood side will be skipped; Python oracle is compared to goldens."
-                      % self.blood_bin)
+                print("NOTE: %s Blood side will be skipped; Python oracle is "
+                      "compared to goldens." % self.blood_error)
 
         os.makedirs(GOLDEN_DIR, exist_ok=True)
 
@@ -1048,12 +1068,16 @@ class Runner:
 
 
 def resolve_oracle(explicit=None):
-    """Resolve the Python oracle path: --oracle > WEBPY_REFERENCE > reference/web.py."""
+    """Resolve the Python oracle path: --oracle > WEBPY_REFERENCE > reference/web.py.
+
+    User-supplied relative paths are resolved against the invocation working
+    directory so the oracle copy still works from the per-case temp directory.
+    """
     if explicit:
-        return explicit
+        return resolve_path(explicit)
     env_path = os.environ.get("WEBPY_REFERENCE")
     if env_path:
-        return env_path
+        return resolve_path(env_path)
     if os.path.isfile(DEFAULT_ORACLE):
         return DEFAULT_ORACLE
     return None

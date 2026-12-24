@@ -3,8 +3,10 @@
 ## Result
 
 - `blood check`: clean.
-- `blood test`: **445 passed, 0 failed** (ported reference tests plus
-  module, unit and compatibility-vector tests).
+- `blood test`: the **445 ported tests after the split** all pass (ported
+  reference tests plus module, unit and compatibility-vector tests);
+  package-focused tests are being added alongside each library README, so the
+  final suite is larger than this parity baseline.
 - `blood build bloodweb.main -o bloodweb`: native binary built in ~1.7 s
   (~4.2 MB); the entry point wires `std.sys.Host`, the HTTP reactor
   (`allow_http`, `allow_private_ips`) and the live transport.
@@ -20,6 +22,13 @@
   byte-identical (813-byte cache, 856-byte stdout); `fetch https://example.com/`
   title/meta/text/chars identical; Wikipedia and docs.python.org `--raw` fetch
   text byte-identical (Wikipedia 87,089 chars).
+
+## Library documentation
+
+Each library and the application package has a README with its public API
+reference, a compiled example and test instructions. The list is in the
+[Library documentation](../README.md#library-documentation) section of the
+root README.
 
 ## How parity was achieved
 
@@ -86,9 +95,10 @@ Deliberate, tested around:
    capabilities; `ddgs` installed=false) instead of Python version and pip
    package versions. The harness masks only those runtime-specific fields;
    all provider/cooldown/cache fields match.
-7. **`render`** delegates to an external browser-use script configured via
-   `BLOODWEB_BROWSER_USE` / `BLOODWEB_BROWSER_USE_SCRIPT`. The script is not
-   bundled with this repository.
+7. **`render`** delegates to an external `browser_use.py` script. By default
+   the command runs `browser_use.py` with `python3`; `BLOODWEB_BROWSER_USE_SCRIPT`
+   overrides the script path and `BLOODWEB_BROWSER_USE` overrides the Python
+   interpreter. The script is not bundled with this repository.
 8. **Robots cache is per call** (no process-global mutable cache); semantics
    unchanged.
 9. **Transport** defaults to a 30 s timeout when `timeout_ms == 0`;
