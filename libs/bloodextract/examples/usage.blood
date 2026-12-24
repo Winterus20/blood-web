@@ -1,20 +1,28 @@
 namespace bloodextract.examples
 
-/// Extract a page in Markdown mode and return `(title, text, meta)`.
+/// Extract a page in Markdown mode and return `(title, text, metadata)`.
 pub fn article(html: str, url: str) -> (str, str, bloodjson.JVal) {
-    let out = bloodextract.extract(html, url, Option.None, false)
-    (out.title, out.text, out.meta)
+    let out = bloodextract.extract(html, url, bloodextract.ExtractOptions {})
+    (out.title, out.text, out.metadata)
 }
 
 /// Extract only a CSS-selected subtree as raw text and report whether it matched.
 pub fn selected_raw(html: str, url: str, selector: str) -> (str, bool) {
-    let out = bloodextract.extract(html, url, Option.Some(selector.clone()), true)
-    (out.text, bloodjson.bool_or(out.meta, "selector_found", false))
+    let opts = bloodextract.ExtractOptions { selector: Option.Some(selector.clone()), raw: true }
+    let out = bloodextract.extract(html, url, opts)
+    (out.text, out.selector_found)
 }
 
 /// Extract the visible text of a page without Markdown rendering or metadata.
 pub fn plain_text(html: str, url: str) -> str {
-    bloodextract.extract(html, url, Option.None, true).text
+    let opts = bloodextract.ExtractOptions { raw: true, include_metadata: false }
+    bloodextract.extract(html, url, opts).text
+}
+
+/// Extract Markdown text capped at `max_chars` characters, without metadata.
+pub fn preview(html: str, url: str, max_chars: u64) -> str {
+    let opts = bloodextract.ExtractOptions { include_metadata: false, max_chars: Option.Some(max_chars) }
+    bloodextract.extract(html, url, opts).text
 }
 
 priv enum ExampleErr { Failed { msg: str } }
@@ -23,13 +31,13 @@ priv fn expect(cond: bool, msg: str) fails { ExampleErr } {
     if !cond { fail ExampleErr.Failed { msg: msg.clone() } }
 }
 
-test "example: markdown, raw and selector extraction" {
+test "example: markdown, raw, selector and truncation extraction" {
     let html = "<html lang=\"en\"><head><title>Example Post</title><meta name=\"author\" content=\"Ada\"></head><body><nav>Home</nav><article><h1>Example Post</h1><p>Hello <a href=\"/more\">world</a>.</p><aside>Note</aside><div class=\"sidebar\">Sidebar</div></article><footer>End</footer></body></html>"
-    let (title, text, meta) = article(html, "https://example.test/post")
+    let (title, text, metadata) = article(html, "https://example.test/post")
     expect(title == "Example Post", "article title")?
     expect(text == "# Example Post\n\nHello world.", "markdown body")?
-    expect(bloodjson.str_or(meta, "author", "") == "Ada", "author metadata")?
-    expect(bloodjson.str_or(meta, "language", "") == "en", "language metadata")?
+    expect(bloodjson.str_or(metadata.clone(), "author", "") == "Ada", "author metadata")?
+    expect(bloodjson.str_or(metadata, "language", "") == "en", "language metadata")?
 
     let raw = plain_text(html, "https://example.test/post")
     expect(raw.contains("Example Post"), "raw keeps article heading")?
@@ -40,4 +48,7 @@ test "example: markdown, raw and selector extraction" {
     let (selected, found) = selected_raw(html, "https://example.test/post", ".sidebar")
     expect(found, "selector should match .sidebar")?
     expect(selected == "Sidebar", "selected raw text")?
+
+    let preview = preview(html, "https://example.test/post", 5u64)
+    expect(preview == "# Exa", "preview is truncated by characters")?
 }
